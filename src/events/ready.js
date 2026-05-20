@@ -1,4 +1,5 @@
-const CronService = require('../services/CronService');
+const CronService        = require('../services/CronService');
+const RandomEventService = require('../services/RandomEventService');
 const PollRepository = require('../database/PollRepository');
 const GameRepository = require('../database/GameRepository');
 const config = require('../../config');
@@ -55,6 +56,13 @@ module.exports = {
 
     // Démarrage des tâches cron
     CronService.start(client);
+
+    // Démarrage du moteur d'événements aléatoires
+    try {
+      await RandomEventService.init(client);
+    } catch (e) {
+      logger.error('[Ready] Erreur init RandomEventService : ' + e.message);
+    }
 
     // Restauration du salon IA depuis la DB (persistance entre redémarrages)
     try {
