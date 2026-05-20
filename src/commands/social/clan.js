@@ -30,7 +30,7 @@ module.exports = {
 
     // ── creer ──────────────────────────────────────────────────────────────
     if (sub === 'creer') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const existing = await ClanRepository.findByMember(interaction.user.id);
       if (existing) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu es déjà dans un clan. Quitte-le d\'abord.')] });
 
@@ -49,7 +49,7 @@ module.exports = {
 
     // ── rejoindre ──────────────────────────────────────────────────────────
     if (sub === 'rejoindre') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const already = await ClanRepository.findByMember(interaction.user.id);
       if (already) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu es déjà dans un clan.')] });
 
@@ -63,7 +63,7 @@ module.exports = {
 
     // ── quitter ────────────────────────────────────────────────────────────
     if (sub === 'quitter') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const clan = await ClanRepository.findByMember(interaction.user.id);
       if (!clan) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu n\'es dans aucun clan.')] });
       if (clan.ownerId === interaction.user.id) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu es chef du clan. Utilise `/clan dissoudre` ou transfère la direction.')] });
@@ -74,7 +74,7 @@ module.exports = {
 
     // ── info ───────────────────────────────────────────────────────────────
     if (sub === 'info') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       const tag  = interaction.options.getString('tag');
       const clan = tag
         ? await ClanRepository.findByTag(tag.toUpperCase())
@@ -99,7 +99,7 @@ module.exports = {
 
     // ── top ────────────────────────────────────────────────────────────────
     if (sub === 'top') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       const clans = await ClanRepository.top(10);
       const MEDALS = ['🥇','🥈','🥉'];
       const lines = clans.map((c, i) =>
@@ -112,7 +112,7 @@ module.exports = {
 
     // ── dissoudre ──────────────────────────────────────────────────────────
     if (sub === 'dissoudre') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const clan = await ClanRepository.findByMember(interaction.user.id);
       if (!clan) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu n\'as pas de clan.')] });
       if (clan.ownerId !== interaction.user.id) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Seul le chef peut dissoudre le clan.')] });

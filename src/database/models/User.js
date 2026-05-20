@@ -8,12 +8,11 @@ const userSchema = new mongoose.Schema({
   lastDaily: { type: Number, default: 0 },
   lastMessageXP: { type: Number, default: 0 },
   voteCount: { type: Number, default: 0 },
-  duelWins:  { type: Number, default: 0 }, // BUG FIX: champ manquant pour badge champion
   notifications: { type: Boolean, default: true },
   coins:         { type: Number, default: 0 },
   warnCount:     { type: Number, default: 0 },
   duelStreak:    { type: Number, default: 0 },  // victoires consécutives en duel
-  duelWins:      { type: Number, default: 0 },  // total victoires
+  duelWins:      { type: Number, default: 0 },  // total victoires — BUG FIX: déclaration dupliquée supprimée
   mutedUntil:    { type: Number, default: 0 },
   reputation:    { type: Number, default: 0 },
   createdAt:     { type: Number, default: () => Date.now() }

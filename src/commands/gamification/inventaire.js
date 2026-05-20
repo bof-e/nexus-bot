@@ -17,7 +17,7 @@ module.exports = {
     .setDescription('Tes achats en boutique et boost XP actif'),
 
   async execute(interaction) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
 
     const [user, purchases] = await Promise.all([
       UserRepository.findOrCreate(interaction.user.id, interaction.user.username),

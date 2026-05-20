@@ -34,7 +34,7 @@ module.exports = {
       return interaction.reply({ embeds: [embedBuilder.error('Tribunal', 'Un tribunal vient de se tenir ici. Laissez le juge souffler 5 minutes.')], flags: MessageFlags.Ephemeral });
     }
 
-    await interaction.deferReply();
+    try { await interaction.deferReply(); } catch { return; }
     _cooldowns.set(cdKey, Date.now());
 
     const prompt = `

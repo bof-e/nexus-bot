@@ -6,7 +6,7 @@ const ClanRepository    = require('../../database/ClanRepository');
 const AniListRepository = require('../../database/AniListRepository');
 const SeasonRepository  = require('../../database/SeasonRepository');
 const embedBuilder      = require('../../utils/embedBuilder');
-const { levelFromXP, xpForNextLevel } = require('../../utils/levelCalc');
+const { levelFromXP, xpForNextLevel, progressPercent, progressBar: calcBar } = require('../../utils/levelCalc');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -22,7 +22,7 @@ module.exports = {
     const targetUser = interaction.options.getUser('utilisateur') ?? interaction.user;
     
     // On deferReply immédiatement pour éviter le timeout
-    try { await interaction.deferReply(); } catch { return; } // BUG FIX: defer silencieux → InteractionNotReplied
+    try { try { await interaction.deferReply(); } catch { return; } } catch { return; } // BUG FIX: defer silencieux → InteractionNotReplied
 
     try {
       // Récupération du membre pour avoir le displayName du serveur
@@ -46,9 +46,10 @@ module.exports = {
       const level  = levelFromXP(dbUser.xp || 0);
       const nextXP = xpForNextLevel(level);
       const xp     = dbUser.xp || 0;
-      const xpPct  = Math.min(100, Math.floor((xp / nextXP) * 100));
-      const barFull = Math.floor(xpPct / 10);
-      const xpBar  = '█'.repeat(barFull) + '░'.repeat(10 - barFull);
+      // BUG FIX: (xp / nextXP) ignorait l'XP déjà acquis au niveau courant → barre toujours trop pleine
+      // progressPercent() calcule la progression réelle intra-niveau
+      const xpPct  = progressPercent(xp);
+      const xpBar  = calcBar(xpPct, 10);
 
       // Utilisation du nouveau style d'embed
       const embed = embedBuilder.base(embedBuilder.COLORS.xp)

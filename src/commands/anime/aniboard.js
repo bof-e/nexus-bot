@@ -76,7 +76,7 @@ module.exports = {
     .setDescription('Classement AniList des membres du serveur 🎌'),
 
   async execute(interaction) {
-    await interaction.deferReply();
+    try { await interaction.deferReply(); } catch { return; }
 
     // 1. Récupérer les membres enregistrés
     const entries = await AniListRepository.findAll();

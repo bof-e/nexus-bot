@@ -10,7 +10,7 @@ const BadgeRepository  = require('../database/BadgeRepository');
 const MissionRepository = require('../database/MissionRepository');
 const AniListRepository = require('../database/AniListRepository');
 const SeasonRepository = require('../database/SeasonRepository');
-const { levelFromXP }  = require('../utils/levelCalc');
+const { levelFromXP, xpForNextLevel }  = require('../utils/levelCalc'); // BUG FIX: xpForNextLevel ajouté ici pour éviter le double require dans getLiveStats
 const logger           = require('../utils/logger');
 
 // ─── Catalogue des commandes (résumé compact pour le contexte IA) ────────────
@@ -188,7 +188,6 @@ class NexusContextService {
           const user = await UserRepository.findOrCreate(discordId, 'Utilisateur');
           if (!user) return 'Profil introuvable.';
 
-          const { levelFromXP, xpForNextLevel } = require('../utils/levelCalc');
           const level    = levelFromXP(user.xp || 0);
           const nextXP   = xpForNextLevel(level);
           const xp       = user.xp || 0;

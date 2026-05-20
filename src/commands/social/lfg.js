@@ -51,7 +51,7 @@ module.exports = {
     const sub = interaction.options.getSubcommand();
 
     if (sub === 'creer') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
 
       // Un seul LFG actif par personne
       const existing = await LFGRepository.getUserActive(interaction.user.id);
@@ -73,7 +73,7 @@ module.exports = {
     }
 
     if (sub === 'liste') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       const game  = interaction.options.getString('jeu');
       const posts = await LFGRepository.getActive(game);
 
@@ -100,7 +100,7 @@ module.exports = {
     const [, action, postId] = interaction.customId.split('_');
 
     if (action === 'join') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const result = await LFGRepository.join(postId, interaction.user.id);
       if (result?.error === 'already_in') return interaction.editReply({ embeds: [embedBuilder.error('LFG', 'Tu es déjà dans ce groupe.')] });
       if (result?.error === 'full')       return interaction.editReply({ embeds: [embedBuilder.error('LFG', 'Le groupe est complet.')] });
@@ -117,7 +117,7 @@ module.exports = {
     }
 
     if (action === 'close') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const post = await LFGRepository.getUserActive(interaction.user.id);
       if (!post || post._id.toString() !== postId) {
         return interaction.editReply({ embeds: [embedBuilder.error('LFG', 'Tu n\'es pas le créateur de ce LFG.')] });

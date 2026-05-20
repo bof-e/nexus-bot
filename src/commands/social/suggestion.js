@@ -53,7 +53,7 @@ module.exports = {
     const sub = interaction.options.getSubcommand();
 
     if (sub === 'ajouter') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const content = interaction.options.getString('idee');
       const sugg    = await SuggestionRepository.create(interaction.user.id, content);
 
@@ -74,7 +74,7 @@ module.exports = {
     }
 
     if (sub === 'liste') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       const suggestions = await SuggestionRepository.getRecent(8);
       if (!suggestions.length) {
         return interaction.editReply({ embeds: [embedBuilder.error('Aucune suggestion', 'Pas encore de suggestion. Sois le premier avec `/suggestion ajouter` !')] });
@@ -90,7 +90,7 @@ module.exports = {
     }
 
     if (sub === 'traiter') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       // BUG FIX: has('ManageGuild') ne fonctionne pas — utiliser PermissionFlagsBits
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
         return interaction.editReply({ embeds: [embedBuilder.error('Permission refusée', 'Cette commande est réservée aux modérateurs.')] });
@@ -119,7 +119,7 @@ module.exports = {
 
   async handleButton(interaction) {
     const [, action, id] = interaction.customId.split('_');
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
 
     const sugg = await SuggestionRepository.vote(id, interaction.user.id, action === 'up' ? 'up' : 'down');
     if (!sugg) return interaction.editReply({ embeds: [embedBuilder.error('Erreur', 'Suggestion introuvable.')] });

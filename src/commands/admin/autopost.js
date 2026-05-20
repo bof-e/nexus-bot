@@ -102,7 +102,7 @@ module.exports = {
   // ─── Execute ──────────────────────────────────────────────────────────────
 
   async execute(interaction) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
     const sub    = interaction.options.getSubcommand();
     const action = interaction.options.getString('action'); // null pour 'status'
 

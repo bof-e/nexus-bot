@@ -100,7 +100,7 @@
     "timeLimit": 40
   },
   {
-    "category": "Assassin’s Creed",
+    "category": "Assassin's Creed",
     "difficulty": "Easy",
     "rarity": "Common",
     "type": "classic",
@@ -280,7 +280,7 @@
     "timeLimit": 30
   },
   {
-    "category": "Assassin’s Creed",
+    "category": "Assassin's Creed",
     "difficulty": "Medium",
     "rarity": "Rare",
     "type": "classic",
@@ -450,7 +450,7 @@
     "timeLimit": 30
   },
   {
-    "category": "Assassin’s Creed",
+    "category": "Assassin's Creed",
     "difficulty": "Hard",
     "rarity": "Legendary",
     "type": "classic",
@@ -710,7 +710,7 @@
     "timeLimit": 30
   },
   {
-    "category": "Assassin’s Creed",
+    "category": "Assassin's Creed",
     "difficulty": "Easy",
     "rarity": "Common",
     "type": "classic",
@@ -878,5 +878,605 @@
     "answer": "Grand Champion",
     "xp": 50,
     "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "speed",
+    "question": "Quel personnage Anémo est le barde ivrogne de Mondstadt ? 🍷",
+    "answer": "Venti",
+    "xp": 10,
+    "timeLimit": 20
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "lore",
+    "question": "Quel personnage Geo est le Seigneur de Liyue et a passé un contrat avec la Mort ?",
+    "answer": "Zhongli",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "coop",
+    "question": "Quelle soigneuse Hydro chante pour guérir l'équipe et idolâtre sa grande sœur Jean ?",
+    "answer": "Barbara",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Quel mème désigne Paimon comme un aliment de secours ? 🍲",
+    "answer": "Emergency food",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "classic",
+    "question": "Quel boss hebdomadaire de Sumeru est une marionnette divine géante pilotée par Scaramouche ?",
+    "answer": "Shouki no Kami",
+    "xp": 50,
+    "timeLimit": 15
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Qui est la fille aux cheveux roses du train Astral, qui lance 'C'est l'heure du show !' ?",
+    "answer": "March 7th",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Comment s'appelle le mode roguelite où l'on collecte des bénédictions d'Éons ?",
+    "answer": "Simulated Universe",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "meme",
+    "question": "Quel son mignon Herta répète-t-elle en boucle avec ses marionnettes ? 🌀",
+    "answer": "Kuru Kuru~",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel général de la Louange Suprême manie une guandao et invoque le Seigneur du tonnerre ?",
+    "answer": "Jing Yuan",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quel boss de l'Écho de la guerre fusionne Cocolia et une caisse de résonance Stellaron ?",
+    "answer": "Cocolia",
+    "xp": 50,
+    "timeLimit": 15
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quelle créature robotique vous assiste dans les Hollows et ponctue tout par 'Ehn-nah' ?",
+    "answer": "Bangboo",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel membre des Cunning Hares a un bras cybernétique et un cœur de fan de films d'action ?",
+    "answer": "Billy",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel agent de la sécurité publique manie un lance-grenades et charge ses tirs pour plus de dégâts ?",
+    "answer": "Zhu Yuan",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "meme",
+    "question": "Quel personnage de la Section 6 au katana légendaire est surnommé 'le Vergil de ZZZ' ? ⚔️",
+    "answer": "Hoshimi Miyabi",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel boss Tacet Discord sans tête charge le joueur et lâche un écho de coût 4 ?",
+    "answer": "Crownless",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel personnage de Jinzhou manie une lance et peut invoquer un dragon Qingloong ?",
+    "answer": "Jiyan",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel système permet de capturer des monstres pour utiliser leurs compétences ?",
+    "answer": "Echo",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "meme",
+    "question": "Quel message d'erreur frustrant a envahi les écrans au lancement de WuWa, devenant un mème ? 📶",
+    "answer": "Network Error",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Neverness To Everness",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel studio derrière Tower of Fantasy développe Neverness To Everness ?",
+    "answer": "Hotta Studio",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Neverness To Everness",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "lore",
+    "question": "Quelle anomalie surnaturelle enveloppe la ville d'un brouillard mortel dans NTE ?",
+    "answer": "Mist",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Quelle danse emblématique est exécutée par le skin par défaut ? 🕺",
+    "answer": "Default Dance",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel objet de soin légendaire permettait de restaurer instantanément 200 points de vie et de bouclier ?",
+    "answer": "Chug Jug",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "meme",
+    "question": "Quelle phrase culte crie-t-on dans le bus de combat avant de sauter ? 🚌",
+    "answer": "Where we droppin'?",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel mode compétitif utilise des points Hype pour monter en division et se qualifier en FNCS ?",
+    "answer": "Arena",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "closest",
+    "question": "Combien de joueurs s'affrontent dans une partie standard de Battle Royale Fortnite ?",
+    "answer": "100",
+    "xp": 10,
+    "timeLimit": 25
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel héros marksman est souvent choisi par les débutants pour son ultime global de projectiles ?",
+    "answer": "Layla",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel objet magique déclenche une décharge électrique en chaîne après l'utilisation d'une compétence ?",
+    "answer": "Lightning Truncheon",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "meme",
+    "question": "Quel terme désigne un joueur d'Alucard qui plonge en 1v5 sans regarder la carte ? 🤦",
+    "answer": "Alutard",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Combat Master",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel studio indépendant a développé Combat Master, le FPS mobile ultra rapide ?",
+    "answer": "Alfa Bravo",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Combat Master",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel mode de jeu consiste à planter ou désamorcer une bombe en attaque et défense ?",
+    "answer": "Search & Destroy",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quelle voiture possède la hitbox la plus populaire en compétition ?",
+    "answer": "Octane",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le rang compétitif le plus élevé, au-dessus de Grand Champion ?",
+    "answer": "Supersonic Legend",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "meme",
+    "question": "Quel cri de commentateur est devenu viral pour célébrer un but aérien spectaculaire ? 🔥",
+    "answer": "THIS IS ROCKET LEAGUE!",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel terme désigne le fait de sauter puis d'utiliser le boost pour frapper la balle en l'air ?",
+    "answer": "Aerial",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle est la première piste de la campagne blanche dans Trackmania Nations Forever ?",
+    "answer": "A01-Race",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "meme",
+    "question": "Comment appelle-t-on les circuits où il suffit d'accélérer sans tourner, populaires chez les créateurs ? 🏎️",
+    "answer": "Press Forward",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Destiny",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle arme exotique de poing tire des balles de Lumière qui soignent les alliés ?",
+    "answer": "Lumina",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Destiny",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quel raid oppose les Gardiens à Riven, le dernier dragon Ahamkara, dans la Cité des Rêves ?",
+    "answer": "Last Wish",
+    "xp": 50,
+    "timeLimit": 15
+  },
+  {
+    "category": "Destiny",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Quel commandant de l'Avant-garde ponctue presque toutes ses phrases par 'En effet' ? 🫡",
+    "answer": "Zavala",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Far Cry",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel célèbre antagoniste de Far Cry 3 a perdu la raison et adore la folie ?",
+    "answer": "Vaas Montenegro",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Far Cry",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "meme",
+    "question": "Quelle réplique de Vaas définit la folie et est devenue un mème légendaire ? 🌀",
+    "answer": "Definition of insanity",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Far Cry",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel dictateur de Far Cry 4 vous invite à rester dîner, offrant une fin secrète au bout de 15 minutes ?",
+    "answer": "Pagan Min",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Assassin's Creed",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quelle vision spéciale permet de repérer les ennemis en rouge à travers les murs ?",
+    "answer": "Eagle Vision",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Assassin's Creed",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel monstre mythologique affronte-t-on dans une quête secondaire d'Assassin's Creed Odyssey ?",
+    "answer": "Medusa",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Assassin's Creed",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Quel saut emblématique depuis un point de synchronisation se termine toujours dans une botte de foin ? 🦅",
+    "answer": "Leap of Faith",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Devil May Cry",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel est le frère jumeau de Dante, obsédé par la puissance ?",
+    "answer": "Vergil",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Devil May Cry",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle technique signature de Vergil tranche l'espace avec des lames spectrales ?",
+    "answer": "Judgement Cut",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Devil May Cry",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "meme",
+    "question": "Quel mème montre Vergil assis sous la pluie sur une chaise en plastique blanche ? 🪑",
+    "answer": "Plastic Chair",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Asphalt Legends",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quelle classe est la plus élevée pour les voitures dans Asphalt 9 ?",
+    "answer": "S",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Asphalt Legends",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle hypercar électrique de Rimac est disponible en classe S dans Asphalt 9 ?",
+    "answer": "Nevera",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel jeu a popularisé le mode Battle Royale avant l'explosion de Fortnite ?",
+    "answer": "PUBG",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel personnage d'Overwatch crie 'Il est midi !' en activant son ultime ?",
+    "answer": "Cassidy",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quelle manette de Nintendo a introduit le premier joystick analogique grand public ?",
+    "answer": "N64 controller",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Quel jeu de cartes fait invoquer des monstres en hurlant 'It's time to d-d-d-d-d-d-duel!' ? 🃏",
+    "answer": "Yu-Gi-Oh!",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "meme",
+    "question": "De quel jeu provient la phrase légendaire 'All your base are belong to us' ?",
+    "answer": "Zero Wing",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "meme",
+    "question": "Quel streamer Twitch est associé à l'emote 'POGGERS' ?",
+    "answer": "xQc",
+    "xp": 20,
+    "timeLimit": 25
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Dans quel Call of Duty doit-on appuyer sur F pour rendre hommage à un camarade tombé ? 🎖️",
+    "answer": "Call of Duty: Advanced Warfare",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "meme",
+    "question": "Quelle phrase d'un villageois espagnol de Resident Evil 4 est devenue un mème culte ?",
+    "answer": "Detrás de ti, imbécil",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "meme",
+    "question": "Quel duo de boss de Dark Souls est tristement célèbre pour sa difficulté impitoyable ?",
+    "answer": "Ornstein & Smough",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "meme",
+    "question": "Quel jeu mobile a popularisé le mème 'Rate up is a lie' dans la communauté gacha ?",
+    "answer": "Fate/Grand Order",
+    "xp": 20,
+    "timeLimit": 25
   }
 ]

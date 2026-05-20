@@ -108,10 +108,14 @@ function quiz(question, rarityColor = COLORS.gaming, timeoutSec = 30) {
     .setFooter({ text: `Type: ${question.type} · Nexus Quiz` });
 }
 
-function poll(question, options, timeLabel = 'Expire dans 24h') {
+function poll(question, options, timeLabel = 'Expire dans 24h', multiple = false) {
+  const modeLabel = multiple
+    ? '✅ Choix multiple — tu peux voter pour plusieurs options'
+    : '1️⃣ Choix unique — voter pour une autre option retire la précédente';
   return base(COLORS.info)
     .setTitle(`${EMOJIS.stats} Sondage : ${question}`)
     .setDescription(options.map((opt, i) => `${numberEmoji(i)} ${opt}`).join('\n'))
+    .addFields({ name: '⚙️ Mode', value: modeLabel, inline: false })
     .setFooter({ text: timeLabel });
 }
 
@@ -210,5 +214,23 @@ module.exports = {
     const name = u.displayName || u.username;
     return base(COLORS.success).setTitle('👋 Bienvenue !').setDescription(`Salut ${name} !`);
   },
-  aniboard: (e, g) => base(0xE8366A).setTitle('🎌 AniList — ' + g)
+  // BUG FIX: aniboard était un stub vide — les stats ne s'affichaient jamais
+  aniboard: (entries, guildName) => {
+    if (!entries.length) {
+      return base(0xE8366A).setTitle('🎌 AniList — ' + guildName)
+        .setDescription('_Aucune donnée disponible._');
+    }
+    const MEDALS = ['🥇', '🥈', '🥉'];
+    const lines = entries.map((e, i) => {
+      const h = Math.floor(e.minutesWatched / 60);
+      const m = e.minutesWatched % 60;
+      const medal = MEDALS[i] || `**${i + 1}.**`;
+      return `${medal} **[${e.username}](${e.siteUrl})** — ${h}h ${m}m · ${e.episodesWatched} ép. · ${e.completed} séries`;
+    });
+    return base(0xE8366A)
+      .setTitle('🎌 AniList — ' + guildName)
+      .setDescription(lines.join('\n'))
+      .setFooter({ text: 'Nexus · Classement AniList · /register pour rejoindre' })
+      .setTimestamp();
+  }
 };

@@ -15,7 +15,7 @@ module.exports = {
     ),
 
   async execute(interaction) {
-    await interaction.deferReply();
+    try { await interaction.deferReply(); } catch { return; }
 
     const limit = Math.min(interaction.options.getInteger('limite') ?? 10, 15);
     const entries = await UserRepository.topByXP(limit);

@@ -10,7 +10,7 @@ module.exports = {
     .setDescription('Affiche ta progression et la roadmap des prochains niveaux'),
 
   async execute(interaction) {
-    await interaction.deferReply();
+    try { await interaction.deferReply(); } catch { return; }
     const user   = await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
     const xp     = user.xp || 0;
     const level  = levelFromXP(xp);

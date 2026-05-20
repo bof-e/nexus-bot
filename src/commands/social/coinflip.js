@@ -33,7 +33,7 @@ module.exports = {
       }
     }
 
-    await interaction.deferReply();
+    try { await interaction.deferReply(); } catch { return; }
     _cd.set(interaction.user.id, Date.now());
 
     // Animation de suspense

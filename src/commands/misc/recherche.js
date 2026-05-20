@@ -17,7 +17,7 @@ module.exports = {
     ),
 
   async execute(interaction) {
-    await interaction.deferReply();
+    try { await interaction.deferReply(); } catch { return; }
 
     const query = interaction.options.getString('requête').trim();
 

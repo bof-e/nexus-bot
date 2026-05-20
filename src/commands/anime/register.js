@@ -41,7 +41,7 @@ module.exports = {
     ),
 
   async execute(interaction) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
 
     const username = interaction.options.getString('pseudo_anilist').trim();
 

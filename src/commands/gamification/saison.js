@@ -25,7 +25,7 @@ module.exports = {
     const start  = await SeasonRepository.getSeasonStart();
 
     if (sub === 'info') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       const stat = await SeasonRepository.getUserStat(season, interaction.user.id);
       // Snapshot pour avoir le rang actuel
       await SeasonRepository.snapshot(season);
@@ -47,7 +47,7 @@ module.exports = {
     }
 
     if (sub === 'top') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       await SeasonRepository.snapshot(season);
       const entries = await SeasonRepository.getLeaderboard(season, 10);
       const MEDALS  = ['🥇','🥈','🥉'];
@@ -63,7 +63,7 @@ module.exports = {
     }
 
     if (sub === 'historique') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       const num     = interaction.options.getInteger('numero');
       if (num >= season) return interaction.editReply({ embeds: [embedBuilder.error('Saison', 'Cette saison n\'est pas encore terminée.')] });
       const entries = await SeasonRepository.getLeaderboard(num, 10);
@@ -78,7 +78,7 @@ module.exports = {
     }
 
     if (sub === 'terminer') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       // BUG FIX: has('Administrator') ne fonctionne pas — il faut utiliser PermissionFlagsBits
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
         return interaction.editReply({ embeds: [embedBuilder.error('Permission refusée', 'Cette commande est réservée aux administrateurs.')] });

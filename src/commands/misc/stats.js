@@ -16,7 +16,7 @@ module.exports = {
 
   async execute(interaction) {
     const target = interaction.options.getUser('utilisateur') ?? interaction.user;
-    await interaction.deferReply();
+    try { await interaction.deferReply(); } catch { return; }
 
     const gameStats = await GameRepository.getUserGameStats(target.id);
     const dbUser = await UserRepository.findOrCreate(target.id, target.username);

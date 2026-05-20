@@ -31,7 +31,7 @@ module.exports = {
     ),
 
   async execute(interaction) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
     const sub    = interaction.options.getSubcommand();
     const target = interaction.options.getUser('membre');
 

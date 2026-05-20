@@ -66,7 +66,7 @@ module.exports = {
 
     // ── /boutique voir ───────────────────────────────────────────────────────
     if (sub === 'voir') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       const user    = await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
       const balance = user.coins ?? 0;
 
@@ -87,7 +87,7 @@ module.exports = {
 
     // ── /boutique acheter ────────────────────────────────────────────────────
     if (sub === 'acheter') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const itemKey = interaction.options.getString('article');
       const item    = SHOP[itemKey];
 

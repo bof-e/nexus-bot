@@ -40,14 +40,14 @@ module.exports = {
     const sub = interaction.options.getSubcommand();
 
     if (sub === 'contrats') {
-      await interaction.deferReply();
+      try { await interaction.deferReply(); } catch { return; }
       const contracts = await ContractRepository.getOpen();
       if (!contracts.length) return interaction.editReply({ embeds: [embedBuilder.error('Mercenaires', 'Aucun contrat ouvert. Un chef de clan peut en poster un avec `/mercenaire poster`.')] });
       return interaction.editReply({ embeds: contracts.slice(0, 3).map(contractEmbed) });
     }
 
     if (sub === 'rejoindre') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const id     = interaction.options.getString('id');
       const result = await ContractRepository.enlist(id, interaction.user.id);
        if (result?.error === 'unavailable')     return interaction.editReply({ embeds: [embedBuilder.error('Contrat', 'Contrat indisponible ou expiré.')] });
@@ -58,7 +58,7 @@ module.exports = {
     }
 
     if (sub === 'poster') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const clan = await ClanRepository.findByMember(interaction.user.id);
       if (!clan)                                return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu n\'as pas de clan.')] });
       if (clan.ownerId !== interaction.user.id) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Seul le chef de clan peut poster un contrat.')] });
@@ -76,7 +76,7 @@ module.exports = {
     }
 
     if (sub === 'mes_contrats') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const contracts = await ContractRepository.getByMercenary(interaction.user.id);
       if (!contracts.length) return interaction.editReply({ embeds: [embedBuilder.error('Mercenaire', 'Tu n\'as aucun contrat actif. `/mercenaire contrats` pour voir les offres.')] });
       return interaction.editReply({ embeds: contracts.slice(0, 3).map(contractEmbed) });

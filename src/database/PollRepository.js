@@ -1,10 +1,10 @@
 const Poll = require('./models/Poll');
 
 class PollRepository {
-  async save(messageId, channelId, question, options, endTime) {
+  async save(messageId, channelId, question, options, endTime, multiple = false) {
     await Poll.findOneAndUpdate(
       { messageId },
-      { channelId, question, options, endTime },
+      { channelId, question, options, endTime, multiple },
       { upsert: true }
     );
   }
@@ -18,13 +18,11 @@ class PollRepository {
   }
 
   async getActive() {
-    const now = Date.now();
-    return Poll.find({ endTime: { $gt: now } });
+    return Poll.find({ endTime: { $gt: Date.now() } });
   }
 
   async getExpired() {
-    const now = Date.now();
-    return Poll.find({ endTime: { $lte: now } });
+    return Poll.find({ endTime: { $lte: Date.now() } });
   }
 }
 
