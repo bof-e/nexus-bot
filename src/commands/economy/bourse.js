@@ -44,7 +44,7 @@ module.exports = {
 
     // On defer systématiquement pour éviter le timeout de 3s de Discord
     const isEphemeral = ['portefeuille', 'acheter', 'vendre'].includes(sub);
-    await interaction.deferReply({ flags: isEphemeral ? MessageFlags.Ephemeral : undefined }).catch(() => {});
+    try { await interaction.deferReply({ flags: isEphemeral ? MessageFlags.Ephemeral : undefined }); } catch { return; } // BUG FIX: defer silencieux → InteractionNotReplied
 
     try {
       if (sub === 'marche') {

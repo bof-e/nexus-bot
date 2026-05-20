@@ -10,7 +10,14 @@ module.exports = {
 
   async execute(interaction) {
     // On defer car claimDaily fait plusieurs appels DB (UserRepository, MissionRepository, etc.)
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
+    // BUG FIX: le .catch(() => {}) avalait silencieusement l'échec du deferReply.
+    // Si deferReply échoue, editReply plante avec InteractionNotReplied.
+    // On sort proprement si le defer échoue (interaction expirée, déjà répondue, etc.)
+    try {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    } catch {
+      return; // interaction expirée ou déjà traitée — rien à faire
+    }
 
     try {
       const result = await XPService.claimDaily(interaction.user.id, interaction.user.displayName || interaction.user.username);

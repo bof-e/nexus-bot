@@ -10,7 +10,7 @@ module.exports = {
 
   async execute(interaction) {
     // On defer pour éviter le timeout de 3s
-    await interaction.deferReply().catch(() => {});
+    try { await interaction.deferReply(); } catch { return; } // BUG FIX: defer silencieux → InteractionNotReplied
 
     try {
       const missions = await MissionRepository.getUserMissions(interaction.user.id);

@@ -22,7 +22,7 @@ module.exports = {
     const targetUser = interaction.options.getUser('utilisateur') ?? interaction.user;
     
     // On deferReply immédiatement pour éviter le timeout
-    await interaction.deferReply().catch(() => {});
+    try { await interaction.deferReply(); } catch { return; } // BUG FIX: defer silencieux → InteractionNotReplied
 
     try {
       // Récupération du membre pour avoir le displayName du serveur
