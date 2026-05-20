@@ -21,7 +21,14 @@ class ContractRepository {
     const c = await ClanContract.findById(contractId);
     if (!c || c.completed || c.cancelled) return { error: 'unavailable' };
     if (c.mercenaries.includes(discordId))  return { error: 'already_enlisted' };
-    if (c.clanId === discordId)             return { error: 'own_clan' };
+
+    // BUG FIX: c.clanId est un ObjectId MongoDB (ex: "60d9c5e0a6b1234…"), pas un discordId.
+    // La comparaison c.clanId === discordId était toujours fausse.
+    // On importe Clan pour retrouver le clan et vérifier si l'utilisateur en est membre.
+    const Clan = require('./models/Clan');
+    const clan = await Clan.findById(c.clanId).catch(() => null);
+    if (clan && clan.members.includes(discordId)) return { error: 'own_clan' };
+
     c.mercenaries.push(discordId);
     await c.save();
     return { contract: c };

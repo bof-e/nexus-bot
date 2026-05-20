@@ -1,78 +1,121 @@
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, ActionRowBuilder, StringSelectMenuBuilder, MessageFlags } = require('discord.js');
 const XPService = require('../../services/XPService');
 const MissionRepository = require('../../database/MissionRepository');
 const embedBuilder = require('../../utils/embedBuilder');
+const fs = require('fs');
+const path = require('path');
 
-const QUESTIONS = [
-  { text: 'Quel jeu a inventé le terme "Battle Royale" dans le gaming ?', answer: 'PLAYERUNKNOWN\'S BATTLEGROUNDS', aliases: ['pubg', 'battleground', 'playerunknown'] },
-  { text: 'Dans Warframe, comment s\'appelle l\'entité qui guide les Tenno ?', answer: 'Lotus', aliases: ['le lotus'] },
-  { text: 'Quel est le nom du protagoniste principal de Genshin Impact ?', answer: 'Voyageur', aliases: ['lumine', 'aether', 'traveler'] },
-  { text: 'Dans Minecraft, combien de coeurs de vie un joueur possède-t-il au maximum ?', answer: '10', aliases: ['dix', '10 coeurs', '20 points'] },
-  { text: 'Quel jeu populaire utilise la monnaie virtuelle appelée "V-Bucks" ?', answer: 'Fortnite', aliases: ['fortnite'] },
-  { text: 'Dans quel jeu trouve-t-on la Plaine de Mondstadt ?', answer: 'Genshin Impact', aliases: ['genshin'] },
-  { text: 'Quel studio a développé Hades et Hades 2 ?', answer: 'Supergiant Games', aliases: ['supergiant'] },
-  { text: 'Combien de joueurs compose une équipe standard dans League of Legends ?', answer: '5', aliases: ['cinq'] },
-  { text: 'Comment s\'appelle le système de niveau dans Warframe ?', answer: 'Mastery Rank', aliases: ['mr', 'mastery'] },
-  { text: 'Dans Wuthering Waves, quel est le nom de la protagoniste par défaut ?', answer: 'Rover', aliases: ['kuro'] },
-  { text: 'Quel FPS Valve utilise le moteur Source 2 ?', answer: 'Counter-Strike 2', aliases: ['cs2', 'counter strike 2'] },
-  { text: 'Dans quel jeu open-world Bethesda peut-on être "Dovahkiin" ?', answer: 'Skyrim', aliases: ['the elder scrolls', 'tes5'] },
-  { text: 'Quel est le nom du dieu de la guerre dans God of War 2018 ?', answer: 'Kratos', aliases: ['kratos'] },
-  { text: 'Quel personnage de Nintendo est plombier et sauve la princesse ?', answer: 'Mario', aliases: ['super mario', 'mario bros'] },
-  { text: 'Dans quel jeu doit-on "catch\'em all" ?', answer: 'Pokémon', aliases: ['pokemon'] },
-];
+const quizDataPath = path.join(__dirname, '../../database/quizData.json');
+let QUESTIONS = [];
+try {
+  QUESTIONS = JSON.parse(fs.readFileSync(quizDataPath, 'utf8'));
+} catch (err) {
+  console.error('[Quiz] Erreur chargement quizData.json:', err);
+}
+
+const RARITY_COLORS = {
+  Common: 0x888780,
+  Rare: 0x3498DB,
+  Epic: 0x9B59B6,
+  Legendary: 0xFF8000,
+  Mythic: 0xFF0000
+};
 
 module.exports = {
   data: new SlashCommandBuilder()
     .setName('quiz')
-    .setDescription('Lance une question gaming — 30 secondes pour répondre !'),
+    .setDescription('Lance un quiz avec choix de catégories !'),
 
   async execute(interaction) {
-    const question = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
-    const timeoutSec = 30;
+    const categories = [...new Set(QUESTIONS.map(q => q.category))].sort().slice(0, 25);
 
-    const embed = embedBuilder.quiz(question, timeoutSec);
-    await interaction.reply({ embeds: [embed] });
+    if (categories.length === 0) {
+      return interaction.reply({ 
+        embeds: [embedBuilder.error('Quiz', 'Aucune question disponible.')],
+        flags: MessageFlags.Ephemeral 
+      }).catch(() => {});
+    }
 
-    // Collecteur de messages dans le canal
-    const filter = m => !m.author.bot;
-    const collector = interaction.channel.createMessageCollector({
-      filter,
-      time: timeoutSec * 1000,
-    });
+    const select = new StringSelectMenuBuilder()
+      .setCustomId('quiz_category')
+      .setPlaceholder('Choisis tes catégories...')
+      .setMinValues(1)
+      .setMaxValues(Math.min(categories.length, 5))
+      .addOptions(categories.map(c => ({ label: c, value: c })));
 
-    let answered = false;
-    collector.on('collect', async (msg) => {
-      if (answered) return;
-      const answer = msg.content.toLowerCase().trim();
-      const correct = [
-        question.answer.toLowerCase(),
-        ...(question.aliases || []).map(a => a.toLowerCase()),
-      ].some(a => answer.includes(a));
+    const row = new ActionRowBuilder().addComponents(select);
+    const initialEmbed = embedBuilder.base(embedBuilder.COLORS.gaming)
+      .setTitle('🧠 Sélection du Quiz')
+      .setDescription('Quelles catégories veux-tu jouer aujourd\'hui ?');
 
-      if (correct) {
-        answered = true;
-        collector.stop('answered');
+    const response = await interaction.reply({
+      embeds: [initialEmbed],
+      components: [row],
+      fetchReply: true
+    }).catch(err => console.error('[Quiz] Erreur reply initial:', err));
 
-        const xp = 20;
-        await MissionRepository.progress(msg.author.id, 'quiz_answered');
-        await XPService.addXP(msg.author.id, msg.author.username, xp, interaction.guild);
-        await msg.reply({
-          embeds: [embedBuilder.success(
-            'Bonne réponse !',
-            `🎉 <@${msg.author.id}> a trouvé ! La réponse était **${question.answer}**.\n**+${xp} XP** gagné !`
-          )],
-        });
+    if (!response) return;
+
+    const collectorFilter = i => i.user.id === interaction.user.id;
+    try {
+      const confirmation = await response.awaitMessageComponent({ filter: collectorFilter, time: 30000 });
+      const selectedCats = confirmation.values;
+      
+      const filteredQuestions = QUESTIONS.filter(q => selectedCats.includes(q.category));
+      const question = filteredQuestions[Math.floor(Math.random() * filteredQuestions.length)];
+      
+      const timeoutSec = question.timeLimit || 30;
+      const rarityColor = RARITY_COLORS[question.rarity] || embedBuilder.COLORS.gaming;
+
+      const quizEmbed = embedBuilder.quiz(question, rarityColor, timeoutSec);
+
+      if (question.rarity === 'Mythic' || question.rarity === 'Legendary') {
+        quizEmbed.setThumbnail('https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHJqZndqZndqZndqZndqZndqZndqZndqZndqZndqZndqZndqZndqJmVwPXYxX2ludGVybmFsX2dpZl9ieV9pZCZjdD1n/3o7TKMGpxU8P3W5pW8/giphy.gif');
       }
-    });
 
-    collector.on('end', async (_, reason) => {
-      if (reason === 'answered') return;
-      await interaction.followUp({
-        embeds: [embedBuilder.error(
-          'Temps écoulé !',
-          `⏰ Personne n'a trouvé. La réponse était **${question.answer}**.`
-        )],
+      await confirmation.update({ content: null, embeds: [quizEmbed], components: [] }).catch(() => {});
+
+      const msgCollector = interaction.channel.createMessageCollector({
+        filter: m => !m.author.bot,
+        time: timeoutSec * 1000,
       });
-    });
+
+      let answered = false;
+      msgCollector.on('collect', async (msg) => {
+        if (answered) return;
+        const input = msg.content.toLowerCase().trim();
+        const correct = input === question.answer.toLowerCase().trim();
+
+        if (correct) {
+          answered = true;
+          msgCollector.stop('answered');
+
+          const nameToUse = msg.member?.displayName || msg.author.displayName || msg.author.username;
+
+          await MissionRepository.progress(msg.author.id, 'quiz_answered').catch(() => {});
+          await XPService.addXP(msg.author.id, nameToUse, question.xp, interaction.guild).catch(() => {});
+          
+          await msg.reply({
+            embeds: [embedBuilder.success(
+              'Bonne réponse !',
+              `🎉 **${nameToUse}** a trouvé !\nLa réponse était **${question.answer}**.\n\n✨ **+${question.xp} XP**`
+            )],
+          }).catch(() => {});
+        }
+      });
+
+      msgCollector.on('end', async (_, reason) => {
+        if (reason === 'answered') return;
+        await interaction.followUp({
+          embeds: [embedBuilder.error(
+            'Temps écoulé !',
+            `⏰ Personne n'a trouvé. La réponse était **${question.answer}**.`
+          )],
+        }).catch(() => {});
+      });
+
+    } catch (e) {
+      await interaction.editReply({ content: 'Temps écoulé ou erreur de sélection.', components: [], embeds: [] }).catch(() => {});
+    }
   },
 };

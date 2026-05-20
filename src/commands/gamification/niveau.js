@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const UserRepository = require('../../database/UserRepository');
 const embedBuilder   = require('../../utils/embedBuilder');
-const { levelFromXP, xpForNextLevel, rankName } = require('../../utils/levelCalc');
+const { levelFromXP, xpForNextLevel, progressPercent, progressBar: calcBar, rankName } = require('../../utils/levelCalc');
 
 // Affiche les 5 prochains niveaux avec l'XP requis
 module.exports = {
@@ -15,8 +15,12 @@ module.exports = {
     const xp     = user.xp || 0;
     const level  = levelFromXP(xp);
     const nextXP = xpForNextLevel(level);
-    const pct    = Math.min(100, Math.floor((xp / nextXP) * 100));
-    const bar    = '█'.repeat(Math.floor(pct / 5)) + '░'.repeat(20 - Math.floor(pct / 5));
+    // BUG FIX: l'ancienne formule (xp / nextXP) ignorait l'XP déjà acquis au niveau courant.
+    // Ex : niveau 2 (seuil 400 XP), si l'utilisateur est à 450 XP (niveau 2 atteint à 400),
+    // la progression vers le niveau 3 (900 XP) est (450-400)/(900-400) = 10% et non 450/900 = 50%.
+    // progressPercent() de levelCalc calcule correctement la progression intra-niveau.
+    const pct    = progressPercent(xp);
+    const bar    = calcBar(pct, 20);
 
     // Générer les 5 prochains niveaux
     const MILESTONE_BADGES = { 5: '🥉', 15: '🥈', 30: '🥇' };

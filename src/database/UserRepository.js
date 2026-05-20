@@ -6,7 +6,7 @@ class UserRepository {
   async findOrCreate(discordId, username) {
     let user = await User.findOne({ discordId });
     if (user) {
-      if (user.username !== username) {
+      if (user.username !== username && username) {
         user.username = username;
         await user.save();
       }
@@ -90,10 +90,13 @@ class UserRepository {
     return { success: true, balance: updated.coins };
   }
 
+  // BUG FIX: recordDuelWin n'incrémente QUE duelStreak.
+  // duelWins est géré séparément par incrementDuelWins() dans duel.js
+  // pour pouvoir lire le total mis à jour et déclencher le badge champion.
   async recordDuelWin(discordId) {
     const user = await User.findOneAndUpdate(
       { discordId },
-      { $inc: { duelWins: 1, duelStreak: 1 } },
+      { $inc: { duelStreak: 1 } },
       { new: true, upsert: true }
     );
     return user?.duelStreak ?? 1;

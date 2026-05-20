@@ -14,8 +14,10 @@ module.exports = {
     )
     .addSubcommand(s => s.setName('terminer')
       .setDescription('Terminer la saison et reset les XP (Admin)')
-    )
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+    ),
+  // BUG FIX: setDefaultMemberPermissions au niveau de la commande bloquait TOUS les
+  // sous-commandes (info, top, historique) pour les non-admins. La vérification
+  // de permission pour "terminer" est faite manuellement dans execute().
 
   async execute(interaction) {
     const sub    = interaction.options.getSubcommand();

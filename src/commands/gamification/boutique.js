@@ -1,12 +1,15 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-const UserRepository = require('../../database/UserRepository');
-const Purchase       = require('../../database/models/Purchase');
-const embedBuilder   = require('../../utils/embedBuilder');
-const config         = require('../../../config');
-const logger         = require('../../utils/logger');
+const UserRepository    = require('../../database/UserRepository');
+const Purchase          = require('../../database/models/Purchase');
+const ShadowBadgeService = require('../../services/ShadowBadgeService'); // BUG FIX: import manquant
+const embedBuilder      = require('../../utils/embedBuilder');
+const config            = require('../../../config');
+const logger            = require('../../utils/logger');
+
+// BUG FIX: _dailySpend n'était jamais déclaré → ReferenceError à l'achat
+const _dailySpend = new Map();
 
 // ─── Catalogue de la boutique ────────────────────────────────────────────────
-// type: 'role' | 'xp' | 'coins_boost' | 'cosmetic'
 const SHOP = {
   xp_boost_small: {
     key: 'xp_boost_small', name: '⚡ Boost XP (x2 / 1h)',
@@ -130,19 +133,18 @@ module.exports = {
           effectMsg = `+${item.amount} réputation ! Tu es maintenant à **${newRep}** ⭐`;
         }
         else if (item.type === 'daily_reset') {
-          // BUG FIX: updateDailyStreak(id, 0, 0) remettait le streak à 0 ET lastDaily à 0,
-          // ce qui réinitialisait aussi le streak. On ne doit réinitialiser que lastDaily.
-          const user = await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
-          await UserRepository.updateDailyStreak(interaction.user.id, user.dailyStreak ?? 0, 0);
+          // BUG FIX: on ne remet que lastDaily à 0 sans toucher au streak
+          const u = await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
+          await UserRepository.updateDailyStreak(interaction.user.id, u.dailyStreak ?? 0, 0);
           effectMsg = 'Ton cooldown /daily a été réinitialisé. Bonne pioche !';
         }
 
-        // Enregistrement de l'achat
+        // Enregistrement de l'achat unique
         if (item.once) await Purchase.create({ discordId: interaction.user.id, itemKey });
 
         // Shadow badge Baleine : tracker les coins dépensés aujourd'hui
-        const today = new Date().toISOString().slice(0, 10);
-        const spendKey = interaction.user.id + ':' + today;
+        const today    = new Date().toISOString().slice(0, 10);
+        const spendKey = `${interaction.user.id}:${today}`;
         const todaySpend = (_dailySpend.get(spendKey) || 0) + item.price;
         _dailySpend.set(spendKey, todaySpend);
         await ShadowBadgeService.onPurchase(interaction.user.id, todaySpend).catch(() => {});
@@ -155,7 +157,6 @@ module.exports = {
         return interaction.editReply({ embeds: [embedBuilder.error('Erreur', 'L\'achat a échoué, tu as été remboursé.')] });
       }
 
-      // result.balance = solde après débit (findOneAndUpdate avec new:true)
       return interaction.editReply({
         embeds: [embedBuilder.success(
           `${item.name} acheté !`,

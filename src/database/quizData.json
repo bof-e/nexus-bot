@@ -1,0 +1,882 @@
+[
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel personnage utilise le pouvoir du vent et est le barde de Mondstadt ? 🍃",
+    "answer": "Venti",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le nom du train spatial qui transporte nos héros à travers la galaxie ? 🚂",
+    "answer": "L'Astral Express",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Dans quel quartier se situe le magasin de disques 'Random Play' ? 💿",
+    "answer": "Sixth Street",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Comment appelle-t-on les créatures que l'on peut absorber pour obtenir des compétences ? 🌀",
+    "answer": "Tacet Discords",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "speed",
+    "question": "Quel objet permet de se déplacer rapidement en volant dans les airs ? 🚌",
+    "answer": "Planeur",
+    "xp": 15,
+    "timeLimit": 15
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le rôle principal du personnage 'Gusion' ? 🗡️",
+    "answer": "Assassin",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle est la voiture la plus utilisée par les pros pour ses 'hitbox' ? 🏎️",
+    "answer": "Octane",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Quel jeu est célèbre pour sa difficulté légendaire et le message 'You Died' ? 💀",
+    "answer": "Dark Souls",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Medium",
+    "rarity": "Epic",
+    "type": "meme",
+    "question": "Quelle est la phrase culte que l'on dit quand on fait un 'headshot' incroyable ? 💥",
+    "answer": "Get rekt",
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Destiny",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Comment se nomme l'entité bienveillante qui protège l'humanité ? ⚪",
+    "answer": "Le Voyageur",
+    "xp": 50,
+    "timeLimit": 40
+  },
+  {
+    "category": "Assassin’s Creed",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel est le nom du credo de la confrérie des Assassins ? 🦅",
+    "answer": "Rien n'est vrai, tout est permis",
+    "xp": 15,
+    "timeLimit": 30
+  },
+  {
+    "category": "Devil May Cry",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "classic",
+    "question": "Quel est le nom de l'épée emblématique utilisée par Dante ? ⚔️",
+    "answer": "Rebellion",
+    "xp": 100,
+    "timeLimit": 30
+  },
+  {
+    "category": "Asphalt Legends",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Comment appelle-t-on la jauge qui permet d'accélérer brutalement ? ⚡",
+    "answer": "Nitro",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Hard",
+    "rarity": "Legendary",
+    "type": "risk",
+    "question": "Quelle est la surface qui fait perdre toute adhérence aux pneus ? 🧊",
+    "answer": "Glace",
+    "xp": 75,
+    "timeLimit": 20
+  },
+  {
+    "category": "Far Cry",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Dans Far Cry 3, qui est le méchant iconique qui parle de la définition de la folie ? 🤪",
+    "answer": "Vaas",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le nom de l'Archon de l'Éternité à Inazuma ? ⚡",
+    "answer": "Raiden Shogun",
+    "xp": 50,
+    "timeLimit": 30
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel personnage est le célèbre 'Trash Can' lover ? 🗑️",
+    "answer": "Trailblazer",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Comment s'appelle l'agent qui travaille avec un ours massif ? 🐻",
+    "answer": "Ben Bigger",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le nom de la cité principale au début du jeu ? 🏙️",
+    "answer": "Jinzhou",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "speed",
+    "question": "Quelle ressource récolte-t-on en détruisant des arbres ? 🪵",
+    "answer": "Bois",
+    "xp": 20,
+    "timeLimit": 15
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel est le nom du mode de jeu 5v5 standard ? ⚔️",
+    "answer": "Classé",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Combat Master",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel type de jeu est Combat Master ? 🔫",
+    "answer": "FPS",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Comment appelle-t-on un tir puissant effectué en sautant dans les airs ? ⚽",
+    "answer": "Aerial",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel est le but ultime dans une course de Trackmania ? 🏁",
+    "answer": "Meilleur temps",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "classic",
+    "question": "Qui est le créateur de la saga 'Metal Gear' ? 🐍",
+    "answer": "Hideo Kojima",
+    "xp": 80,
+    "timeLimit": 30
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Quel est le nombre de 'F' à taper pour rendre hommage ? 🫡",
+    "answer": "1",
+    "xp": 5,
+    "timeLimit": 10
+  },
+  {
+    "category": "Neverness To Everness",
+    "difficulty": "Hard",
+    "rarity": "Legendary",
+    "type": "classic",
+    "question": "Quel style visuel définit ce jeu d'aventure urbaine ? 🎨",
+    "answer": "Anime urbain",
+    "xp": 60,
+    "timeLimit": 30
+  },
+  {
+    "category": "Destiny",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle classe utilise les pouvoirs du Soleil, de l'Arc et du Vide ? 🔮",
+    "answer": "Gardien",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Assassin’s Creed",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le nom de l'assassin italien emblématique de la Renaissance ? 🇮🇹",
+    "answer": "Ezio Auditore",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Devil May Cry",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel est le nom du frère jumeau de Dante ? 👿",
+    "answer": "Vergil",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Asphalt Legends",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le rang le plus élevé qu'une voiture peut atteindre ? 🏎️",
+    "answer": "S",
+    "xp": 50,
+    "timeLimit": 30
+  },
+  {
+    "category": "Far Cry",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel animal dangereux est souvent utilisé pour nettoyer des camps ? 🐆",
+    "answer": "Leopard",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "coop",
+    "question": "Quel boss hebdomadaire demande de la coordination pour être vaincu ? 🐲",
+    "answer": "Azhdaha",
+    "xp": 30,
+    "timeLimit": 40
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le nom du Aeon de la Destruction ? 💥",
+    "answer": "Nanook",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "classic",
+    "question": "Quel est le nom complet de la faction de Nicole Demara ? 💰",
+    "answer": "Cunning Hares",
+    "xp": 70,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle est la couleur dominante de l'interface du jeu ? 🌊",
+    "answer": "Bleu",
+    "xp": 20,
+    "timeLimit": 20
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Combien de joueurs maximum peuvent être dans une équipe (standard) ? 👥",
+    "answer": "4",
+    "xp": 30,
+    "timeLimit": 20
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel monstre neutre donne un buff de régénération ? 🐢",
+    "answer": "Turtle",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Combat Master",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Le jeu est souvent comparé à quelle célèbre licence de tir ? 🔫",
+    "answer": "Call of Duty",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Combien de temps dure un match normal ? ⏱️",
+    "answer": "5 minutes",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Comment s'appelle l'éditeur de circuit très poussé ? 🏗️",
+    "answer": "Map Editor",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle console portable a lancé la folie Pokémon ? 🎮",
+    "answer": "Game Boy",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "meme",
+    "question": "Quel est le nom du chien célèbre qui accompagne souvent des memes gaming ? 🐕",
+    "answer": "Doge",
+    "xp": 60,
+    "timeLimit": 30
+  },
+  {
+    "category": "Neverness To Everness",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Le jeu se déroule dans un monde où se mélangent surnaturel et... ? 🏙️",
+    "answer": "Vie urbaine",
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Destiny",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel est le nom du hub social principal ? 🗼",
+    "answer": "La Tour",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Assassin’s Creed",
+    "difficulty": "Hard",
+    "rarity": "Legendary",
+    "type": "classic",
+    "question": "Dans quel pays se déroule Assassin's Creed Odyssey ? 🏺",
+    "answer": "Grèce",
+    "xp": 60,
+    "timeLimit": 30
+  },
+  {
+    "category": "Devil May Cry",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Comment s'appelle le fils de Sparda qui utilise des gants ? 🥊",
+    "answer": "Nero",
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Asphalt Legends",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel est l'objectif principal en course ? 🏁",
+    "answer": "Arriver premier",
+    "xp": 5,
+    "timeLimit": 30
+  },
+  {
+    "category": "Far Cry",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le nom du dictateur dans Far Cry 6 ? 🔫",
+    "answer": "Antón Castillo",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel élément est représenté par la couleur rouge ? 🔥",
+    "answer": "Pyro",
+    "xp": 20,
+    "timeLimit": 20
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quel est le nom de la petite fille qui vous guide au début ? 🤖",
+    "answer": "March 7th",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le job principal des héros (les Proxys) ? 💻",
+    "answer": "Guider dans le Hollow",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Comment s'appelle le protagoniste au début ? 🌟",
+    "answer": "Rover",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Comment s'appelle le mode de construction ? 🧱",
+    "answer": "Construction",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel objet permet de ressusciter après la mort ? 👼",
+    "answer": "Immortality",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Combat Master",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le niveau maximum possible pour une arme ? 🆙",
+    "answer": "Inconnu",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Comment appelle-t-on le fait de taper la balle de manière à ce qu'elle rebondisse contre le mur ? 🧱",
+    "answer": "Wall shot",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle est la couleur de la médaille la plus facile à obtenir ? 🥉",
+    "answer": "Bronze",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quelle est la plateforme de jeu PC la plus utilisée ? 🖥️",
+    "answer": "Steam",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "meme",
+    "question": "Quelle est la boisson énergétique préférée des gamers ? 🥤",
+    "answer": "Monster",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le nom de la divinité qui règne sur Fontaine ? ⚖️",
+    "answer": "Furina",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel personnage est le Stellaron Hunter connu pour son calme imperturbable ? 🕶️",
+    "answer": "Blade",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Comment s'appelle l'IA qui assiste les Proxys dans les Hollows ? 🤖",
+    "answer": "Eous",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le nom de la résonatrice qui manie la glace ? ❄️",
+    "answer": "Sanhua",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "speed",
+    "question": "Quel est le nom de la ville la plus iconique de la carte originale ? 🏢",
+    "answer": "Tilted Towers",
+    "xp": 15,
+    "timeLimit": 15
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "classic",
+    "question": "Quel héros est considéré comme le roi de la jungle dans la meta actuelle ? 🦁",
+    "answer": "Ling",
+    "xp": 60,
+    "timeLimit": 30
+  },
+  {
+    "category": "Combat Master",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Comment appelle-t-on le mouvement de glissade rapide ? 🏃",
+    "answer": "Slide",
+    "xp": 20,
+    "timeLimit": 20
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le nom du stade spatial ? 🌌",
+    "answer": "Starbase ARC",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Hard",
+    "rarity": "Legendary",
+    "type": "classic",
+    "question": "Quel pilote est mondialement connu pour ses records sur Trackmania ? 🏆",
+    "answer": "Wirtual",
+    "xp": 50,
+    "timeLimit": 30
+  },
+  {
+    "category": "Destiny",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le nom de l'antagoniste principal du DLC 'La Reine Sorcière' ? 🧙‍♀️",
+    "answer": "Savathûn",
+    "xp": 50,
+    "timeLimit": 30
+  },
+  {
+    "category": "Far Cry",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Dans quel environnement se déroule Far Cry 5 ? 🌲",
+    "answer": "Montana",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Assassin’s Creed",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quelle est l'arme emblématique des Assassins ? 🔪",
+    "answer": "Lame secrète",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Devil May Cry",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le style de combat qui se concentre sur l'esquive ? 💃",
+    "answer": "Trickster",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Asphalt Legends",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle est la marque de voiture célèbre pour ses hypercars rapides ? 🏎️",
+    "answer": "Bugatti",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Neverness To Everness",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le nom de la ville futuriste où se déroule le jeu ? 🌆",
+    "answer": "Bay City",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Culture Gaming Générale",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel jeu est considéré comme le père des FPS ? 🎮",
+    "answer": "Doom",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "meme",
+    "question": "Qui a dit 'It's a me, Mario!' ? 🍄",
+    "answer": "Mario",
+    "xp": 5,
+    "timeLimit": 10
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quel est le nom de la baleine cosmique boss ? 🐋",
+    "answer": "Narval du dévoreur",
+    "xp": 80,
+    "timeLimit": 40
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel élément utilise Dan Heng ? 💧",
+    "answer": "Vent",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quelle est la couleur de l'équipe adverse en mode privé ? 🔴",
+    "answer": "Orange",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le nom de l'arme signature de Hu Tao ? 🏮",
+    "answer": "Bâton des sables écarlates",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quelle est la boisson préférée de Tingyun ? 🍵",
+    "answer": "Thé",
+    "xp": 20,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel agent manie un fusil de précision massif ? 🎯",
+    "answer": "Grace Howard",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Easy",
+    "rarity": "Common",
+    "type": "classic",
+    "question": "Quelle est la monnaie premium du jeu ? 💎",
+    "answer": "Astrites",
+    "xp": 10,
+    "timeLimit": 30
+  },
+  {
+    "category": "Fortnite",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel événement musical a marqué l'histoire du jeu en 2019 ? 🎤",
+    "answer": "Marshmello",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel est le nom de la carte de jeu ? 🗺️",
+    "answer": "Land of Dawn",
+    "xp": 25,
+    "timeLimit": 30
+  },
+  {
+    "category": "Combat Master",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Comment appelle-t-on le fait de tirer sans viser ? 🔫",
+    "answer": "Hipfire",
+    "xp": 40,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le grade le plus élevé avant le rang 'Supersonic Legend' ? 🏆",
+    "answer": "Grand Champion",
+    "xp": 50,
+    "timeLimit": 30
+  }
+]

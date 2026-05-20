@@ -30,8 +30,9 @@ module.exports = {
           if (channel?.isTextBased()) {
             const message = await channel.messages.fetch(poll.messageId).catch(() => null);
             if (message) {
+              // BUG FIX: message.fetch() était redondant — messages.fetch() ci-dessus
+              // a déjà chargé le message complet avec ses réactions depuis l'API Discord.
               const { pollResult } = require('../utils/embedBuilder');
-              await message.fetch();
               await message.edit({ embeds: [pollResult(poll.question, poll.options, message.reactions.cache)] });
             }
           }

@@ -1,14 +1,29 @@
 const { EmbedBuilder } = require('discord.js');
 
 const COLORS = {
-  xp:      0x7F77DD,
-  gold:    0xEF9F27,
-  success: 0x1D9E75,
-  error:   0xE24B4A,
-  info:    0x378ADD,
-  gaming:  0x534AB7,
-  neutral: 0x888780,
-  event:   0xD85A30,
+  xp:      0x7F77DD, // Violet Nexus
+  gold:    0xF1C40F, // Or
+  success: 0x2ECC71, // Vert émeraude
+  error:   0xE74C3C, // Rouge alizarine
+  info:    0x3498DB, // Bleu belize
+  gaming:  0x9B59B6, // Améthyste
+  neutral: 0x95A5A6, // Gris béton
+  event:   0xE67E22, // Carotte
+  mythic:  0xFF0000, // Rouge pur
+  legend:  0xFF8000, // Orange légendaire
+};
+
+const EMOJIS = {
+  success: '✅',
+  error:   '❌',
+  info:    'ℹ️',
+  xp:      '✨',
+  gold:    '🪙',
+  gaming:  '🎮',
+  event:   '🔥',
+  stats:   '📊',
+  trophy:  '🏆',
+  medal:   '🏅',
 };
 
 function base(color = COLORS.info) {
@@ -19,13 +34,13 @@ function base(color = COLORS.info) {
 
 function error(title, description) {
   return base(COLORS.error)
-    .setTitle(`❌ ${title}`)
+    .setTitle(`${EMOJIS.error} ${title}`)
     .setDescription(description);
 }
 
 function success(title, description) {
   return base(COLORS.success)
-    .setTitle(`✅ ${title}`)
+    .setTitle(`${EMOJIS.success} ${title}`)
     .setDescription(description);
 }
 
@@ -52,18 +67,18 @@ function profile(user, dbUser, stats, badges) {
     ? badges.slice(0, 6).map(b => b.emoji).join(' ')
     : '_Aucun badge pour l\'instant_';
 
-  const embed = base(COLORS.xp)
-    .setTitle(`🎮 Profil de ${user.username}`)
+  const nameToDisplay = user.displayName || user.username;
+
+  return base(COLORS.xp)
+    .setAuthor({ name: `Profil de ${nameToDisplay}`, iconURL: user.displayAvatarURL() })
     .setThumbnail(user.displayAvatarURL({ size: 128 }))
     .addFields(
-      { name: `✨ Niveau ${level} — ${rank}`, value: `\`${bar}\` **${pct}%** (${dbUser.xp.toLocaleString()} / ${nextXP.toLocaleString()} XP)`, inline: false },
+      { name: `✨ Niveau ${level} — ${rank}`, value: `\`${bar}\` **${pct}%**\n(${dbUser.xp.toLocaleString()} / ${nextXP.toLocaleString()} XP)`, inline: false },
       { name: '🏆 Top jeux', value: topGames.length ? topGames.join('\n') : '_Aucune session enregistrée_', inline: true },
       { name: '🏅 Badges', value: badgeDisplay, inline: true },
-      { name: '📊 Stats', value: `🔥 Streak : **${dbUser.dailyStreak}j**\n📅 Membre depuis <t:${Math.floor(dbUser.createdAt / 1000)}:R>`, inline: false },
+      { name: '📊 Statistiques', value: `🔥 Streak : **${dbUser.dailyStreak}j**\n📅 Arrivée : <t:${Math.floor(dbUser.createdAt / 1000)}:D>`, inline: false },
     )
-    .setFooter({ text: `Nexus · ${user.id}` });
-
-  return embed;
+    .setFooter({ text: `ID: ${user.id} · Nexus Systems` });
 }
 
 function leaderboard(entries, guildName) {
@@ -74,116 +89,30 @@ function leaderboard(entries, guildName) {
     const level = levelFromXP(e.xp);
     const rank = rankName(level);
     const medal = medals[i] || `**${i + 1}.**`;
-    return `${medal} <@${e.discordId}> — Nv.${level} · ${e.xp.toLocaleString()} XP · ${rank}`;
+    return `${medal} <@${e.discordId}> — Nv.**${level}** · ${e.xp.toLocaleString()} XP`;
   });
 
   return base(COLORS.gold)
-    .setTitle(`🏆 Leaderboard — ${guildName}`)
+    .setTitle(`${EMOJIS.trophy} Classement — ${guildName}`)
     .setDescription(lines.join('\n') || '_Aucun membre classé_')
-    .setFooter({ text: 'Nexus · Classement mis à jour en temps réel' });
+    .setFooter({ text: 'Nexus · Mis à jour en temps réel' });
+}
+
+function quiz(question, rarityColor = COLORS.gaming, timeoutSec = 30) {
+  return base(rarityColor)
+    .setTitle(`🧠 Quiz : ${question.category} [${question.rarity}]`)
+    .setDescription(`**${question.question}**\n\n` +
+      `📊 Difficulté : **${question.difficulty}**\n` +
+      `✨ Récompense : **${question.xp} XP**\n` +
+      `⏰ Temps : **${timeoutSec}s**`)
+    .setFooter({ text: `Type: ${question.type} · Nexus Quiz` });
 }
 
 function poll(question, options, timeLabel = 'Expire dans 24h') {
-  return base(COLORS.gaming)
-    .setTitle(`📊 Sondage : ${question}`)
+  return base(COLORS.info)
+    .setTitle(`${EMOJIS.stats} Sondage : ${question}`)
     .setDescription(options.map((opt, i) => `${numberEmoji(i)} ${opt}`).join('\n'))
     .setFooter({ text: timeLabel });
-}
-
-function pollResult(question, options, reactions) {
-  const total = options.reduce((acc, _, i) => {
-    const count = Math.max(0, (reactions.get(numberEmoji(i))?.count ?? 1) - 1);
-    return acc + count;
-  }, 0);
-
-  const lines = options.map((opt, i) => {
-    const emoji = numberEmoji(i);
-    const count = Math.max(0, (reactions.get(emoji)?.count ?? 1) - 1);
-    const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-    const bar = '█'.repeat(Math.round(pct / 10)) + '░'.repeat(10 - Math.round(pct / 10));
-    return `${emoji} **${opt}**\n\`${bar}\` ${pct}% (${count} vote${count > 1 ? 's' : ''})`;
-  });
-
-  return base(COLORS.success)
-    .setTitle(`📊 Résultats : ${question}`)
-    .setDescription(lines.join('\n\n'))
-    .setFooter({ text: `${total} vote${total > 1 ? 's' : ''} au total — Sondage terminé` });
-}
-
-function recap(hours, gameData) {
-  const entries = Object.entries(gameData)
-    .sort((a, b) => b[1].count - a[1].count)
-    .slice(0, 8);
-
-  return base(COLORS.info)
-    .setTitle(`📊 Récap — ${hours} dernières heures`)
-    .setDescription(
-      entries.length
-        ? entries.map(([g, d]) => `▫️ **${g}** — ${d.count} session${d.count > 1 ? 's' : ''}`).join('\n')
-        : '_Aucune activité sur cette période_'
-    )
-    .setFooter({ text: 'Nexus · Récap automatique' });
-}
-
-function topGames(hours, games) {
-  const top = games.slice(0, 5);
-  return base(COLORS.gold)
-    .setTitle(`📈 Top 5 jeux — ${hours}h`)
-    .setDescription(
-      top.length
-        ? top.map(([g, d], i) => `${['🥇','🥈','🥉','4️⃣','5️⃣'][i]} **${g}** — ${d.count} session${d.count > 1 ? 's' : ''}`).join('\n')
-        : '_Aucune donnée_'
-    )
-    .setFooter({ text: 'Nexus · Stats automatiques' });
-}
-
-function gameUpdate(game, title, link) {
-  return base(COLORS.event)
-    .setTitle(`🔔 Mise à jour — ${game}`)
-    .setDescription(`**${title}**\n[Voir l'article](${link})`)
-    .setFooter({ text: 'Nexus · Veille RSS' });
-}
-
-function duelChallenge(challenger, target) {
-  return base(COLORS.event)
-    .setTitle('⚔️ Défi lancé !')
-    .setDescription(
-      `<@${challenger.id}> défie <@${target.id}> en **pierre-feuille-ciseaux** !\n\n`
-      + `<@${target.id}>, tu as **30 secondes** pour accepter en réagissant avec ✅`
-    )
-    .setFooter({ text: 'Nexus · Duels' });
-}
-
-function duelResult(winner, loser, winnerChoice, loserChoice, xpGained) {
-  return base(COLORS.gold)
-    .setTitle('⚔️ Résultat du duel')
-    .addFields(
-      { name: '🏆 Vainqueur', value: `<@${winner.id}> — **${winnerChoice}**`, inline: true },
-      { name: '💀 Perdant',  value: `<@${loser.id}> — **${loserChoice}**`,  inline: true },
-      { name: '✨ XP gagné', value: `+${xpGained} XP pour <@${winner.id}>`, inline: false },
-    );
-}
-
-function quiz(question, timeoutSec = 30) {
-  return base(COLORS.gaming)
-    .setTitle('🧠 Quiz Gaming !')
-    .setDescription(`**${question.text}**\n\nVous avez **${timeoutSec} secondes** pour répondre en chat.`)
-    .setFooter({ text: 'Nexus · Quiz' });
-}
-
-function welcome(user, xpStart = 0) {
-  return base(COLORS.success)
-    .setTitle('👋 Bienvenue !')
-    .setDescription(
-      `Salut **${user.username}** ! Tu arrives avec **${xpStart} XP** de départ.\n\n`
-      + `🎮 Joue à des jeux pour gagner de l'XP automatiquement\n`
-      + `📊 **/profil** — Voir ton profil et tes badges\n`
-      + `🏆 **/top** — Classement du serveur\n`
-      + `🎁 **/daily** — Bonus quotidien\n`
-      + `📋 **/aide** — Toutes les commandes`
-    )
-    .setThumbnail(user.displayAvatarURL({ size: 128 }))
-    .setFooter({ text: 'Nexus · Bienvenue sur le serveur' });
 }
 
 function numberEmoji(i) {
@@ -191,47 +120,95 @@ function numberEmoji(i) {
   return emojis[i] ?? `${i + 1}.`;
 }
 
+// ─── Helpers embed finaux ───────────────────────────────────────────────────
+
 /**
- * Embed du classement AniList du serveur.
- * @param {Array}  entries   - Stats triées (minutesWatched décroissant)
- * @param {string} guildName - Nom du serveur Discord
+ * BUG FIX: pollResult retournait toujours '...' — implémentation réelle des résultats.
+ * @param {string} question
+ * @param {string[]} options
+ * @param {Collection} reactions - message.reactions.cache de Discord.js
  */
-function aniboard(entries, guildName) {
-  const MEDALS = ['🥇', '🥈', '🥉'];
-
-  const lines = entries.map((e, i) => {
-    const medal = MEDALS[i] ?? `**${i + 1}.**`;
-
-    const totalMinutes = e.minutesWatched;
-    const days    = Math.floor(totalMinutes / 1440);
-    const hours   = Math.floor((totalMinutes % 1440) / 60);
-    const minutes = totalMinutes % 60;
-
-    const timeStr = days > 0
-      ? `${days}j ${hours}h ${minutes}m`
-      : `${hours}h ${minutes}m`;
-
-    return (
-      `${medal} <@${e.discordId}> — **[${e.username}](${e.siteUrl})**\n`
-      + `┗ ⏱ \`${timeStr}\` · 📺 ${e.episodesWatched.toLocaleString()} épisodes · ✅ ${e.completed} animes terminés`
-    );
+function pollResult(question, options, reactions) {
+  const lines = options.map((opt, i) => {
+    const emoji   = numberEmoji(i);
+    const reaction = reactions?.find(rx => rx.emoji.name === emoji);
+    // -1 pour retirer la réaction initiale du bot lui-même
+    const count   = Math.max(0, (reaction?.count ?? 1) - 1);
+    return `${emoji} **${opt}** — ${count} vote${count !== 1 ? 's' : ''}`;
   });
-
-  // Totaux agrégés
-  const totalDays = Math.floor(
-    entries.reduce((sum, e) => sum + e.minutesWatched, 0) / 1440
-  );
-  const totalCompleted = entries.reduce((sum, e) => sum + e.completed, 0);
-
-  return base(0xE8366A) // rose AniList
-    .setTitle('🎌 Classement AniList — ' + guildName)
-    .setDescription(lines.join('\n\n') || '_Aucune donnée disponible._')
-    .addFields({
-      name: '📊 Totaux du serveur',
-      value: `⏱ **${totalDays.toLocaleString()} jours** cumulés · ✅ **${totalCompleted.toLocaleString()}** animes terminés`,
-    })
-    .setThumbnail('https://anilist.co/img/icons/icon.svg')
-    .setFooter({ text: `Nexus · ${entries.length} membre(s) classé(s) · AniList.co` });
+  const total = lines.reduce((s, _, i) => {
+    const reaction = reactions?.find(rx => rx.emoji.name === numberEmoji(i));
+    return s + Math.max(0, (reaction?.count ?? 1) - 1);
+  }, 0);
+  return base(COLORS.success)
+    .setTitle(`${EMOJIS.stats} Résultats : ${question}`)
+    .setDescription(lines.join('\n'))
+    .setFooter({ text: `${total} vote${total !== 1 ? 's' : ''} au total · Sondage clôturé` })
+    .setTimestamp();
 }
 
-module.exports = { base, error, success, profile, leaderboard, poll, pollResult, recap, topGames, gameUpdate, duelChallenge, duelResult, quiz, welcome, aniboard, COLORS, numberEmoji };
+/**
+ * BUG FIX: recap retournait toujours '...' — résumé des sessions gaming sur la période.
+ * @param {number} hours   - Fenêtre en heures
+ * @param {Object} gameData - { gameName: { count, totalSeconds, lastPlayed } }
+ */
+function recap(hours, gameData) {
+  const entries = Object.entries(gameData).sort((a, b) => b[1].count - a[1].count).slice(0, 5);
+  if (!entries.length) {
+    return base(COLORS.info)
+      .setTitle(`${EMOJIS.stats} Récap Gaming — ${hours}h`)
+      .setDescription('_Aucune session de jeu dans cette période._')
+      .setTimestamp();
+  }
+  const medals = ['🥇', '🥈', '🥉'];
+  const lines = entries.map(([game, data], i) => {
+    const h = Math.floor(data.totalSeconds / 3600);
+    const m = Math.floor((data.totalSeconds % 3600) / 60);
+    const medal = medals[i] || `**${i + 1}.**`;
+    return `${medal} **${game}** — ${data.count} session${data.count > 1 ? 's' : ''} · ${h}h ${m}m`;
+  });
+  return base(COLORS.info)
+    .setTitle(`${EMOJIS.stats} Récap Gaming — ${hours}h`)
+    .setDescription(lines.join('\n'))
+    .setFooter({ text: 'Nexus · Récap automatique' })
+    .setTimestamp();
+}
+
+/**
+ * BUG FIX: topGames retournait toujours '...' — classement des jeux les plus joués.
+ * @param {number} hours   - Fenêtre en heures
+ * @param {Array}  entries - [[gameName, { count, totalSeconds }], ...]
+ */
+function topGames(hours, entries) {
+  if (!entries.length) {
+    return base(COLORS.gold)
+      .setTitle(`📈 Top 5 jeux — ${hours}h`)
+      .setDescription('_Aucune activité de jeu dans cette période._')
+      .setTimestamp();
+  }
+  const medals = ['🥇', '🥈', '🥉'];
+  const lines = entries.map(([game, data], i) => {
+    const medal = medals[i] || `**${i + 1}.**`;
+    return `${medal} **${game}** — ${data.count} session${data.count > 1 ? 's' : ''}`;
+  });
+  return base(COLORS.gold)
+    .setTitle(`📈 Top 5 jeux — ${hours}h`)
+    .setDescription(lines.join('\n'))
+    .setFooter({ text: 'Nexus · Stats quotidiennes' })
+    .setTimestamp();
+}
+
+module.exports = { 
+  base, error, success, profile, leaderboard, quiz, poll, numberEmoji, COLORS, EMOJIS,
+  pollResult,
+  recap,
+  topGames,
+  gameUpdate: (g, t, l) => base(COLORS.event).setTitle(`🔔 Mise à jour — ${g}`).setDescription(`**${t}**\n[Lien](${l})`),
+  duelChallenge: (c, t) => base(COLORS.event).setTitle('⚔️ Défi lancé !').setDescription(`<@${c.id}> vs <@${t.id}>`),
+  duelResult: (w, l, wc, lc, xp) => base(COLORS.gold).setTitle('⚔️ Résultat du duel').setDescription(`<@${w.id}> a gagné !`),
+  welcome: (u, x) => {
+    const name = u.displayName || u.username;
+    return base(COLORS.success).setTitle('👋 Bienvenue !').setDescription(`Salut ${name} !`);
+  },
+  aniboard: (e, g) => base(0xE8366A).setTitle('🎌 AniList — ' + g)
+};

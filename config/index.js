@@ -67,10 +67,12 @@ module.exports = {
 
   // Cooldowns (secondes)
   cooldowns: {
-    daily:   23 * 3600,
-    duel:    300,
+    daily:   79200, // 22h en secondes — cohérent avec le NexusContextService ('toutes les 22h')
+    duel:    30,
     quiz:    30,
-    poll:    0,
-    stats:   10,
+    poll:    30,
+    stats:   30,
+    missions: 30,
+    bourse: 30,
   },
 };
