@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const UserRepository = require('../../database/UserRepository');
 const embedBuilder = require('../../utils/embedBuilder');
 const logger = require('../../utils/logger');
@@ -40,6 +40,7 @@ module.exports = {
       if (_eventTimer) { clearTimeout(_eventTimer); _eventTimer = null; }
 
       await interaction.reply({
+        ephemeral: true,
         embeds: [embedBuilder.base(embedBuilder.COLORS.event)
           .setTitle('⚡ Événement XP x2 lancé !')
           .setDescription(`Tous les gains d'XP sont **doublés** pendant **${dureeMins} minutes** !\n\n🎮 Jouez, votez, participez — chaque action rapporte 2× plus d'XP.`)
@@ -70,6 +71,7 @@ module.exports = {
       if (_eventTimer) { clearTimeout(_eventTimer); _eventTimer = null; }
       logger.info(`[Event] Arrêté par ${interaction.user.username}`);
       return interaction.reply({
+        ephemeral: true,
         embeds: [embedBuilder.success('Événement arrêté', 'Le multiplicateur XP est revenu à ×1.')],
       });
     }

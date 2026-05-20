@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const EventConfig        = require('../../database/models/EventConfig');
 const RandomEventService = require('../../services/RandomEventService');
 const embedBuilder       = require('../../utils/embedBuilder');
@@ -81,7 +81,7 @@ module.exports = {
 
     // ── liste ──────────────────────────────────────────────────────────────
     if (sub === 'liste') {
-      try { await interaction.deferReply(); } catch { return; }
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
 
       const configs = await EventConfig.find({});
       const cfgMap  = Object.fromEntries(configs.map(c => [c.eventId, c]));
@@ -122,7 +122,7 @@ module.exports = {
 
     // ── activer ────────────────────────────────────────────────────────────
     if (sub === 'activer') {
-      try { await interaction.deferReply(); } catch { return; }
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const eventId = interaction.options.getString('evenement');
       const events  = RandomEventService.getAllEvents();
       const ev      = events[eventId];
@@ -142,7 +142,7 @@ module.exports = {
 
     // ── desactiver ─────────────────────────────────────────────────────────
     if (sub === 'desactiver') {
-      try { await interaction.deferReply(); } catch { return; }
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
       const eventId = interaction.options.getString('evenement');
       const events  = RandomEventService.getAllEvents();
       const ev      = events[eventId];
@@ -161,7 +161,7 @@ module.exports = {
 
     // ── configurer ─────────────────────────────────────────────────────────
     if (sub === 'configurer') {
-      try { await interaction.deferReply(); } catch { return; }
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
 
       const eventId  = interaction.options.getString('evenement');
       const salon    = interaction.options.getChannel('salon');
@@ -214,7 +214,7 @@ module.exports = {
 
     // ── forcer ─────────────────────────────────────────────────────────────
     if (sub === 'forcer') {
-      try { await interaction.deferReply(); } catch { return; }
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
 
       const eventId   = interaction.options.getString('evenement');
       const salonOpt  = interaction.options.getChannel('salon');
