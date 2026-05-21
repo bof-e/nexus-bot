@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, ActionRowBuilder, StringSelectMenuBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const XPService = require('../../services/XPService');
 const MissionRepository = require('../../database/MissionRepository');
 const embedBuilder = require('../../utils/embedBuilder');
@@ -32,83 +32,188 @@ module.exports = {
         .setRequired(false)
         .setMinValue(1)
         .setMaxValue(10)
+    )
+    .addBooleanOption(option =>
+      option.setName('hard')
+        .setDescription('Mode hard : questions difficiles uniquement (sans choix de catégorie)')
+        .setRequired(false)
     ),
 
   async execute(interaction) {
     const numQuestions = interaction.options.getInteger('nombre') || 1;
-    const categories = [...new Set(QUESTIONS.map(q => q.category))].sort().slice(0, 25);
+    const isHardMode = interaction.options.getBoolean('hard') || false;
+    
+    let filteredQuestions = [];
+    let selectedCats = [];
 
-    if (categories.length === 0) {
-      return interaction.reply({ 
-        embeds: [embedBuilder.error('Quiz', 'Aucune question disponible.')],
-        flags: MessageFlags.Ephemeral 
-      }).catch(() => {});
+    if (isHardMode) {
+      // Mode hard : questions difficiles uniquement (Hard, Legendary, Mythic)
+      filteredQuestions = QUESTIONS.filter(q => 
+        q.difficulty === 'Hard' || q.rarity === 'Legendary' || q.rarity === 'Mythic'
+      );
+      selectedCats = [...new Set(filteredQuestions.map(q => q.category))];
+      
+      if (filteredQuestions.length === 0) {
+        return interaction.reply({ 
+          embeds: [embedBuilder.error('Quiz', 'Aucune question difficile disponible.')],
+          flags: MessageFlags.Ephemeral 
+        }).catch(() => {});
+      }
+
+      const initialEmbed = embedBuilder.base(embedBuilder.COLORS.gaming)
+        .setTitle('🔥 Mode Hard Activé !')
+        .setDescription(`**${numQuestions} question${numQuestions > 1 ? 's' : ''}** difficiles vont s'enchaîner.\n\nCatégories : ${selectedCats.join(', ')}`);
+
+      await interaction.reply({ embeds: [initialEmbed] }).catch(() => {});
+    } else {
+      // Mode normal : sélection de catégories
+      const categories = [...new Set(QUESTIONS.map(q => q.category))].sort().slice(0, 25);
+
+      if (categories.length === 0) {
+        return interaction.reply({ 
+          embeds: [embedBuilder.error('Quiz', 'Aucune question disponible.')],
+          flags: MessageFlags.Ephemeral 
+        }).catch(() => {});
+      }
+
+      const select = new StringSelectMenuBuilder()
+        .setCustomId('quiz_category')
+        .setPlaceholder('Choisis tes catégories...')
+        .setMinValues(1)
+        .setMaxValues(Math.min(categories.length, 5))
+        .addOptions(categories.map(c => ({ label: c, value: c })));
+
+      const row = new ActionRowBuilder().addComponents(select);
+      const initialEmbed = embedBuilder.base(embedBuilder.COLORS.gaming)
+        .setTitle('🧠 Sélection du Quiz')
+        .setDescription(`Quelles catégories veux-tu jouer aujourd'hui ?\n\n**${numQuestions} question${numQuestions > 1 ? 's' : ''}** vont s'enchaîner.`);
+
+      const response = await interaction.reply({
+        embeds: [initialEmbed],
+        components: [row],
+        fetchReply: true
+      }).catch(err => console.error('[Quiz] Erreur reply initial:', err));
+
+      if (!response) return;
+
+      const collectorFilter = i => i.user.id === interaction.user.id;
+      try {
+        const confirmation = await response.awaitMessageComponent({ filter: collectorFilter, time: 30000 });
+        selectedCats = confirmation.values;
+        filteredQuestions = QUESTIONS.filter(q => selectedCats.includes(q.category));
+        
+        await confirmation.update({ 
+          content: `🎮 **Quiz lancé !**\n${numQuestions} question${numQuestions > 1 ? 's' : ''} à venir dans les catégories : ${selectedCats.join(', ')}`,
+          embeds: [], 
+          components: [] 
+        }).catch(() => {});
+      } catch (e) {
+        await interaction.editReply({ content: 'Temps écoulé ou erreur de sélection.', components: [], embeds: [] }).catch(() => {});
+        return;
+      }
     }
 
-    const select = new StringSelectMenuBuilder()
-      .setCustomId('quiz_category')
-      .setPlaceholder('Choisis tes catégories...')
-      .setMinValues(1)
-      .setMaxValues(Math.min(categories.length, 5))
-      .addOptions(categories.map(c => ({ label: c, value: c })));
+    // Mélanger les questions pour éviter les répétitions
+    const shuffled = [...filteredQuestions].sort(() => Math.random() - 0.5);
+    const questionsToAsk = shuffled.slice(0, Math.min(numQuestions, shuffled.length));
 
-    const row = new ActionRowBuilder().addComponents(select);
-    const initialEmbed = embedBuilder.base(embedBuilder.COLORS.gaming)
-      .setTitle('🧠 Sélection du Quiz')
-      .setDescription(`Quelles catégories veux-tu jouer aujourd'hui ?\n\n**${numQuestions} question${numQuestions > 1 ? 's' : ''}** vont s'enchaîner.`);
+    let totalXP = 0;
+    let correctCount = 0;
 
-    const response = await interaction.reply({
-      embeds: [initialEmbed],
-      components: [row],
-      fetchReply: true
-    }).catch(err => console.error('[Quiz] Erreur reply initial:', err));
+    for (let i = 0; i < questionsToAsk.length; i++) {
+      const question = questionsToAsk[i];
+      const questionNum = i + 1;
+      const timeoutSec = question.timeLimit || 30;
+      const rarityColor = RARITY_COLORS[question.rarity] || embedBuilder.COLORS.gaming;
+      const isMultipleChoice = question.type === 'multiple_choice';
 
-    if (!response) return;
+      const quizEmbed = embedBuilder.quiz(question, rarityColor, timeoutSec)
+        .setTitle(`🧠 Question ${questionNum}/${questionsToAsk.length} : ${question.category} [${question.rarity}]`);
 
-    const collectorFilter = i => i.user.id === interaction.user.id;
-    try {
-      const confirmation = await response.awaitMessageComponent({ filter: collectorFilter, time: 30000 });
-      const selectedCats = confirmation.values;
-      const filteredQuestions = QUESTIONS.filter(q => selectedCats.includes(q.category));
-      
-      // Mélanger les questions pour éviter les répétitions
-      const shuffled = [...filteredQuestions].sort(() => Math.random() - 0.5);
-      const questionsToAsk = shuffled.slice(0, Math.min(numQuestions, shuffled.length));
-      
-      await confirmation.update({ 
-        content: `🎮 **Quiz lancé !**\n${questionsToAsk.length} question${questionsToAsk.length > 1 ? 's' : ''} à venir dans les catégories : ${selectedCats.join(', ')}`,
-        embeds: [], 
-        components: [] 
+      if (question.rarity === 'Mythic' || question.rarity === 'Legendary') {
+        quizEmbed.setThumbnail('https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHJqZndqZndqZndqZndqZndqZndqZndqZndqZndqZndqZndqJmVwPXYxX2ludGVybmFsX2dpZl9ieV9pZCZjdD1n/3o7TKMGpxU8P3W5pW8/giphy.gif');
+      }
+
+      // Pour les questions à choix multiple, ajouter les options dans la description
+      if (isMultipleChoice && question.options) {
+        const optionsText = question.options.join('\n');
+        quizEmbed.setDescription(`${quizEmbed.data.description}\n\n**Options :**\n${optionsText}`);
+      }
+
+      let components = [];
+      if (isMultipleChoice && question.options) {
+        const buttonRow = new ActionRowBuilder();
+        question.options.forEach((opt, idx) => {
+          const label = opt.substring(0, 80); // Limiter à 80 caractères
+          buttonRow.addComponents(
+            new ButtonBuilder()
+              .setCustomId(`quiz_option_${idx}`)
+              .setLabel(label)
+              .setStyle(ButtonStyle.Primary)
+          );
+        });
+        components.push(buttonRow);
+      }
+
+      const questionMsg = await interaction.followUp({
+        embeds: [quizEmbed],
+        components: components.length > 0 ? components : undefined,
       }).catch(() => {});
 
-      let totalXP = 0;
-      let correctCount = 0;
+      if (!questionMsg) continue;
 
-      for (let i = 0; i < questionsToAsk.length; i++) {
-        const question = questionsToAsk[i];
-        const questionNum = i + 1;
-        const timeoutSec = question.timeLimit || 30;
-        const rarityColor = RARITY_COLORS[question.rarity] || embedBuilder.COLORS.gaming;
+      let answered = false;
 
-        const quizEmbed = embedBuilder.quiz(question, rarityColor, timeoutSec)
-          .setTitle(`🧠 Question ${questionNum}/${questionsToAsk.length} : ${question.category} [${question.rarity}]`);
+      if (isMultipleChoice) {
+        // Pour les questions à choix multiple, utiliser un collector de boutons
+        const buttonFilter = i => i.user.id === interaction.user.id && i.customId.startsWith('quiz_option_');
+        try {
+          const buttonInteraction = await questionMsg.awaitMessageComponent({ filter: buttonFilter, time: timeoutSec * 1000 });
+          const selectedIdx = parseInt(buttonInteraction.customId.split('_')[2]);
+          const selectedAnswer = question.options[selectedIdx];
+          
+          const isCorrect = selectedAnswer === question.answer || selectedAnswer.startsWith(question.answer.substring(0, 2));
+          
+          answered = true;
+          
+          if (isCorrect) {
+            const nameToUse = buttonInteraction.member?.displayName || buttonInteraction.user.displayName || buttonInteraction.user.username;
+            totalXP += question.xp;
+            correctCount++;
 
-        if (question.rarity === 'Mythic' || question.rarity === 'Legendary') {
-          quizEmbed.setThumbnail('https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHJqZndqZndqZndqZndqZndqZndqZndqZndqZndqZndqZndqJmVwPXYxX2ludGVybmFsX2dpZl9ieV9pZCZjdD1n/3o7TKMGpxU8P3W5pW8/giphy.gif');
+            await MissionRepository.progress(buttonInteraction.user.id, 'quiz_answered').catch(() => {});
+            await XPService.addXP(buttonInteraction.user.id, nameToUse, question.xp, interaction.guild).catch(() => {});
+            
+            await buttonInteraction.update({
+              embeds: [embedBuilder.success(
+                'Bonne réponse !',
+                `🎉 **${nameToUse}** a trouvé !\nLa réponse était **${question.answer}**.\n\n✨ **+${question.xp} XP**`
+              )],
+              components: []
+            }).catch(() => {});
+          } else {
+            await buttonInteraction.update({
+              embeds: [embedBuilder.error(
+                'Mauvaise réponse !',
+                `❌ La réponse était **${question.answer}**.`
+              )],
+              components: []
+            }).catch(() => {});
+          }
+        } catch (e) {
+          await interaction.followUp({
+            embeds: [embedBuilder.error(
+              'Temps écoulé !',
+              `⏰ Personne n'a répondu. La réponse était **${question.answer}**.`
+            )],
+          }).catch(() => {});
         }
-
-        const questionMsg = await interaction.followUp({
-          embeds: [quizEmbed],
-        }).catch(() => {});
-
-        if (!questionMsg) continue;
-
+      } else {
+        // Pour les questions classiques, utiliser le collector de messages
         const msgCollector = interaction.channel.createMessageCollector({
           filter: m => !m.author.bot,
           time: timeoutSec * 1000,
         });
-
-        let answered = false;
         
         msgCollector.on('collect', async (msg) => {
           if (answered) return;
@@ -151,25 +256,22 @@ module.exports = {
             resolve();
           });
         });
-
-        // Pause entre les questions pour laisser le temps de respirer
-        if (i < questionsToAsk.length - 1) {
-          await new Promise(r => setTimeout(r, 2000));
-        }
       }
 
-      // Récapitulatif final
-      if (questionsToAsk.length > 1) {
-        await interaction.followUp({
-          embeds: [embedBuilder.base(embedBuilder.COLORS.gaming)
-            .setTitle('🏆 Quiz terminé !')
-            .setDescription(`**Résultats :**\n📊 ${correctCount}/${questionsToAsk.length} bonnes réponses\n✨ **+${totalXP} XP** au total`)
-            .setFooter({ text: 'Nexus Quiz' })]
-        }).catch(() => {});
+      // Pause entre les questions pour laisser le temps de respirer
+      if (i < questionsToAsk.length - 1) {
+        await new Promise(r => setTimeout(r, 2000));
       }
+    }
 
-    } catch (e) {
-      await interaction.editReply({ content: 'Temps écoulé ou erreur de sélection.', components: [], embeds: [] }).catch(() => {});
+    // Récapitulatif final
+    if (questionsToAsk.length > 1) {
+      await interaction.followUp({
+        embeds: [embedBuilder.base(embedBuilder.COLORS.gaming)
+          .setTitle('🏆 Quiz terminé !')
+          .setDescription(`**Résultats :**\n📊 ${correctCount}/${questionsToAsk.length} bonnes réponses\n✨ **+${totalXP} XP** au total`)
+          .setFooter({ text: 'Nexus Quiz' })]
+      }).catch(() => {});
     }
   },
 

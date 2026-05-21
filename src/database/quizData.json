@@ -35,7 +35,7 @@
     "rarity": "Rare",
     "type": "classic",
     "question": "Comment appelle-t-on les créatures que l'on peut absorber pour obtenir des compétences ? 🌀",
-    "answer": "Tacet Discords",
+    "answer": "Échos",
     "xp": 20,
     "timeLimit": 30
   },
@@ -805,7 +805,7 @@
     "rarity": "Epic",
     "type": "classic",
     "question": "Quel est le nom de l'arme signature de Hu Tao ? 🏮",
-    "answer": "Bâton des sables écarlates",
+    "answer": "Bâton de Homa",
     "xp": 40,
     "timeLimit": 30
   },
@@ -1478,5 +1478,325 @@
     "answer": "Fate/Grand Order",
     "xp": 20,
     "timeLimit": 25
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Genshin Impact, quelle est la particularité unique de la jauge de \"Satiété\" (Fullness) induite par la nourriture sur les personnages ? 🍲",
+    "answer": "B) Elle est réinitialisée instantanément lorsque le personnage meurt et est ressuscité",
+    "options": [
+      "A) Elle diminue plus vite si le personnage court ou combat",
+      "B) Elle est réinitialisée instantanément lorsque le personnage meurt et est ressuscité",
+      "C) Elle empêche totalement de recevoir des soins passifs des Archons si elle est vide",
+      "D) Elle augmente l'Attaque de 5% lorsqu'elle est au maximum"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Honkai Star Rail, quel est le nom de l'Éon aujourd'hui disparu qui présidait à la Voie de la Propagation, et dont l'essaim (Swarm) menace encore l'univers ? 🐜",
+    "answer": "B) Tayzzyronth",
+    "options": [
+      "A) Tazzyronth",
+      "B) Tayzzyronth",
+      "C) Tazzyronth's",
+      "D) Tayzuronth"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Zenless Zone Zero, quel type d'anomalie élémentaire est déclenché lorsqu'on accumule rapidement deux attributs élémentaires différents sur une même cible ? 💥",
+    "answer": "B) Disorder (Surcharge / Désordre)",
+    "options": [
+      "A) Fusion Élémentaire",
+      "B) Disorder (Surcharge / Désordre)",
+      "C) Corruption Ethérée",
+      "D) Résonance Hollow"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Wuthering Waves, quel est le nom du boss hebdomadaire qui n'est autre que la manifestation physique des souvenirs corrompus du Rover provenant de son passé lointain ? ⚔️",
+    "answer": "D) Dreamless",
+    "options": [
+      "A) Thundering Mephis",
+      "B) Crownless",
+      "C) Scar (Forme Feinte)",
+      "D) Dreamless"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Genshin Impact, quel multiplicateur de dégâts exact applique une réaction de Bourgeonnement (Burgeon) ou de Fleurissement (Hyperbloom) par rapport à une Brûlure de base ? 💥",
+    "answer": "D) 4.0 fois plus de dégâts",
+    "options": [
+      "A) 1.5 fois plus de dégâts",
+      "B) 2.0 fois plus de dégâts",
+      "C) 3.0 fois plus de dégâts",
+      "D) 4.0 fois plus de dégâts"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Honkai Star Rail, lequel de ces personnages de la Voie de l'Harmonie possède un ultime qui n'applique PAS un buff direct de Vitesse (SPD) ou d'Avance d'action à toute l'équipe ? 🎼",
+    "answer": "C) Robin (Son ultime augmente l'ATQ et fait immédiatement agir les alliés *à l'activation*, mais l'état de l'ultime lui-même fixe sa propre vitesse à 90 sans buffer la statistique SPD brute de l'équipe durant son chant)",
+    "options": [
+      "A) Asta",
+      "B) Sparkle",
+      "C) Robin",
+      "D) Bronya"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Zenless Zone Zero, quelle est la fonction exacte des disques de position 4, 5 et 6 par rapport aux positions 1, 2 et 3 ? 💿",
+    "answer": "B) Ils possèdent des statistiques principales variables (Taux Crit, Bonus Élémentaire, Recharge d'énergie...)",
+    "options": [
+      "A) Ils ne donnent que des statistiques fixes (PV, ATQ, DEF bruts)",
+      "B) Ils possèdent des statistiques principales variables (Taux Crit, Bonus Élémentaire, Recharge d'énergie...)",
+      "C) Ils augmentent uniquement la jauge d'Impact du personnage",
+      "D) Ils servent exclusivement à débloquer les bonus de set de 4 pièces"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Wuthering Waves, quelle statistique secondaire sur les Échos est absolument indispensable pour maximiser les dégâts de Jiyan pendant son ultime ? 🐉",
+    "answer": "A) Heavy Attack DMG Boost (Car ses attaques sous forme de dragon sont considérées comme des attaques lourdes)",
+    "options": [
+      "A) Heavy Attack DMG Boost (Bonus de dégâts d'attaque lourde)",
+      "B) Basic Attack DMG Boost (Bonus de dégâts d'attaque normale)",
+      "C) Resonance Skill DMG Boost (Bonus de compétence de résonance)",
+      "D) Cooldown Reduction (Réduction de temps de recharge)"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Rocket League",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Rocket League, comment appelle-t-on la mécanique extrêmement difficile consistant à réinitialiser son saut (flip) en touchant le plafond avec les 4 roues avant de tomber sans sauter ? 🏎️",
+    "answer": "A) Ceiling Shot (Le fait de tomber du plafond garde le saut indéfiniment, à ne pas confondre avec le Flip Reset où l'on touche la balle)",
+    "options": [
+      "A) Ceiling Shot",
+      "B) Flip Reset",
+      "C) Wave Dash",
+      "D) Ceiling Pinch"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Sur Trackmania, quel est le nom technique donné à la perte d'adhérence brutale provoquée lorsqu'on tourne trop fort à très haute vitesse sur une surface d'asphalte pure ? 🏎️",
+    "answer": "A) Speed Slide (Ou l'art de gérer l'angle pour gagner de la vitesse sans perdre le contrôle)",
+    "options": [
+      "A) Speed Slide (Noslide)",
+      "B) Drift Bug",
+      "C) Ice Slide",
+      "D) Gears Switch"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Destiny",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Destiny 2, quel est le nom du tout premier Gardien à avoir succombé aux murmures des Ténèbres et à avoir forgé l'arme infâme connue sous le nom d'Épine (Thorn) ? 💀",
+    "answer": "B) Dredgen Yor (Rezyl Azzir)",
+    "options": [
+      "A) Oryx",
+      "B) Dredgen Yor (Rezyl Azzir)",
+      "C) Shin Malphur",
+      "D) Uldren Sov"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Far Cry",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Far Cry 3, quel est le véritable nom du groupe rebelle indigène mené par Citra auquel Jason Brody s'allie pour sauver ses amis ? 🌴",
+    "answer": "A) Les Rakyat",
+    "options": [
+      "A) Les Rakyat",
+      "B) Les Golden Path",
+      "C) Les Libertad",
+      "D) Les Whitetail Militia"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Assassin's Creed",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Assassin's Creed, comment se nomme le groupe de scientifiques et de précurseurs de la Première Civilisation (Isus) qui ont créé les Fragments d'Éden ? 🏛️",
+    "answer": "C) Ceux qui étaient là avant (The Ones Who Came Before)",
+    "options": [
+      "A) La Cabale",
+      "B) Les Instruments de la Volonté Première",
+      "C) Ceux qui étaient là avant (Ceux de la première fois)",
+      "D) L'Ordre des Anciens"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Devil May Cry",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Devil May Cry, quel est le nom de l'arme de poing démoniaque (un style de boîte de Pandore) possédant 666 formes différentes, utilisée par Dante dans DMC 4 ? 📦",
+    "answer": "C) Pandora",
+    "options": [
+      "A) Artemis",
+      "B) Lucifer",
+      "C) Pandora",
+      "D) Cavaliere"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Mobile Legends",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Mobile Legends, quel est le nom de la mécanique qui réduit les dégâts des tourelles subis par les héros si aucun sbire (minion) allié n'est présent dans la zone ? 🛡️",
+    "answer": "B) Backdoor Protection",
+    "options": [
+      "A) Turret Shield",
+      "B) Backdoor Protection",
+      "C) Defense Growth",
+      "D) Base Armor"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Trackmania",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Quel streamer et joueur pro de Trackmania a marqué l'histoire du jeu en réussissant le tout premier \"Deep Dip\" sans tomber une seule fois en direct ? 🏆",
+    "answer": "B) Bren",
+    "options": [
+      "A) Wirtual",
+      "B) Bren",
+      "C) Hazard",
+      "D) Mudda"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans l'univers de Counter-Strike et des FPS compétitifs, que signifie l'expression \"Dink\" ? 🎧",
+    "answer": "B) Entendre le bruit métallique distinctif d'une balle qui touche le casque sans tuer instantanément",
+    "options": [
+      "A) Tuer un ennemi à travers un mur d'un seul coup",
+      "B) Entendre le bruit métallique distinctif d'une balle qui touche le casque sans tuer instantanément",
+      "C) Rater un chargeur entier sur une cible immobile",
+      "D) Lancer une grenade flash qui rebondit sur un allié"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Internet/Memes Gaming",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Quel jeu gacha historique a popularisé le terme \"Spaghetti Code\" en raison de ses maintenances de plus de 24 heures et de ses bugs visuels à répétition à ses débuts en 2015 ? 📱",
+    "answer": "A) Fate/Grand Order (et sa célèbre maintenance légendaire du lancement)",
+    "options": [
+      "A) Fate/Grand Order",
+      "B) Summoners War",
+      "C) Granblue Fantasy",
+      "D) Puzzle & Dragons"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Neverness To Everness",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Neverness To Everness, quelle est la ressource paranormale fluctuante qui provoque l'apparition des anomalies urbaines majeures appelées \"Anomalies\" ? 🏙️",
+    "answer": "D) Les Particules d'Anomalie (Infiltrations)",
+    "options": [
+      "A) L'Éther Sombre",
+      "B) L'Énergie psychique urbaine",
+      "C) L'Anomalie de Densité (Inconnu/Fluide)",
+      "D) Les Particules d'Anomalie (Infiltrations)"
+    ],
+    "xp": 30,
+    "timeLimit": 30
+  },
+  {
+    "category": "Combat Master",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "multiple_choice",
+    "question": "Dans Combat Master, quel accessoire d'arme secret ou modification permet de réduire drastiquement le temps de transition entre la course et la visée (Sprint to Fire Time) ? 🔫",
+    "answer": "B) Poignée Tactique Stippled (Stippled Grip)",
+    "options": [
+      "A) Canon Lourd",
+      "B) Poignée Tactique Stippled (Stippled Grip)",
+      "C) Crosse de Précision",
+      "D) Chargeur Tambour"
+    ],
+    "xp": 30,
+    "timeLimit": 30
   }
 ]
