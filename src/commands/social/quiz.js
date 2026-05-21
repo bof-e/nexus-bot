@@ -114,7 +114,7 @@ module.exports = {
           if (answered) return;
           
           // Validation flexible avec IA
-          const isCorrect = await this.validateAnswerWithAI(msg.content, question.answer, question.category);
+          const isCorrect = await this.validateAnswerWithAI(msg.content, question.answer, question.category, interaction.channel.id);
           
           if (isCorrect) {
             answered = true;
@@ -174,7 +174,7 @@ module.exports = {
   },
 
   // Validation flexible des réponses avec IA
-  async validateAnswerWithAI(userAnswer, correctAnswer, category) {
+  async validateAnswerWithAI(userAnswer, correctAnswer, category, channelId) {
     // Normalisation basique d'abord (fallback rapide)
     const normalize = s => s.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, '');
     const basicMatch = normalize(userAnswer).includes(normalize(correctAnswer));
@@ -198,7 +198,7 @@ Règles :
 
 Réponds UNIQUEMENT par "true" si correct, ou "false" si incorrect. Pas d'autre texte.`;
 
-      const response = await AIService.respond(interaction?.channel?.id || 'quiz', prompt, {});
+      const response = await AIService.respond(channelId || 'quiz', prompt, {});
       
       if (response && response.toLowerCase().includes('true')) {
         return true;
