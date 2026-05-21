@@ -128,6 +128,8 @@ class XPService {
 
     await UserRepository.updateDailyStreak(discordId, newStreak, now);
     const xpResult = await this.addXP(discordId, username, total);
+    // Accumulateur d'events (level-ups, badges) pour toute la chaîne daily
+    const allEvents = [...(xpResult.events || [])];
 
     // Badge streak
     const newBadges = [];
@@ -143,7 +145,12 @@ class XPService {
     try {
       const missionResults = await MissionRepository.progress(discordId, 'daily');
       for (const r of missionResults.filter(r => r.completed)) {
-        await UserRepository.addXP(discordId, r.mission.xp);
+        // BUG FIX: mission XP passait par UserRepository.addXP (direct) →
+        // pas de level-up, pas de multiplicateur, pas de coins auto, pas de clan XP.
+        // On passe maintenant par this.addXP() pour garantir la cohérence complète.
+        const mRes = await this.addXP(discordId, username, r.mission.xp);
+        if (Array.isArray(mRes?.events)) allEvents.push(...mRes.events);
+        // Les coins de mission restent un paiement direct (bonus séparé de l'auto-génération)
         await UserRepository.addCoins(discordId, r.mission.coins);
         newBadges.push({ emoji: '🎯', name: r.mission.name, desc: r.mission.desc });
       }
@@ -152,7 +159,7 @@ class XPService {
       logger.error(`[XPService] Erreur progression mission daily pour ${discordId} : ${err.message}`);
     }
 
-    return { success: true, xp: xpResult.gained, streak: newStreak, newBadges, events: xpResult.events };
+    return { success: true, xp: xpResult.gained, streak: newStreak, newBadges, events: allEvents };
   }
 
   /** XP pour message (cooldown anti-spam). */

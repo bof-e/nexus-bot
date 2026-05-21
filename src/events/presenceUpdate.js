@@ -125,11 +125,10 @@ module.exports = {
         const switchDuration = await GameRepository.endSession(user.id, oldGame.name);
         await GameRepository.startSession(user.id, newGame.name);
 
-        // XP pour la session de l'ancien jeu
-        const switchXP = Math.min(
-          Math.floor((switchDuration / 60) * config.xp.perMinutePlaying),
-          Math.max(config.xp.maxPerHourPlaying, Math.ceil(switchDuration / 3600) * config.xp.maxPerHourPlaying)
-        );
+        // XP pour la session de l'ancien jeu (même formule que stop)
+        const switchRawXP    = Math.floor((switchDuration / 60) * config.xp.perMinutePlaying);
+        const switchHoursCap = Math.max(1, Math.ceil(switchDuration / 3600));
+        const switchXP       = Math.min(switchRawXP, config.xp.maxPerHourPlaying * switchHoursCap);
         if (switchXP > 0) {
           await MissionRepository.progress(user.id, 'game_minutes', Math.floor(switchDuration / 60));
           const switchResult = await XPService.addXP(user.id, user.username, switchXP, guild);

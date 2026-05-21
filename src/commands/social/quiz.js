@@ -80,11 +80,18 @@ module.exports = {
         time: timeoutSec * 1000,
       });
 
+      // BUG FIX: correspondance stricte (===) → souvent fausse pour accents,
+      // ponctuation ou réponses avec contexte (ex: "c'est Venti !").
+      // Aligné sur la logique de quiz_flash : normalisation + inclusion.
+      const normalizeAnswer = s =>
+        s.toLowerCase().trim()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9\s]/g, '');
+
       let answered = false;
       msgCollector.on('collect', async (msg) => {
         if (answered) return;
-        const input = msg.content.toLowerCase().trim();
-        const correct = input === question.answer.toLowerCase().trim();
+        const correct = normalizeAnswer(msg.content).includes(normalizeAnswer(question.answer));
 
         if (correct) {
           answered = true;

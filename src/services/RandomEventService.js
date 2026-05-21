@@ -262,7 +262,10 @@ class RandomEventService {
       claimers.add(i.user.id);
       const amount = Math.floor(Math.random() * 131) + 20; // 20–150
       await UserRepository.addCoins(i.user.id, amount);
-      await i.reply({ content: `💰 Tu as récupéré **${amount} coins** ! Bien joué !`, ephemeral: true });
+      // BUG FIX: config.xp.participateEvent (50 XP) était défini mais jamais utilisé.
+      // On l'attribue ici pour récompenser la participation aux événements.
+      await XPService.addXP(i.user.id, i.user.username, config.xp.participateEvent, channel.guild);
+      await i.reply({ content: `💰 Tu as récupéré **${amount} coins** et **+${config.xp.participateEvent} XP** ! Bien joué !`, ephemeral: true });
       if (claimers.size >= MAX_CLAIMERS) collector.stop('full');
     });
 
@@ -432,12 +435,14 @@ class RandomEventService {
 
         const lines = [];
         for (const [uid, dmg] of attackers.entries()) {
-          const share  = dmg / totalDmg;
+          const share    = dmg / totalDmg;
           const xpWon    = Math.max(10, Math.floor(BASE_XP    * share * attackers.size));
           const coinsWon = Math.max(15, Math.floor(BASE_COINS * share * attackers.size));
           await UserRepository.addCoins(uid, coinsWon).catch(() => {});
-          await XPService.addXP(uid, '?', xpWon, channel.guild).catch(() => {});
-          lines.push(`<@${uid}> — **${dmg} dégâts** · +${xpWon} XP · +${coinsWon} coins`);
+          // XP butin proportionnel + XP participation (config.xp.participateEvent)
+          const totalXP = xpWon + config.xp.participateEvent;
+          await XPService.addXP(uid, '?', totalXP, channel.guild).catch(() => {});
+          lines.push(`<@${uid}> — **${dmg} dégâts** · +${totalXP} XP · +${coinsWon} coins`);
         }
 
         msg.edit({
