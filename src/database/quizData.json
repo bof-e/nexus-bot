@@ -1798,5 +1798,1105 @@
     ],
     "xp": 30,
     "timeLimit": 30
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Asmodée, la 'Sustainer of Heavenly Principles', appartient à un groupe d'êtres nommés les 'Shades'. Combien de 'Shades' composent cet ensemble primordial selon la cosmologie du jeu ? 🌌",
+    "answer": "4",
+    "xp": 200,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quel est le véritable lien métaphysique entre le Aeon de la Propagation (Tayzzyronth) et la reproduction des 'Swarm' ?",
+    "answer": "Leur existence est une extension de sa propre solitude éternelle",
+    "xp": 150,
+    "timeLimit": 60
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Dans le folklore de New Eridu, quelle est la nature réelle de la 'corrosion' subie par les individus entrant dans les Hollows sans protection ?",
+    "answer": "Une superposition dimensionnelle forcée",
+    "xp": 120,
+    "timeLimit": 45
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Le Threnodian qui a causé le premier 'Lament' est lié à quelle faille fondamentale dans la fréquence de résonance du monde ?",
+    "answer": "La distorsion du son primordial",
+    "xp": 120,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quel est le nom de la divinité dont le corps a servi à créer les piliers de Dragonspine, avant l'ascension de Celestia ? ❄️",
+    "answer": "Istaroth",
+    "xp": 200,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Pourquoi la planète Penacony est-elle techniquement 'morte' dans la réalité physique du jeu ?",
+    "answer": "Elle est une prison mentale superposée sur un cadavre planétaire",
+    "xp": 150,
+    "timeLimit": 60
+  },
+  {
+    "category": "Culture Gacha",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Dans de nombreux Gachas d'HoYoverse, quel concept philosophique lie la 'Mer des Quanta' à l'arbre de 'l'Imaginaire' ?",
+    "answer": "Le dualisme entre création et dissolution",
+    "xp": 180,
+    "timeLimit": 60
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "lore",
+    "question": "Quel PNJ secondaire suggère que les 'Tacet Discords' étaient autrefois des humains transformés par une résonance malveillante ?",
+    "answer": "Le chercheur anonyme du camp de base",
+    "xp": 80,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le rôle exact de la 'Lune' dans la tragédie de Khaenri'ah, selon les textes anciens cachés ?",
+    "answer": "Elle est le témoin et le juge de la destruction",
+    "xp": 150,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Comment Kafka justifie-t-elle le fait de ne jamais ressentir la peur, malgré son manque de 'cœur' biologique ?",
+    "answer": "Le script de Destiny lui a retiré cette variable émotionnelle",
+    "xp": 150,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "lore",
+    "question": "Quel détail sur le passé de Nicole Demara laisse penser qu'elle a un lien avec les anciennes organisations de protection de la ville ?",
+    "answer": "Son héritage d'un badge de haut niveau scellé",
+    "xp": 90,
+    "timeLimit": 40
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Pourquoi la capacité du protagoniste à absorber les 'Echoes' est-elle considérée comme une abomination par les anciens sages de Jinzhou ?",
+    "answer": "Cela contredit la séparation sacrée entre matière et fréquence",
+    "xp": 150,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quelle est la nature réelle de 'l'élément' possédé par les créatures Abyssales ? Est-ce une inversion ou une absence ?",
+    "answer": "Une absence primordiale (néant)",
+    "xp": 250,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le paradoxe temporel associé à la création de l'Astral Express ?",
+    "answer": "Il a été construit à partir du futur pour naviguer dans le passé",
+    "xp": 150,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le nom de l'entité qui a initialement divisé le ciel de Teyvat en deux moitiés (le jour et la nuit éternelle) ?",
+    "answer": "Le Primordial One",
+    "xp": 150,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le sacrifice que doivent faire les Proxys pour 'naviguer' dans les Hollows à distance ?",
+    "answer": "Une partie de leur intégrité mémorielle",
+    "xp": 150,
+    "timeLimit": 50
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le lien entre le 'Jue' (le dragon) et le destin cyclique de Jinzhou ?",
+    "answer": "Il maintient la barrière temporelle du cycle",
+    "xp": 150,
+    "timeLimit": 45
+  },
+  {
+    "category": "Culture Gacha",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Dans les lore complexes, que signifie le terme 'Samsara' appliqué aux mondes dans les jeux Gacha ?",
+    "answer": "La boucle de répétition historique et tragique",
+    "xp": 150,
+    "timeLimit": 40
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Pourquoi la Shogun Raiden est-elle techniquement incapable de 'percevoir' le concept d'Eternité qu'elle prétend défendre ?",
+    "answer": "Parce que l'Eternité est un état statique, or elle est une marionnette dynamique",
+    "xp": 250,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quelle est la 'vérité' cachée derrière le masque de Sampo Koski concernant son identité réelle ?",
+    "answer": "C'est une entité transcendante observant la simulation",
+    "xp": 150,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quelle est la véritable nature de la 'Lune' initiale (Arinn, Sonnet, ou autre) qui a été brisée, et quel lien entretenait-elle avec le cycle de réincarnation des humains ? 🌙",
+    "answer": "Elle servait de réceptacle à l'âme collective avant la fragmentation",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le paradoxe fondamental entre la 'Mémoire' de Fuli et le fait que tout souvenir finit par être absorbé par la Mer des Quanta ?",
+    "answer": "La mémoire n'est qu'une illusion temporaire contre l'entropie",
+    "xp": 200,
+    "timeLimit": 60
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Pourquoi les Bangboos, bien que mécaniques, développent-ils des personnalités qui semblent se corréler aux émotions de leurs anciens propriétaires ?",
+    "answer": "Ils sont imprégnés d'éther résiduel empathique",
+    "xp": 180,
+    "timeLimit": 50
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quelle est la fonction biologique cachée du 'Cœur de la Résonance' que le protagoniste cache aux factions de Jinzhou ?",
+    "answer": "Il agit comme un filtre pour la corruption du monde extérieur",
+    "xp": 180,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le nom de l'entité qui, avant la chute de Sal Vindagnyr, tentait de prévenir la civilisation contre le 'Ciel Faux' ?",
+    "answer": "Scribe de la cité",
+    "xp": 150,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quelle est la relation symbolique exacte entre les 'Cinq Nuages' (Quintet) et le cycle de vie de la divinité Long ?",
+    "answer": "Ils sont les reflets de ses rêves fragmentés après sa mort",
+    "xp": 250,
+    "timeLimit": 60
+  },
+  {
+    "category": "Culture Gacha",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Dans de nombreux univers, que représente le 'Zéro' ou le 'Vide' dans la nomenclature des personnages dits 'éveillés' ?",
+    "answer": "La suppression de leur destin pré-écrit",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Pourquoi le voyageur est-il considéré comme un 'Dérangeur de Principes' par les membres de Celestia, au-delà de sa puissance brute ?",
+    "answer": "Il n'est pas lié par les lois de la géomancie locale",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le véritable but de l'organisation 'Masked Fools' en dehors du divertissement ?",
+    "answer": "Tester la solidité de la réalité face au non-sens",
+    "xp": 150,
+    "timeLimit": 50
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quelle tragédie se cache derrière le 'Silence' de la cité détruite par le premier Threnodian ?",
+    "answer": "La perte totale de la capacité à percevoir les fréquences",
+    "xp": 180,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "lore",
+    "question": "Quelle est la particularité des 'Yeux divins' fabriqués par la Shogun Raiden et pourquoi sont-ils différents des naturels ?",
+    "answer": "Ce sont des conduits d'énergie statique sans volonté propre",
+    "xp": 100,
+    "timeLimit": 40
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quelle est la signification ésotérique du nombre '7' associé à March 7th ?",
+    "answer": "C'est la date de son retrait de la glace, mais aussi le numéro du cycle de réveil",
+    "xp": 150,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Dans quel but secret la faction 'Hollow Investigative Association' a-t-elle été créée initialement ?",
+    "answer": "Pour contenir les entités qui dépassent le stade 5",
+    "xp": 180,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Le système de 'Ley Lines' est-il naturel ou est-ce une infrastructure artificielle héritée de la civilisation précédente ?",
+    "answer": "Infrastructure artificielle de gestion mémorielle",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Pourquoi Argenti considère-t-il la 'Beauté' comme une force de combat ?",
+    "answer": "La beauté est la seule forme d'ordre dans le chaos du cosmos",
+    "xp": 150,
+    "timeLimit": 50
+  },
+  {
+    "category": "Wuthering Waves",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "lore",
+    "question": "Comment les citoyens de Jinzhou perçoivent-ils les 'Resonators' par rapport aux humains normaux ?",
+    "answer": "Comme des outils nécessaires mais potentiellement dangereux",
+    "xp": 80,
+    "timeLimit": 40
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel était le véritable métier de Rhinedottir avant de créer Albedo ?",
+    "answer": "Alchimiste de la cour de Khaenri'ah",
+    "xp": 150,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quelle est la particularité du 'Lien' que partage le Stellaron avec son hôte ?",
+    "answer": "Il s'agit d'une symbiose parasitaire qui remodèle la structure moléculaire",
+    "xp": 180,
+    "timeLimit": 50
+  },
+  {
+    "category": "Culture Gacha",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Pourquoi les personnages de type 'Archon' ou 'Aeon' sont-ils souvent représentés sans attache réelle au monde physique ?",
+    "answer": "Parce que leur essence est conceptuelle et non biologique",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Qu'est-ce qui différencie un 'Ether' naturel d'un 'Ether' émis par un Hollow ?",
+    "answer": "La fréquence de vibration et l'origine temporelle",
+    "xp": 180,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Dans le 'Poème de la Tour', quel est le lien exact entre le concept du 'Péché Originel' de Khaenri'ah et l'impossibilité de mourir pour les humains sans divinité ?",
+    "answer": "La privation de la loi du cycle de la vie par Celestia",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "L'Aeon IX (Nihility) ne 'fait' rien, mais quelle est la conséquence cosmologique exacte de son regard posé sur une galaxie ?",
+    "answer": "L'effacement instantané de la volonté d'exister",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le paradoxe du 'Hollow Zéro' : pourquoi ne peut-il pas être cartographié de manière permanente par les Proxys ?",
+    "answer": "Il redéfinit sa propre structure topologique à chaque cycle d'éther",
+    "xp": 200,
+    "timeLimit": 60
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Pourquoi le 'Soleil' (de la civilisation précédente) est-il décrit comme 'mort' dans les textes de l'Abîme ?",
+    "answer": "Il a été consumé par le Primordial One pour créer le dôme de Teyvat",
+    "xp": 250,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le véritable rôle de l'organisation 'Garden of Recollection' vis-à-vis des souvenirs volés par le Stellaron ?",
+    "answer": "Ils agissent comme des archivistes de réalités qui n'existent plus",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Que signifie le concept de 'résonance éthérée' chez les humains qui ne sont pas des Agents ?",
+    "answer": "Une adaptation forcée de leur système nerveux à l'éther",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "L'élément d'Asmodée (Sustainer) n'est pas le vide. Quelle est sa nature énergétique réelle liée à la manipulation des constantes physiques ?",
+    "answer": "La déconstruction de la matière en ses vecteurs de base",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quelle est la nature du 'Symptôme' de la Path of Elation (Aha) chez les mortels infectés ?",
+    "answer": "La perte de la perception de la tragédie, tout devient absurde",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Comment la ville de New Eridu parvient-elle à neutraliser l'influence de l'éther pur dans ses fondations ?",
+    "answer": "Par une inversion de fréquence via le système de piliers",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel lien les 'Yaksha' entretenaient-ils réellement avec les entités de l'Abîme avant leur corruption ?",
+    "answer": "Ils étaient les exécuteurs de leur confinement physique",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le poids métaphysique du 'Masque' de Sampo ?",
+    "answer": "Il contient une fraction de la conscience d'Aha (Elation)",
+    "xp": 250,
+    "timeLimit": 60
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "lore",
+    "question": "Dans ZZZ, pourquoi le 'temps' semble-t-il ralentir pour les personnes exposées à une forte densité d'éther ?",
+    "answer": "L'éther distord la perception spatio-temporelle locale",
+    "xp": 150,
+    "timeLimit": 40
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quelles sont les implications cosmologiques de la destruction de l'arbre Irminsul sur le passé de Teyvat ?",
+    "answer": "Toute l'histoire stockée est réécrite ou effacée sans trace",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Que cherche réellement le Aeon de la 'Finality' en observant les événements du passé ?",
+    "answer": "La validation que la fin était la seule issue possible",
+    "xp": 250,
+    "timeLimit": 60
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quelle est la limite éthique imposée aux Proxys lors de l'utilisation de la technologie des 'HDD' ?",
+    "answer": "Ne pas laisser leur propre psyché se confondre avec celle de l'IA",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le secret que la Shogun Raiden a découvert en 'méditant' dans le Plan de l'Euthymie pendant 500 ans ?",
+    "answer": "Que Celestia est aussi éphémère que les humains",
+    "xp": 250,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Comment le stellaron de Belobog a-t-il pu 'geler' le temps sur une partie de la planète ?",
+    "answer": "En créant une singularité thermique inversée",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "lore",
+    "question": "Quel est le risque ultime pour un 'Agent' qui surutilise ses capacités en zone éthérée haute ?",
+    "answer": "L'oubli total de sa propre identité humaine",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Pourquoi Celestia ne peut-elle pas intervenir directement contre l'Abîme sans risquer la destruction de Teyvat ?",
+    "answer": "Leur présence physique causerait une rupture immédiate de la réalité",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "lore",
+    "question": "Quelle est la 'théorie du Tout' pour les Aeons selon la doctrine de l'Érudition (Nous) ?",
+    "answer": "Le cosmos est un calcul mathématique en constante résolution",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi la géographie de Dragonspine est-elle considérée comme 'anormale' par les cartographes de Mondstadt ? 🏔️",
+    "answer": "Elle possède une concentration de Ley Lines en spirale inversée",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Dans les bas-fonds de Belobog, quel est le détail architectural spécifique qui prouve que la cité souterraine était autrefois la surface ?",
+    "answer": "Des structures de toit partiellement immergées dans la roche",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel PNJ de la Sixth Street est en réalité un observateur dont les dialogues changent en fonction de votre progression dans les Hollows ?",
+    "answer": "Le vieux gérant du stand de nouilles",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Le PNJ 'Liben' voyage constamment. Quel détail sur ses marchandises suggère qu'il ne provient pas de Teyvat ?",
+    "answer": "Il vend des objets avec des dates de péremption basées sur un calendrier inconnu",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "classic",
+    "question": "Quelle particularité visuelle sur les murs du 'Luofu' révèle la présence constante de l'influence de l'Abondance ?",
+    "answer": "Des motifs végétaux qui se déplacent en temps réel",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi les zones de la 'Hollow Deep Dive' présentent-elles des structures urbaines flottantes sans gravité ?",
+    "answer": "Fragmentation spatiale due à une rupture de la barrière éthérée",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le secret caché sous les fondations du 'Chasme' que les mineurs PNJ refusent de mentionner ?",
+    "answer": "L'entrée vers une strate géologique inversée",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Sur Penacony, quelle est l'utilité réelle des 'statues de réception' dans le hall principal ?",
+    "answer": "Ce sont des antennes de transfert de données mnémotechniques",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Comment le PNJ 'Wise' ou 'Belle' accède-t-il à la map de la ville avant même d'avoir physiquement visité certaines zones ?",
+    "answer": "Via le réseau de caméras de sécurité hacké",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel détail sur les statues des Sept à Inazuma montre qu'elles ont été altérées par l'Electro Archon ?",
+    "answer": "L'absence de la main tenant l'œil divin",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel PNJ sur le Stelleron Hunter ship 'The Shackling Prison' détient la clé de l'histoire du vaisseau ?",
+    "answer": "Le gardien sans visage",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Que signifient les inscriptions lumineuses sur les murs de la Sixth Street quand il pleut de l'éther ?",
+    "answer": "Des codes d'urgence pour la zone de confinement",
+    "xp": 150,
+    "timeLimit": 40
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quelle est la particularité des 'fleurs de soie' à Liyue qui les différencie des plantes normales ?",
+    "answer": "Elles ne poussent que là où le sol contient des résidus d'énergie tellurique",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi les machines du 'Herta Space Station' continuent-elles de travailler après des siècles d'abandon par certains membres ?",
+    "answer": "Elles sont en boucle de maintenance via le réseau interne",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel PNJ est capable de traverser les Hollows sans protection et pourquoi ?",
+    "answer": "Le chat noir, car il est une entité éthérée native",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le véritable nom du lieu situé 'au-dessus' de l'île de Celestia, vu uniquement depuis les points les plus hauts ?",
+    "answer": "Il n'a pas de nom, c'est le 'Point de Singularité'",
+    "xp": 250,
+    "timeLimit": 50
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel objet récurrent chez les PNJ de Penacony symbolise leur lien avec le rêve ?",
+    "answer": "La montre à gousset brisée",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi les 'Bangboos' de la boutique de disque changent-ils de posture selon les musiques jouées ?",
+    "answer": "Leur processeur sonore interagit avec la fréquence de l'éther environnant",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Legendary",
+    "rarity": "Mythic",
+    "type": "classic",
+    "question": "Quelle structure architecturale à Sumeru permet de synchroniser le temps avec l'Irminsul ?",
+    "answer": "Les cadrans solaires intégrés aux colonnes du temple",
+    "xp": 300,
+    "timeLimit": 60
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel PNJ secondaire sur le Luofu Xianzhou avoue avoir été témoin du passage de l'Aeon de la Chasse ?",
+    "answer": "Le vieux marchand de thé du port central",
+    "xp": 200,
+    "timeLimit": 50
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel détail physique unique sur le dos d'Albedo révèle sa nature artificielle avant même qu'il ne l'avoue ?",
+    "answer": "Une marque étoilée qui ne change jamais de forme",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quelle est la véritable raison pour laquelle Jingliu porte un bandeau sur les yeux en permanence, au-delà de sa cécité ?",
+    "answer": "Elle retient la perception visuelle de la corruption (Mara)",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Medium",
+    "rarity": "Rare",
+    "type": "classic",
+    "question": "Quel objet porte constamment Nicole Demara dans sa poche, vestige de son ancienne vie ?",
+    "answer": "Un badge d'officier de haut rang scellé",
+    "xp": 150,
+    "timeLimit": 40
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quelle habitude alimentaire de Zhongli est une référence directe à son passé de guerrier ?",
+    "answer": "Il préfère les repas aux saveurs brutales et non raffinées",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Kafka possède-t-elle une peur irrationnelle des cafards, malgré son statut de tueuse de sang-froid ?",
+    "answer": "C'est un traumatisme lié à son enfance avant l'entraînement",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le talent caché d'Anby Demara qui la distingue des autres agents de combat ?",
+    "answer": "Elle peut analyser la structure d'une arme en un coup d'œil",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel détail sur les gants de Tartaglia (Childe) montre qu'il est un utilisateur de Delusion ?",
+    "answer": "Ils sont en cuir traité pour absorber l'énergie cryo",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le nom de la petite peluche que March 7th transporte et pourquoi est-ce important ?",
+    "answer": "Un souvenir de sa vie perdue dans la glace",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le passif secret de Lycaon qui influence sa manière de traiter ses clients ?",
+    "answer": "Il traite les clients comme des membres de sa meute à protéger",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Raiden Shogun (la marionnette) ne peut-elle pas cuisiner, selon ses lignes de dialogue ?",
+    "answer": "Elle considère cela comme une perte de temps inutile pour l'Éternité",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel lien unissant Dan Heng et Blade est révélé par leurs répliques lors des combats ?",
+    "answer": "Blade cherche à mourir par la main de celui qu'il a 'formé'",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Billy Kid est-il obsédé par la série télévisée 'Starlight Knight' ?",
+    "answer": "Il se voit en eux comme une machine avec une âme",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel détail sur la coiffure de Kazuha rappelle son ancien clan déchu ?",
+    "answer": "La mèche blanche héritée du stress de la perte",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quelle est la véritable fonction des lunettes de Welt Yang ?",
+    "answer": "Elles sont une interface de contrôle pour son pouvoir de trou noir",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel secret Ben Bigger cache-t-il sous ses gants de travail ?",
+    "answer": "Des circuits de calcul pour optimiser sa force de frappe",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi le PNJ 'Katheryne' a-t-elle une clé dans son cou ?",
+    "answer": "C'est le point d'accès pour son entretien mécanique",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Gepard Landau refuse-t-il d'utiliser ses talents musicaux en public ?",
+    "answer": "Il considère son devoir de garde plus important que l'art",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quelle est l'origine des prothèses de Grace Howard ?",
+    "answer": "Ce sont des composants récupérés dans les épaves éthérées",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Diluc ne boit-il jamais de vin, malgré sa gestion de la plus grande taverne de Mondstadt ?",
+    "answer": "Il le réserve pour ceux qui peuvent apprécier sa qualité, lui préférant le jus de raisin",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le trait distinctif de Herta qui prouve qu'elle utilise des marionnettes ?",
+    "answer": "Elle change de modèle selon son humeur",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Soldier 11 est-elle incapable de ressentir la fatigue ?",
+    "answer": "Ses neurones ont été chimiquement modifiés",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel détail sur le collier de Furina (Focalors) est un hommage aux victimes de la marée ?",
+    "answer": "La goutte de larmes cristallisée en pendentif",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Luocha voyage-t-il avec un cercueil scellé ?",
+    "answer": "Il contient les restes de son amour perdu",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel détail vestimentaire d'Anton Ivanov indique son passé de mineur ?",
+    "answer": "Ses bretelles renforcées pour le travail lourd",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quelle est la raison pour laquelle Qiqi doit se faire des exercices d'étirement en permanence ?",
+    "answer": "Pour éviter que son corps de zombie ne se raidisse",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel est le lien symbolique entre la fleur de Yanqing et sa technique à l'épée ?",
+    "answer": "Elle représente la fragilité de sa jeunesse devant le destin",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Corin Wickes a-t-elle peur des espaces ouverts ?",
+    "answer": "Elle ne peut pas utiliser ses outils de nettoyage efficacement",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Genshin Impact",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quel détail montre que Bennett est incroyablement malchanceux même dans ses accessoires ?",
+    "answer": "Ses lunettes sont toujours cassées ou rayées",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Honkai Star Rail",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Quelle est la particularité des vêtements de Silver Wolf ?",
+    "answer": "Ils sont imprégnés d'une réalité augmentée holographique",
+    "xp": 200,
+    "timeLimit": 45
+  },
+  {
+    "category": "Zenless Zone Zero",
+    "difficulty": "Hard",
+    "rarity": "Epic",
+    "type": "classic",
+    "question": "Pourquoi Zhu Yuan porte-t-elle souvent des lunettes de protection ?",
+    "answer": "Pour filtrer la réfraction lumineuse dans les zones éthérées",
+    "xp": 200,
+    "timeLimit": 45
   }
 ]

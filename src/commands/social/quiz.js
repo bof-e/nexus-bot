@@ -7,11 +7,46 @@ const fs = require('fs');
 const path = require('path');
 
 const quizDataPath = path.join(__dirname, '../../database/quizData.json');
+const quizHistoryPath = path.join(__dirname, '../../database/quizHistory.json');
+
 let QUESTIONS = [];
 try {
   QUESTIONS = JSON.parse(fs.readFileSync(quizDataPath, 'utf8'));
 } catch (err) {
   console.error('[Quiz] Erreur chargement quizData.json:', err);
+}
+
+// Charger l'historique des questions déjà répondues
+let QUIZ_HISTORY = {};
+try {
+  QUIZ_HISTORY = JSON.parse(fs.readFileSync(quizHistoryPath, 'utf8'));
+} catch (err) {
+  QUIZ_HISTORY = {};
+}
+
+// Sauvegarder l'historique
+function saveQuizHistory() {
+  try {
+    fs.writeFileSync(quizHistoryPath, JSON.stringify(QUIZ_HISTORY, null, 2), 'utf8');
+  } catch (err) {
+    console.error('[Quiz] Erreur sauvegarde quizHistory.json:', err);
+  }
+}
+
+// Obtenir les questions déjà répondues par un utilisateur
+function getAnsweredQuestions(userId) {
+  return QUIZ_HISTORY[userId] || [];
+}
+
+// Marquer une question comme répondue par un utilisateur
+function markQuestionAsAnswered(userId, questionIndex) {
+  if (!QUIZ_HISTORY[userId]) {
+    QUIZ_HISTORY[userId] = [];
+  }
+  if (!QUIZ_HISTORY[userId].includes(questionIndex)) {
+    QUIZ_HISTORY[userId].push(questionIndex);
+    saveQuizHistory();
+  }
 }
 
 const RARITY_COLORS = {
@@ -45,6 +80,7 @@ module.exports = {
     
     let filteredQuestions = [];
     let selectedCats = [];
+    let selectedDifficulties = [];
 
     if (isHardMode) {
       // Mode hard : questions difficiles uniquement (Hard, Legendary, Mythic)
@@ -66,8 +102,9 @@ module.exports = {
 
       await interaction.reply({ embeds: [initialEmbed] }).catch(() => {});
     } else {
-      // Mode normal : sélection de catégories
+      // Mode normal : sélection de catégories ET difficultés
       const categories = [...new Set(QUESTIONS.map(q => q.category))].sort().slice(0, 25);
+      const difficulties = [...new Set(QUESTIONS.map(q => q.difficulty).filter(d => d))].sort();
 
       if (categories.length === 0) {
         return interaction.reply({ 
@@ -76,21 +113,30 @@ module.exports = {
         }).catch(() => {});
       }
 
-      const select = new StringSelectMenuBuilder()
+      const categorySelect = new StringSelectMenuBuilder()
         .setCustomId('quiz_category')
         .setPlaceholder('Choisis tes catégories...')
         .setMinValues(1)
         .setMaxValues(Math.min(categories.length, 5))
         .addOptions(categories.map(c => ({ label: c, value: c })));
 
-      const row = new ActionRowBuilder().addComponents(select);
+      const difficultySelect = new StringSelectMenuBuilder()
+        .setCustomId('quiz_difficulty')
+        .setPlaceholder('Choisis la difficulté (optionnel)')
+        .setMinValues(0)
+        .setMaxValues(difficulties.length)
+        .addOptions(difficulties.map(d => ({ label: d, value: d })));
+
+      const row1 = new ActionRowBuilder().addComponents(categorySelect);
+      const row2 = new ActionRowBuilder().addComponents(difficultySelect);
+
       const initialEmbed = embedBuilder.base(embedBuilder.COLORS.gaming)
         .setTitle('🧠 Sélection du Quiz')
-        .setDescription(`Quelles catégories veux-tu jouer aujourd'hui ?\n\n**${numQuestions} question${numQuestions > 1 ? 's' : ''}** vont s'enchaîner.`);
+        .setDescription(`Quelles catégories et difficultés veux-tu jouer ?\n\n**${numQuestions} question${numQuestions > 1 ? 's' : ''}** vont s'enchaîner.`);
 
       const response = await interaction.reply({
         embeds: [initialEmbed],
-        components: [row],
+        components: [row1, row2],
         fetchReply: true
       }).catch(err => console.error('[Quiz] Erreur reply initial:', err));
 
@@ -98,12 +144,26 @@ module.exports = {
 
       const collectorFilter = i => i.user.id === interaction.user.id;
       try {
-        const confirmation = await response.awaitMessageComponent({ filter: collectorFilter, time: 30000 });
-        selectedCats = confirmation.values;
+        const categoryConfirmation = await response.awaitMessageComponent({ filter: collectorFilter, time: 30000 });
+        selectedCats = categoryConfirmation.values;
+        
+        // Attendre la sélection de difficulté
+        const difficultyConfirmation = await response.awaitMessageComponent({ 
+          filter: i => i.user.id === interaction.user.id && i.customId === 'quiz_difficulty',
+          time: 30000 
+        });
+        selectedDifficulties = difficultyConfirmation.values;
+        
+        // Filtrer par catégories
         filteredQuestions = QUESTIONS.filter(q => selectedCats.includes(q.category));
         
-        await confirmation.update({ 
-          content: `🎮 **Quiz lancé !**\n${numQuestions} question${numQuestions > 1 ? 's' : ''} à venir dans les catégories : ${selectedCats.join(', ')}`,
+        // Filtrer par difficultés si sélectionnées
+        if (selectedDifficulties.length > 0) {
+          filteredQuestions = filteredQuestions.filter(q => selectedDifficulties.includes(q.difficulty));
+        }
+        
+        await difficultyConfirmation.update({ 
+          content: `🎮 **Quiz lancé !**\n${numQuestions} question${numQuestions > 1 ? 's' : ''} à venir.\nCatégories : ${selectedCats.join(', ')}${selectedDifficulties.length > 0 ? `\nDifficultés : ${selectedDifficulties.join(', ')}` : ''}`,
           embeds: [], 
           components: [] 
         }).catch(() => {});
@@ -113,8 +173,16 @@ module.exports = {
       }
     }
 
-    // Mélanger les questions pour éviter les répétitions
-    const shuffled = [...filteredQuestions].sort(() => Math.random() - 0.5);
+    // Mélanger les questions pour éviter les répétitions et exclure celles déjà répondues
+    const answeredQuestions = getAnsweredQuestions(interaction.user.id);
+    const availableQuestions = filteredQuestions.filter((q, index) => {
+      const globalIndex = QUESTIONS.indexOf(q);
+      return !answeredQuestions.includes(globalIndex);
+    });
+    
+    // Si pas assez de questions disponibles, utiliser toutes les questions filtrées
+    const questionsPool = availableQuestions.length >= numQuestions ? availableQuestions : filteredQuestions;
+    const shuffled = [...questionsPool].sort(() => Math.random() - 0.5);
     const questionsToAsk = shuffled.slice(0, Math.min(numQuestions, shuffled.length));
 
     let totalXP = 0;
@@ -126,6 +194,12 @@ module.exports = {
       const timeoutSec = question.timeLimit || 30;
       const rarityColor = RARITY_COLORS[question.rarity] || embedBuilder.COLORS.gaming;
       const isMultipleChoice = question.type === 'multiple_choice';
+      
+      // Marquer la question comme répondue
+      const globalIndex = QUESTIONS.indexOf(question);
+      if (globalIndex !== -1) {
+        markQuestionAsAnswered(interaction.user.id, globalIndex);
+      }
 
       const quizEmbed = embedBuilder.quiz(question, rarityColor, timeoutSec)
         .setTitle(`🧠 Question ${questionNum}/${questionsToAsk.length} : ${question.category} [${question.rarity}]`);
