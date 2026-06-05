@@ -33,6 +33,7 @@ module.exports = {
           value: [
             '`/duel @user` — Défi pierre-feuille-ciseaux (30 XP pour le gagnant)',
             '`/quiz` — Question gaming aléatoire',
+            '`/ping` — Vérifier la latence du bot',
           ].join('\n'),
         },
         {

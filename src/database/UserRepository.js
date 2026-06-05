@@ -119,6 +119,13 @@ class UserRepository {
     return User.find().sort({ xp: -1 }).limit(limit);
   }
 
+  async getUserRank(discordId) {
+    const user = await User.findOne({ discordId });
+    if (!user) return null;
+    const count = await User.countDocuments({ xp: { $gt: user.xp } });
+    return count + 1;
+  }
+
   async getSetting(key) {
     const setting = await Setting.findOne({ key });
     return setting?.value;

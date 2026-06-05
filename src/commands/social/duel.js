@@ -33,18 +33,24 @@ module.exports = {
     }
 
     const embed = embedBuilder.duelChallenge(challenger, target);
-    await interaction.reply({ embeds: [embed] });
-    const msg = await interaction.fetchReply();
+    const acceptRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`duel_accept_${target.id}`)
+        .setLabel('Accepter le défi ⚔️')
+        .setStyle(ButtonStyle.Success)
+    );
 
-    await msg.react('✅');
+    const msg = await interaction.reply({ embeds: [embed], components: [acceptRow], fetchReply: true });
 
     // Attente de l'acceptation par la cible
-    const acceptFilter = (reaction, user) => reaction.emoji.name === '✅' && user.id === target.id;
+    const acceptFilter = i => i.customId === `duel_accept_${target.id}` && i.user.id === target.id;
     try {
-      await msg.awaitReactions({ filter: acceptFilter, max: 1, time: 30000, errors: ['time'] });
+      const confirmation = await msg.awaitMessageComponent({ filter: acceptFilter, time: 30000 });
+      await confirmation.deferUpdate();
     } catch {
       return interaction.editReply({
         embeds: [embedBuilder.error('Duel annulé', `<@${target.id}> n'a pas accepté le défi dans les 30 secondes.`)],
+        components: [],
       });
     }
 
@@ -58,6 +64,7 @@ module.exports = {
     await interaction.editReply({
       content: `⚔️ Duel en cours ! <@${challenger.id}> et <@${target.id}> choisissent...`,
       embeds: [],
+      components: [],
     });
 
     // Demander le choix à chacun en DM ou ephemeral
