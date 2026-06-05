@@ -478,6 +478,7 @@ class RandomEventService {
   async _run_coffre_mystere(channel) {
     const TIMEOUT_MS = 10 * 60_000;
     let   opened     = false;
+    let   finalRewardDesc = '';
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId('evt_coffre_open').setLabel('🎁 Ouvrir le coffre').setStyle(ButtonStyle.Primary)
@@ -510,19 +511,18 @@ class RandomEventService {
       opened = true;
 
       const reward = COFFRE_REWARDS[Math.floor(Math.random() * COFFRE_REWARDS.length)];
-      let rewardDesc = '';
 
       if (reward.type === 'coins') {
         const amount = Math.floor(Math.random() * (reward.max - reward.min + 1)) + reward.min;
         await UserRepository.addCoins(i.user.id, amount);
-        rewardDesc = `**${reward.label}**\n\n<@${i.user.id}> a trouvé **${amount} coins** ! 🎉`;
+        finalRewardDesc = `**${reward.label}**\n\n<@${i.user.id}> a trouvé **${amount} coins** ! 🎉`;
       } else if (reward.type === 'xp') {
         const amount = Math.floor(Math.random() * (reward.max - reward.min + 1)) + reward.min;
         await XPService.addXP(i.user.id, i.user.username, amount, channel.guild);
-        rewardDesc = `**${reward.label}**\n\n<@${i.user.id}> a trouvé **${amount} XP** ! 🎉`;
+        finalRewardDesc = `**${reward.label}**\n\n<@${i.user.id}> a trouvé **${amount} XP** ! 🎉`;
       } else if (reward.type === 'rep') {
         await UserRepository.addReputation(i.user.id, reward.amount);
-        rewardDesc = `**${reward.label}**\n\n<@${i.user.id}> a trouvé **+${reward.amount} réputation** ! 🎉`;
+        finalRewardDesc = `**${reward.label}**\n\n<@${i.user.id}> a trouvé **+${reward.amount} réputation** ! 🎉`;
       }
 
       await i.reply({ content: `🎁 **${i.user.displayName}** ouvre le coffre...` });
@@ -539,13 +539,12 @@ class RandomEventService {
 
       if (opened && collected.size > 0) {
         const i      = collected.first();
-        const reward = COFFRE_REWARDS[Math.floor(Math.random() * COFFRE_REWARDS.length)];
         // (la récompense a déjà été attribuée dans le 'collect') — on reconstruit juste l'embed final
         msg.edit({
           embeds: [
             embedBuilder.base(0xFFD700)
               .setTitle('🎁 Coffre Mystère — Ouvert !')
-              .setDescription(`<@${i.user.id}> a été le premier à ouvrir le coffre et a remporté sa récompense ! 🎉`)
+              .setDescription(finalRewardDesc || `<@${i.user.id}> a ouvert le coffre !`)
               .setTimestamp(),
           ],
           components: [disabledRow],

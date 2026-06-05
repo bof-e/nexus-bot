@@ -1,6 +1,7 @@
 const express = require('express');
 const UserRepository = require('./database/UserRepository');
 const GameRepository = require('./database/GameRepository');
+const User = require('./database/models/User');
 const { levelFromXP, rankName } = require('./utils/levelCalc');
 const config = require('../config');
 const logger = require('./utils/logger');
@@ -32,6 +33,19 @@ function startServer(client) {
         rank: rankName(levelFromXP(u.xp)),
       }));
 
+      // Statistiques globales
+      const stats = await User.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalXP: { $sum: '$xp' },
+            totalCoins: { $sum: { $ifNull: ['$coins', 0] } },
+            count: { $sum: 1 }
+          }
+        }
+      ]);
+      const global = stats[0] || { totalXP: 0, totalCoins: 0, count: 0 };
+
       const rows = entries.map((e, i) =>
         `<tr class="${i < 3 ? `rank-${i + 1}` : ''}">
           <td>${i + 1}</td>
@@ -51,9 +65,13 @@ function startServer(client) {
   <style>
     body { font-family: system-ui, sans-serif; background: #1a1a2e; color: #e0e0e0; margin: 0; padding: 2rem; }
     h1 { color: #7F77DD; }
-    table { width: 100%; border-collapse: collapse; max-width: 700px; }
-    th { background: #534AB7; color: white; padding: 10px; text-align: left; }
-    td { padding: 10px; border-bottom: 1px solid #333; }
+    .stats-container { display: flex; gap: 20px; margin-bottom: 2rem; flex-wrap: wrap; }
+    .stat-card { background: #252545; padding: 15px 25px; border-radius: 8px; border-left: 4px solid #7F77DD; min-width: 150px; }
+    .stat-value { font-size: 1.5rem; font-weight: bold; color: #fff; display: block; }
+    .stat-label { font-size: 0.85rem; color: #aaa; text-transform: uppercase; }
+    table { width: 100%; border-collapse: collapse; max-width: 800px; }
+    th { background: #534AB7; color: white; padding: 12px; text-align: left; }
+    td { padding: 12px; border-bottom: 1px solid #333; }
     tr:hover td { background: #2a2a3e; }
     .rank-1 td:first-child { color: #EF9F27; font-weight: bold; }
     .rank-2 td:first-child { color: #B4B2A9; font-weight: bold; }
@@ -63,6 +81,22 @@ function startServer(client) {
 </head>
 <body>
   <h1>🏆 Nexus — Leaderboard</h1>
+
+  <div class="stats-container">
+    <div class="stat-card">
+      <span class="stat-label">Membres</span>
+      <span class="stat-value">${global.count.toLocaleString()}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">XP Total</span>
+      <span class="stat-value">${global.totalXP.toLocaleString()}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Coins en circulation</span>
+      <span class="stat-value">${global.totalCoins.toLocaleString()} 🪙</span>
+    </div>
+  </div>
+
   <table>
     <thead><tr><th>#</th><th>Joueur</th><th>Niveau</th><th>XP</th><th>Rang</th></tr></thead>
     <tbody>${rows}</tbody>
