@@ -11,11 +11,15 @@ module.exports = {
     const msg = randomResponses.get('welcome', null, { user: member.user.username });
     logger.info(`[Welcome] ${member.user.tag} a rejoint le serveur`);
 
-    // Message dans le canal système du serveur si disponible
-    const systemChannel = member.guild.systemChannel;
-    if (systemChannel?.isTextBased()) {
+    // Message dans le canal de bienvenue configuré
+    const welcomeChannelId = await UserRepository.getSetting('welcome_channel_id');
+    const welcomeChannel = welcomeChannelId
+      ? await member.guild.channels.fetch(welcomeChannelId).catch(() => null)
+      : member.guild.systemChannel;
+
+    if (welcomeChannel?.isTextBased()) {
       const welcomeEmbed = embedBuilder.welcome(member.user, 0);
-      await systemChannel.send({ embeds: [welcomeEmbed] }).catch(() => {});
+      await welcomeChannel.send({ content: `<@${member.user.id}>`, embeds: [welcomeEmbed] }).catch(() => {});
     }
 
     // DM d'accueil

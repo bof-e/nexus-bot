@@ -110,6 +110,20 @@ function startServer(client) {
     }
   });
 
+  // API Admin pour voir les réglages (backend only, nécessite TOKEN en header pour sécurité basique)
+  app.get('/api/settings', async (req, res) => {
+    const auth = req.headers['authorization'];
+    if (auth !== config.token) return res.status(401).json({ error: 'Unauthorized' });
+
+    try {
+      const Setting = require('./database/models/Setting');
+      const all = await Setting.find({});
+      res.json(all);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   const port = config.port;
   app.listen(port, () => {
     logger.info(`[Server] Express démarré sur le port ${port}`);
