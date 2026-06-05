@@ -13,6 +13,7 @@ const ReminderRepository = require('../database/ReminderRepository');
 const embedBuilder = require('../utils/embedBuilder');
 const config = require('../../config');
 const logger = require('../utils/logger');
+const Giveaway = require('../database/models/Giveaway');
 
 class CronService {
   start(client) {
@@ -52,7 +53,56 @@ class CronService {
     // Nettoyage missions expirées chaque lundi à 3h30
     cron.schedule('30 3 * * 1', () => MissionRepository.cleanup());
 
+    // Vérification des giveaways toutes les minutes
+    cron.schedule('* * * * *', () => this._checkGiveaways(client));
+
     logger.info('[Cron] Toutes les tâches planifiées ont démarré');
+  }
+
+  async _checkGiveaways(client) {
+    const now = Date.now();
+    const active = await Giveaway.find({ endsAt: { $lte: now }, ended: false });
+
+    for (const g of active) {
+      g.ended = true;
+      await g.save();
+
+      try {
+        const channel = await client.channels.fetch(g.channelId).catch(() => null);
+        if (!channel) continue;
+
+        const msg = await channel.messages.fetch(g.messageId).catch(() => null);
+
+        if (g.participants.length === 0) {
+          if (msg) await msg.edit({ components: [] });
+          await channel.send(`❌ Le giveaway pour **${g.prize}** est terminé, mais il n'y a eu aucun participant.`);
+          continue;
+        }
+
+        const winners = [];
+        const participants = [...g.participants];
+        for (let i = 0; i < Math.min(g.winnerCount, participants.length); i++) {
+          const index = Math.floor(Math.random() * participants.length);
+          winners.push(participants.splice(index, 1)[0]);
+        }
+
+        g.winners = winners;
+        await g.save();
+
+        if (msg) {
+          const embed = msg.embeds[0];
+          const newEmbed = embedBuilder.base(0x888780)
+            .setTitle(`🏁 GIVEAWAY TERMINÉ : ${g.prize}`)
+            .setDescription(`Gagnants : ${winners.map(w => `<@${w}>`).join(', ')}`)
+            .setFooter({ text: 'Giveaway terminé' });
+          await msg.edit({ embeds: [newEmbed], components: [] });
+        }
+
+        await channel.send(`🎉 Félicitations à ${winners.map(w => `<@${w}>`).join(', ')} qui gagne(nt) **${g.prize}** !`);
+      } catch (err) {
+        logger.error(`[Cron] Erreur giveaway ${g._id}: ${err.message}`);
+      }
+    }
   }
 
   async _sendRecap(client, hours) {

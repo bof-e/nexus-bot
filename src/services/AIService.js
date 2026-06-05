@@ -44,13 +44,13 @@ EXEMPLES DE RÉPLIQUES :
 //   gemini-2.5-flash      → 6 RPM / 300K TPM  ✅ free tier actif
 //   gemini-2.5-flash-lite → limits inférieures mais plus souple sur RPD
 //
-// ⚠️  Noms EXACTS confirmés par la doc officielle (mai 2025) :
-//     https://ai.google.dev/api  →  gemini-2.5-flash:generateContent
+// ⚠️  Noms EXACTS confirmés par la doc officielle (janvier 2025) :
+//     https://ai.google.dev/api  →  gemini-1.5-flash:generateContent
 //
 // ─────────────────────────────────────────────────────────────────────────────
 const MODEL_CASCADE = [
-  'gemini-2.5-flash',       // principal — 6 RPM free tier
-  'gemini-2.5-flash-lite',  // fallback allégé
+  'gemini-1.5-flash',       // principal — 15 RPM free tier
+  'gemini-1.5-flash-8b',    // fallback allégé
 ];
 
 // 6 RPM = 1 requête toutes les 10s → on espace à 11s pour rester sous la limite

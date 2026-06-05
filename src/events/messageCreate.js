@@ -4,6 +4,11 @@ const config     = require('../../config');
 const logger             = require('../utils/logger');
 const ShadowBadgeService    = require('../services/ShadowBadgeService');
 const EmojiStockRepository  = require('../database/EmojiStockRepository');
+const LogService            = require('../services/LogService');
+const UserRepository        = require('../database/UserRepository');
+
+// Anti-spam en mémoire
+const _msgHistory = new Map(); // userId -> { lastMsgs: [ts], warned: bool }
 
 // Nettoie le texte : retire les mentions, les balises de réponse Discord, les espaces superflus.
 function cleanContent(message, clientId) {
@@ -41,6 +46,44 @@ module.exports = {
   name: 'messageCreate',
   async execute(message, client) {
     if (message.author.bot || !message.guild) return;
+
+    // ── AUTO-MOD ──────────────────────────────────────────────────────
+    const automodEnabled = (await UserRepository.getSetting('automod_enabled')) !== '0';
+    if (automodEnabled && !message.member?.permissions.has('ManageMessages')) {
+      // 1. Anti-liens malveillants / pub non autorisée
+      const linkRegex = /(https?:\/\/[^\s]+)/gi;
+      const links = message.content.match(linkRegex);
+      if (links) {
+        const whitelist = ['discord.gg/', 'discord.com/', 'tenor.com/', 'giphy.com/', 'youtube.com/', 'youtu.be/', 'twitch.tv/'];
+        const suspicious = links.filter(l => !whitelist.some(w => l.includes(w)));
+
+        if (suspicious.length > 0) {
+          await message.delete().catch(() => {});
+          await LogService.logAutoMod(message.guild, message.author, 'Lien suspect / Publicité', message.content);
+          return message.channel.send(`⚠️ <@${message.author.id}>, les liens externes non autorisés sont interdits.`).then(m => setTimeout(() => m.delete().catch(() => {}), 5000));
+        }
+      }
+
+      // 2. Anti-Spam
+      const now = Date.now();
+      const userData = _msgHistory.get(message.author.id) || { lastMsgs: [], warned: false };
+      userData.lastMsgs.push(now);
+      // Garder uniquement les 5 derniers messages des 10 dernières secondes
+      userData.lastMsgs = userData.lastMsgs.filter(ts => now - ts < 10000);
+
+      if (userData.lastMsgs.length > 5) {
+        await message.delete().catch(() => {});
+        if (!userData.warned) {
+          userData.warned = true;
+          _msgHistory.set(message.author.id, userData);
+          await LogService.logAutoMod(message.guild, message.author, 'Spam (vitesse)', message.content);
+          return message.channel.send(`⚠️ <@${message.author.id}>, calme-toi sur le spam !`).then(m => setTimeout(() => m.delete().catch(() => {}), 5000));
+        }
+        return;
+      }
+      userData.warned = false;
+      _msgHistory.set(message.author.id, userData);
+    }
 
     // ── Tracking emojis pour la Bourse ───────────────────────────────
     const emojiMatches = message.content.matchAll(/<a?:([\w]+):(\d+)>/g);

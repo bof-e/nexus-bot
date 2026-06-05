@@ -2,6 +2,10 @@ const embedBuilder        = require('../utils/embedBuilder');
 const { MessageFlags }    = require('discord.js');
 const lfgCommand          = require('../commands/social/lfg');
 const suggestionCommand   = require('../commands/social/suggestion');
+const ticketCommand       = require('../commands/social/tickets');
+const roleCommand         = require('../commands/admin/reactionrole');
+const giveawayCommand     = require('../commands/social/giveaway');
+const verifyCommand       = require('../commands/admin/verify');
 const CooldownManager = require('../services/CooldownManager');
 const config = require('../../config');
 const logger = require('../utils/logger');
@@ -12,8 +16,12 @@ module.exports = {
     // ── Boutons ──────────────────────────────────────────────────────────
     if (interaction.isButton()) {
       const id = interaction.customId;
-      if (id.startsWith('lfg_'))  return lfgCommand.handleButton(interaction);
-      if (id.startsWith('sugg_')) return suggestionCommand.handleButton(interaction);
+      if (id.startsWith('lfg_'))    return lfgCommand.handleButton(interaction);
+      if (id.startsWith('sugg_'))   return suggestionCommand.handleButton(interaction);
+      if (id.startsWith('ticket_'))   return ticketCommand.handleButton(interaction);
+      if (id.startsWith('role_'))     return roleCommand.handleButton(interaction);
+      if (id.startsWith('giveaway_')) return giveawayCommand.handleButton(interaction);
+      if (id.startsWith('verify_'))   return verifyCommand.handleButton(interaction);
       return;
     }
     if (!interaction.isChatInputCommand()) return;

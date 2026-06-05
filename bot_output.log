@@ -1,7 +1,0 @@
-
-> nexus-bot@2.0.0 start
-> node src/index.js
-
-◇ injected env (4) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
-04:03:56 [[32minfo[39m] 🚀 Démarrage de Nexus Bot v2...
-04:04:26 [[31merror[39m] [DB] Erreur de connexion MongoDB : connect ECONNREFUSED ::1:27017, connect ECONNREFUSED 127.0.0.1:27017
