@@ -33,7 +33,7 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
     const calls = message?.tool_calls;
 
     if (calls?.length) {
-      logger.info(`[Agent] ${provider} → outils : ${calls.map(c => c.function?.name).join(', ')}`);
+      logger.info(`[Agent] ${provider} → outils : ${calls.map(c => `${c.function?.name}(${String(c.function?.arguments || '').slice(0, 120)})`).join(', ')}`);
     } else {
       logger.debug(`[Agent] ${provider} → réponse directe (round ${round + 1})`);
     }
