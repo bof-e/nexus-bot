@@ -194,10 +194,11 @@ class RandomEventService {
 
   getAllEvents() { return EVENTS; }
 
-  _budgetAlerted = false;
+  _budgetAlertedDay = null;
   async _alertBudgetOnce() {
-    if (this._budgetAlerted) return;
-    this._budgetAlerted = true;
+    const today = new Date().toISOString().slice(0, 10);
+    if (this._budgetAlertedDay === today) return;
+    this._budgetAlertedDay = today; // réarmé chaque jour
     try {
       const UserRepository = require('../database/UserRepository');
       const channelId = await UserRepository.getSetting('log_channel');

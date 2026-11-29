@@ -14,7 +14,7 @@ const COOLDOWN = config.ai.fallbackCooldownSec * 1000;
 function mkProvider(apiKey, baseURL, name) {
   return {
     name,
-    client: new OpenAI({ apiKey, baseURL, timeout: 30_000, maxRetries: name === 'deepseek' ? 2 : 0 }),
+    client: new OpenAI({ apiKey, baseURL, timeout: 30_000, maxRetries: 0 }), // plafond dur : 30 s par appel
   };
 }
 

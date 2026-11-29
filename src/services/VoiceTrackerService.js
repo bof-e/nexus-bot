@@ -264,7 +264,8 @@ async function getVoiceInfo(mode, args = {}, ctx = {}) {
     for (const s of filtered) {
       totalSec += s.durationSec;
       byUser.set(s.discordId, (byUser.get(s.discordId) || 0) + s.durationSec);
-      const h = new Date(s.joinedAt).getHours();
+      // Heure de Pointe en heure de Cotonou (UTC+1, pas l'heure du serveur)
+      const h = Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Porto-Novo', hour: 'numeric', hour12: false }).format(new Date(s.joinedAt))) % 24;
       byHour.set(h, (byHour.get(h) || 0) + s.durationSec);
     }
     const top = [...byUser.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)

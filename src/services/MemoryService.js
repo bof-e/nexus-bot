@@ -7,8 +7,10 @@ const logger = require('../utils/logger');
 
 const MAX_FACTS_PER_USER = 50;
 const PENDING_BATCH = 50;
-const VECTOR_THRESHOLD = 0.6;
-const DUPLICATE_THRESHOLD = 0.92;
+// Atlas $vectorSearch renvoie un score cosinus normalisé (1+cos)/2 :
+// 0,80 ≈ similarité réelle ~0,60 ; 0,97 ≈ quasi-doublon.
+const VECTOR_THRESHOLD = 0.80;
+const DUPLICATE_THRESHOLD = 0.97;
 
 const CATEGORIES = ['jeu', 'rang', 'plateforme', 'preference', 'horaire', 'autre'];
 

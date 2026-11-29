@@ -126,7 +126,8 @@ module.exports = {
     // Rate-limit par membre + une seule génération par salon
     const rl = RateLimiter.check(message.author.id);
     if (!rl.ok) {
-      if (rl.reason === 'daily_limit') {
+      if (rl.reason === 'daily_limit' && !rl.notified) {
+        RateLimiter.markDailyNotified(message.author.id);
         await sendSafeReply(message, RateLimiter.dailyLimitMessage()).catch(() => {});
       }
       return;
@@ -168,7 +169,9 @@ module.exports = {
       // Vision : décrire les images puis laisser l'agent répondre avec ce contexte
       let effectiveText = userText;
       if (visionEnabled) {
-        const desc = await LLMService.describeImage({
+        const UsageTracker = require('../services/ai/UsageTracker');
+        const overBudget = await UsageTracker.isOverBudget().catch(() => false);
+        const desc = overBudget ? null : await LLMService.describeImage({
           prompt: userText || 'Décris cette image de façon factuelle et concise (jeu, build, erreur, écran…).',
           imageUrls: imageAttachments.map(a => a.url),
           allowFallback: false,

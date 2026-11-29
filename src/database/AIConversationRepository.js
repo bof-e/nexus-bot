@@ -45,24 +45,30 @@ class AIConversationRepository {
       { upsert: true }
     );
 
-    // Garde uniquement les MAX_HISTORY derniers messages
-    const doc = await AIConversation.findOneAndUpdate(
+    // Garde uniquement les MAX_HISTORY derniers messages.
+    // Le résumé n'est recalculé que lorsqu'au moins MAX_HISTORY messages
+    // ont été évincés (~toutes les 6 échanges) — sinon on ferait un appel
+    // LLM à chaque message, ce qui doublerait presque la facture.
+    const before = await AIConversation.findOne({ channelId }).select('messages summary').lean();
+    const oldMsgs = before?.messages || [];
+    const combined = [...oldMsgs, ...newMessages];
+    const evictedCount = Math.max(0, combined.length - MAX_HISTORY);
+    const evicted = evictedCount >= MAX_HISTORY ? combined.slice(0, evictedCount) : null;
+
+    await AIConversation.findOneAndUpdate(
       { channelId },
       {
-        $push: {
-          messages: {
-            $each: [],
-            $slice: -MAX_HISTORY,
-          },
+        $set: {
+          messages: combined.slice(-MAX_HISTORY),
+          updatedAt: new Date(),
+          ...(evicted ? {} : {}),
         },
       },
-      { new: true }
+      { upsert: true }
     );
 
-    // Si des messages ont été évincés, les résumer en tâche de fond
-    const total = (doc?.messages?.length || 0) + newMessages.length;
-    if (total > MAX_HISTORY && doc) {
-      this._summarizeEvicted(channelId, doc.messages.slice(0, total - MAX_HISTORY), doc.summary || '')
+    if (evicted) {
+      this._summarizeEvicted(channelId, evicted, before?.summary || '')
         .catch(() => {});
     }
   }

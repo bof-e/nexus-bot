@@ -69,7 +69,7 @@ class RSSService {
 
     const MemoryItem = require('../database/models/MemoryItem');
     await MemoryItem.create({
-      guildId: config.guildId || 'global',
+      guildId: channel.guildId || config.guildId || 'global',
       kind: 'kb_chunk',
       discordId: null,
       category: 'autre',

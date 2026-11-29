@@ -31,9 +31,15 @@ class RateLimiter {
     const dayKey = `${this._dayKey()}:${userId}`;
     const count = this._daily.get(dayKey) || 0;
     if (count >= config.ai.dailyUserLimit) {
-      return { ok: false, reason: 'daily_limit' };
+      return { ok: false, reason: 'daily_limit', notified: this._dailyNotified?.has(dayKey) };
     }
     return { ok: true };
+  }
+
+  /** Appelé après avoir affiché le message de quota : une seule fois par jour. */
+  markDailyNotified(userId) {
+    this._dailyNotified = this._dailyNotified || new Set();
+    this._dailyNotified.add(`${this._dayKey()}:${userId}`);
   }
 
   /** Enregistre le début d'une génération autorisée. */

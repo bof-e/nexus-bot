@@ -773,6 +773,8 @@ Il en existe au moins 5. Leurs conditions générales sont connues, mais pas les
 
 Active/désactive les fonctions IA ambiantes (désactivées par défaut) : `vision`, `mod_lien`, `evenements_ia`, `recap_hebdo`, `matchmaking_lfg`, `vocal_proactif`.
 
+> **`mod_lien` désactivé** = comportement historique : tout lien hors liste blanche est supprimé. Activé = l'IA juge le lien (suppression si phishing/arnaque à haute confiance, signalement aux mods sinon, faux positifs épargnés).
+
 ### Menus contextuels (clic droit sur un message)
 
 | Menu | Effet |

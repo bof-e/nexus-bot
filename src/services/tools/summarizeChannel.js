@@ -24,8 +24,17 @@ module.exports = {
       return { error: 'le bot ne peut pas lire l\'historique de ce salon' };
     }
     const limit = Math.min(Math.max(Number(args.limit) || 50, 10), 200);
-    const msgs = await channel.messages.fetch({ limit });
-    const lines = [...msgs.values()].reverse()
+    // Pagination par pages de 100 (max Discord) jusqu'à `limit` messages
+    const collected = [];
+    let before;
+    while (collected.length < limit) {
+      const page = await channel.messages.fetch({ limit: 100, ...(before ? { before } : {}) });
+      if (!page.size) break;
+      collected.push(...page.values());
+      before = page.last()?.id;
+      if (page.size < 100) break;
+    }
+    const lines = collected.reverse()
       .filter(m => !m.author.bot)
       .map(m => `${m.author.username} : ${m.cleanContent?.slice(0, 200) || m.content.slice(0, 200)}`)
       .slice(0, limit);
