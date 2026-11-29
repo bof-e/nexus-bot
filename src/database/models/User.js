@@ -16,6 +16,8 @@ const userSchema = new mongoose.Schema({
   mutedUntil:    { type: Number, default: 0 },
   reputation:    { type: Number, default: 0 },
   voiceTrackingOptOut: { type: Boolean, default: false },
+  memoryConsent:   { type: Boolean, default: false },
+  memoryAsked:     { type: Boolean, default: false }, // proposition unique de consentement
   createdAt:     { type: Number, default: () => Date.now() }
 });
 

@@ -15,6 +15,7 @@ const config = require('../../config');
 const logger = require('../utils/logger');
 const Giveaway = require('../database/models/Giveaway');
 const UserReminder = require('../database/models/UserReminder');
+const MemoryService = require('./MemoryService');
 
 class CronService {
   start(client) {
@@ -59,6 +60,9 @@ class CronService {
 
     // Rappels personnels (outil IA createReminder) toutes les minutes
     cron.schedule('* * * * *', () => this._checkUserReminders(client));
+
+    // Vectorisation des faits mémoire en attente (phase 3) toutes les 5 min
+    cron.schedule('*/5 * * * *', () => MemoryService.processPending().catch(() => {}));
 
     logger.info('[Cron] Toutes les tâches planifiées ont démarré');
   }

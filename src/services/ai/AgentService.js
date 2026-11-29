@@ -2,6 +2,7 @@ const LLMService             = require('./LLMService');
 const ToolRegistry           = require('./ToolRegistry');
 const PendingActions         = require('./PendingActions');
 const AIConversationRepository = require('../../database/AIConversationRepository');
+const MemoryService            = require('../MemoryService');
 const { SYSTEM_PROMPT }      = require('./prompts');
 const config                 = require('../../../config');
 const logger                 = require('../../utils/logger');
@@ -97,6 +98,14 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
   await AIConversationRepository.push(channelId, userText, text, author).catch(e =>
     logger.warn(`[Agent] Historique : ${e.message}`)
   );
+
+  // Extraction de faits mémoire en tâche de fond (uniquement si consentement)
+  if (ctx.guild?.id) {
+    MemoryService.extract({
+      guildId: ctx.guild.id, discordId, userText, replyText: text,
+    }).catch(() => {});
+  }
+
   return text;
 }
 

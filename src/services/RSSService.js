@@ -38,10 +38,47 @@ class RSSService {
         await channel.send({ embeds: [embed] });
         await GameRepository.setRSSLastUpdate(game, updateTime);
         logger.info(`[RSS] Mise à jour envoyée pour ${game}`);
+
+        // Phase 3 : patch note → kb_chunk (résumé DeepSeek, TTL 90 j)
+        this._indexPatchNote(game, latest).catch(e =>
+          logger.warn(`[RSS] Indexation KB ${game} : ${e.message}`));
       }
     } catch (error) {
       logger.warn(`[RSS] Erreur pour ${game}: ${error.message}`);
     }
+  }
+
+  /**
+   * Résume un patch note et l'indexe comme kb_chunk (kind='kb_chunk',
+   * source 'rss:<jeu>', expiresAt 90 jours). Un SEUL chunk par patch.
+   */
+  async _indexPatchNote(game, item) {
+    const MemoryService = require('./MemoryService');
+    if (!MemoryService.memoryEnabled()) return;
+
+    const raw = item.contentSnippet || item.content || item.summary || item.title || '';
+    if (!raw || raw.length < 50) return;
+
+    const summary = await require('./ai/LLMService').generateOnce({
+      system: 'Résume ce patch note de jeu vidéo en 3-4 phrases factuelles (français) : nouveautés, équilibrages, dates importantes. Pas de commentaire.',
+      prompt: `Jeu : ${game}\nTitre : ${item.title}\nContenu :\n${raw.slice(0, 8000)}`,
+      allowFallback: false,
+      tier: 'smart',
+    });
+    const text = (summary || `${item.title} — ${raw.slice(0, 200)}`).slice(0, 300);
+
+    const MemoryItem = require('../database/models/MemoryItem');
+    await MemoryItem.create({
+      guildId: config.guildId || 'global',
+      kind: 'kb_chunk',
+      discordId: null,
+      category: 'autre',
+      text,
+      source: `rss:${game}`,
+      status: 'pending',
+      expiresAt: new Date(Date.now() + 90 * 86_400_000),
+    });
+    logger.info(`[RSS] Patch note indexé dans la KB : ${game}`);
   }
 }
 

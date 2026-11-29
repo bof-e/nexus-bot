@@ -1,4 +1,6 @@
 const AIConversation = require('./models/AIConversation');
+const LLMService = require('../services/ai/LLMService');
+const logger = require('../utils/logger');
 
 const MAX_HISTORY = 12; // messages conservés par canal (6 échanges)
 
@@ -13,10 +15,15 @@ class AIConversationRepository {
   async getHistory(channelId) {
     const doc = await AIConversation.findOne({ channelId });
     if (!doc) return [];
-    return doc.messages.map(m => ({
+    const out = doc.messages.map(m => ({
       role:    m.role === 'model' ? 'assistant' : 'user',
       content: m.role === 'user' && m.author ? `${m.author} : ${m.content}` : m.content,
     }));
+    // Le résumé des échanges évincés est placé en tête du contexte
+    if (doc.summary) {
+      out.unshift({ role: 'user', content: `[Résumé des échanges précédents dans ce salon] ${doc.summary}` });
+    }
+    return out;
   }
 
   /**
@@ -39,7 +46,7 @@ class AIConversationRepository {
     );
 
     // Garde uniquement les MAX_HISTORY derniers messages
-    await AIConversation.findOneAndUpdate(
+    const doc = await AIConversation.findOneAndUpdate(
       { channelId },
       {
         $push: {
@@ -48,8 +55,31 @@ class AIConversationRepository {
             $slice: -MAX_HISTORY,
           },
         },
-      }
+      },
+      { new: true }
     );
+
+    // Si des messages ont été évincés, les résumer en tâche de fond
+    const total = (doc?.messages?.length || 0) + newMessages.length;
+    if (total > MAX_HISTORY && doc) {
+      this._summarizeEvicted(channelId, doc.messages.slice(0, total - MAX_HISTORY), doc.summary || '')
+        .catch(() => {});
+    }
+  }
+
+  /** Résume en 2 phrases les messages évincés par la troncature. */
+  async _summarizeEvicted(channelId, evicted, previousSummary) {
+    const text = evicted.map(m => `${m.role === 'user' ? (m.author || 'user') : 'Nexus'}: ${m.content}`).join('\n').slice(0, 6000);
+    if (!text.trim()) return;
+    const summary = await LLMService.generateOnce({
+      system: 'Résume en 2 phrases maximum les échanges Discord suivants (français, ton neutre). Inclus le résumé précédent si fourni.',
+      prompt: (previousSummary ? `Résumé précédent : ${previousSummary}\n\n` : '') + `Échanges évincés :\n${text}`,
+      allowFallback: false,
+      tier: 'chat',
+    });
+    if (summary) {
+      await AIConversation.updateOne({ channelId }, { $set: { summary: summary.slice(0, 500) } });
+    }
   }
 
   /**

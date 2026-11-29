@@ -18,6 +18,11 @@ module.exports = {
     if (interaction.isButton()) {
       const id = interaction.customId;
       if (id.startsWith('ai:'))      return PendingActions.handleButton(interaction);
+      if (id.startsWith('memoire_wipe_')) {
+        const memoireCommand = client.commands.get('memoire');
+        if (memoireCommand?.handleButton) return memoireCommand.handleButton(interaction);
+        return;
+      }
       if (id.startsWith('lfg_'))    return lfgCommand.handleButton(interaction);
       if (id.startsWith('sugg_'))   return suggestionCommand.handleButton(interaction);
       if (id.startsWith('ticket_'))   return ticketCommand.handleButton(interaction);
@@ -43,6 +48,19 @@ module.exports = {
               await interaction.reply({ embeds: [errEmbed], flags: MessageFlags.Ephemeral });
             }
           } catch {}
+        }
+      }
+      return;
+    }
+
+    // ── Modals (ex: /kb ajouter) ─────────────────────────────────────
+    if (interaction.isModalSubmit?.()) {
+      const command = client.commands?.get('kb');
+      if (command?.handleModal) {
+        try {
+          await command.handleModal(interaction, client);
+        } catch (error) {
+          logger.error(`[Modal] Erreur : ${error.message}`);
         }
       }
       return;

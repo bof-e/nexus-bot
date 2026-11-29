@@ -10,6 +10,7 @@ const messageSchema = new mongoose.Schema({
 const aiConversationSchema = new mongoose.Schema({
   channelId: { type: String, required: true, unique: true },
   messages:  { type: [messageSchema], default: [] },
+  summary:   { type: String, default: '' }, // résumé des messages évincés par le $slice
   updatedAt: { type: Date, default: Date.now },
 });
 
