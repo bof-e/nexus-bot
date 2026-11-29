@@ -159,6 +159,12 @@ module.exports = {
         },
         discordId: message.author.id,
         author:    message.author.username,
+        ctx: {
+          guild:   message.guild,
+          channel: message.channel,
+          member:  message.member,
+          user:    message.author,
+        },
       });
 
       if (reply) await ShadowBadgeService.onAIInteraction(message.author.id).catch(() => {});

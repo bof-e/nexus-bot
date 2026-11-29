@@ -15,6 +15,7 @@ const userSchema = new mongoose.Schema({
   duelWins:      { type: Number, default: 0 },  // total victoires — BUG FIX: déclaration dupliquée supprimée
   mutedUntil:    { type: Number, default: 0 },
   reputation:    { type: Number, default: 0 },
+  voiceTrackingOptOut: { type: Boolean, default: false },
   createdAt:     { type: Number, default: () => Date.now() }
 });
 

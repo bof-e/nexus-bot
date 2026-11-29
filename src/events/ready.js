@@ -57,6 +57,14 @@ module.exports = {
     // Démarrage des tâches cron
     CronService.start(client);
 
+    // Amorçage du suivi vocal (sessions approxStart pour les membres déjà en vocal)
+    try {
+      const VoiceTrackerService = require('../services/VoiceTrackerService');
+      await VoiceTrackerService.bootstrap(client);
+    } catch (e) {
+      logger.error('[Ready] Erreur bootstrap VoiceTracker : ' + e.message);
+    }
+
     // Alertes IA (solde DeepSeek, bascule secours) → salon de logs
     try {
       const LLMService = require('../services/ai/LLMService');

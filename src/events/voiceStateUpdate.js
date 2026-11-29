@@ -1,6 +1,8 @@
 const { PermissionFlagsBits, ChannelType } = require('discord.js');
 const ClanRepository      = require('../database/ClanRepository');
 const VoiceTerritory      = require('../database/models/VoiceTerritory');
+const VoiceTrackerService = require('../services/VoiceTrackerService');
+const config              = require('../../config');
 const logger              = require('../utils/logger');
 
 // Map des salons temporaires : channelId → { ownerId, clanId? }
@@ -15,10 +17,17 @@ const TERRITORY_XP_PER_MIN = 2;
 module.exports = {
   name: 'voiceStateUpdate',
   async execute(oldState, newState, client) {
+    // Suivi vocal (métadonnées) — EN PREMIER, avant le `return` anticipé plus bas.
+    try {
+      await VoiceTrackerService.onVoiceStateUpdate(oldState, newState);
+    } catch (e) {
+      logger.warn('[Voice] VoiceTracker erreur : ' + e.message);
+    }
+
     const guild = newState.guild || oldState.guild;
 
     // ── 1. Création automatique de salon temporaire (Hub) ─────────────────
-    const hubChannelId = process.env.VOICE_HUB_CHANNEL_ID;
+    const hubChannelId = config.channels.voiceHub;
     if (hubChannelId && newState.channelId === hubChannelId && newState.member) {
       try {
         const member = newState.member;

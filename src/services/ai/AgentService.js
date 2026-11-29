@@ -1,4 +1,5 @@
 const LLMService             = require('./LLMService');
+const VoiceTrackerService    = require('../VoiceTrackerService');
 const AIConversationRepository = require('../../database/AIConversationRepository');
 const WebSearchService       = require('../WebSearchService');
 const NexusContextService    = require('../NexusContextService');
@@ -55,9 +56,30 @@ const TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'getVoiceInfo',
+      description: 'Infos vocales du serveur : qui est en vocal, avec qui un membre passe du temps, stats vocales. Métadonnées uniquement, jamais le contenu des conversations.',
+      parameters: {
+        type: 'object',
+        properties: {
+          mode: {
+            type: 'string',
+            enum: ['now', 'user', 'duos', 'stats'],
+            description: 'now = salons vocaux en direct | user = salon actuel d\'un membre | duos = temps cumulé avec d\'autres membres | stats = heures de pointe et membres les plus présents',
+          },
+          userId: { type: 'string', description: 'ID Discord du membre ciblé (défaut : le demandeur)' },
+          limit:  { type: 'integer', description: 'Nombre de duos à renvoyer (défaut 5, max 10)' },
+          days:   { type: 'integer', description: 'Fenêtre en jours pour stats (défaut 7)' },
+        },
+        required: ['mode'],
+      },
+    },
+  },
 ];
 
-async function runTool(name, args, discordId) {
+async function runTool(name, args, ctx) {
   if (name === 'webSearch') {
     const query = args?.query;
     if (!query) return { error: 'paramètre query manquant' };
@@ -71,7 +93,10 @@ async function runTool(name, args, discordId) {
     if (type === 'commands') {
       return NexusContextService.getCommands(query || 'all');
     }
-    return NexusContextService.getLiveStats(query || 'server', discordId);
+    return NexusContextService.getLiveStats(query || 'server', ctx.discordId);
+  }
+  if (name === 'getVoiceInfo') {
+    return VoiceTrackerService.getVoiceInfo(args?.mode || 'now', args || {}, ctx);
   }
   return { error: `outil inconnu : ${name}` };
 }
@@ -82,7 +107,7 @@ async function runTool(name, args, discordId) {
  * Renvoie le texte de la réponse, ou null si indisponible.
  * Lance les erreurs LLM (kind) pour que messageCreate décide du repli.
  */
-async function respond({ channelId, userText, context = {}, discordId = null, author = null }) {
+async function respond({ channelId, userText, context = {}, discordId = null, author = null, ctx = {} }) {
   const history = await AIConversationRepository.getHistory(channelId);
   const prefix  = buildContextPrefix(context);
   const userContent = prefix ? prefix + '\n' + userText : userText;
@@ -111,7 +136,7 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
       let result;
       try {
         const args = JSON.parse(call.function.arguments || '{}');
-        const out = await runTool(call.function.name, args, discordId);
+        const out = await runTool(call.function.name, args, { ...ctx, discordId });
         result = typeof out === 'string' ? out : JSON.stringify(out);
       } catch (e) {
         result = JSON.stringify({ error: `arguments invalides : ${e.message}` });
