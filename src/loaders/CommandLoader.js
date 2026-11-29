@@ -6,14 +6,24 @@ const logger = require('../utils/logger');
 class CommandLoader {
   load(client) {
     client.commands = new Collection();
+    client.contextCommands = new Collection();
     const commandsPath = path.join(__dirname, '..', 'commands');
 
     let loaded = 0;
+    let loadedCtx = 0;
     this._walkDir(commandsPath, (filePath) => {
       try {
         const command = require(filePath);
         if (!command?.data?.name || !command?.execute) {
           logger.warn(`[Commands] Fichier ignoré (pas de data.name ou execute) : ${filePath}`);
+          return;
+        }
+        // Menus contextuels (type 2=Message, 3=User) → collection séparée
+        const type = command.data.type;
+        if (type === 2 || type === 3 || type === 'MESSAGE' || type === 'USER') {
+          client.contextCommands.set(command.data.name, command);
+          loadedCtx++;
+          logger.debug(`[Commands] Menu contextuel chargé : ${command.data.name}`);
           return;
         }
         client.commands.set(command.data.name, command);
@@ -24,7 +34,7 @@ class CommandLoader {
       }
     });
 
-    logger.info(`[Commands] ${loaded} commande(s) chargée(s)`);
+    logger.info(`[Commands] ${loaded} commande(s) + ${loadedCtx} menu(x) contextuel(s) chargé(s)`);
     return client.commands;
   }
 

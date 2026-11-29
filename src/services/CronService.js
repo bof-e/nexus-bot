@@ -14,6 +14,7 @@ const embedBuilder = require('../utils/embedBuilder');
 const config = require('../../config');
 const logger = require('../utils/logger');
 const Giveaway = require('../database/models/Giveaway');
+const UserReminder = require('../database/models/UserReminder');
 
 class CronService {
   start(client) {
@@ -56,7 +57,32 @@ class CronService {
     // Vérification des giveaways toutes les minutes
     cron.schedule('* * * * *', () => this._checkGiveaways(client));
 
+    // Rappels personnels (outil IA createReminder) toutes les minutes
+    cron.schedule('* * * * *', () => this._checkUserReminders(client));
+
     logger.info('[Cron] Toutes les tâches planifiées ont démarré');
+  }
+
+  async _checkUserReminders(client) {
+    try {
+      const due = await UserReminder.find({ sent: false, remindAt: { $lte: Date.now() } }).limit(20);
+      for (const r of due) {
+        try {
+          const channel = await client.channels.fetch(r.channelId).catch(() => null);
+          if (channel?.isTextBased()) {
+            await channel.send(`⏰ <@${r.discordId}> rappel : ${r.message}`).catch(() => {});
+          }
+          r.sent = true;
+          await r.save();
+        } catch (e) {
+          logger.warn(`[Cron] Rappel ${r._id} : ${e.message}`);
+          r.sent = true;
+          await r.save().catch(() => {});
+        }
+      }
+    } catch (e) {
+      logger.warn(`[Cron] Erreur rappels personnels : ${e.message}`);
+    }
   }
 
   async _checkGiveaways(client) {

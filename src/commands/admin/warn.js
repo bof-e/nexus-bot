@@ -4,6 +4,7 @@ const {
   MessageFlags,
 } = require('discord.js');
 const WarnRepository = require('../../database/WarnRepository');
+const ModerationService = require('../../services/ModerationService');
 const embedBuilder   = require('../../utils/embedBuilder');
 const logger         = require('../../utils/logger');
 
@@ -42,43 +43,14 @@ module.exports = {
     // ── /warn add ────────────────────────────────────────────────────────────
     if (sub === 'add') {
       const raison = interaction.options.getString('raison') || 'Aucune raison spécifiée';
-      const { count, sanction } = await WarnRepository.add(
-        target.id, interaction.guild.id, raison, interaction.user.id
-      );
+      const { count, sanction } = await ModerationService.warn({
+        guild: interaction.guild,
+        target,
+        moderator: interaction.user,
+        reason: raison,
+      });
 
-      // BUG FIX: .tag est déprécié dans discord.js v14, utiliser .username
-      logger.info(`[Warn] ${interaction.user.username} → ${target.username} (${count} warns) : ${raison}`);
-
-      // Appliquer le mute Discord si sanction automatique
-      if (sanction?.action === 'mute') {
-        try {
-          const member = await interaction.guild.members.fetch(target.id);
-          await member.timeout(sanction.duration, `Auto-mute : ${count} avertissements`);
-        } catch (e) {
-          logger.warn(`[Warn] Impossible d'appliquer le mute Discord : ${e.message}`);
-        }
-      }
-
-      const sanctionText = sanction
-        ? `\n⚠️ **Sanction automatique déclenchée : ${sanction.label}**`
-        : '';
-
-      const embed = embedBuilder.base(0xFFA500)
-        .setTitle('⚠️ Avertissement ajouté')
-        .setDescription(
-          `<@${target.id}> a reçu un avertissement.\n`
-          + `📌 Raison : *${raison}*\n`
-          + `🔢 Total : **${count} warn${count > 1 ? 's' : ''}**`
-          + sanctionText
-        )
-        .addFields({
-          name: 'Seuils automatiques',
-          value: Object.entries(WarnRepository.getThresholds())
-            .map(([n, s]) => `**${n} warns** → ${s.label}`)
-            .join('\n'),
-          inline: true,
-        })
-        .setTimestamp();
+      const embed = ModerationService.warnEmbed({ target, reason: raison, count, sanction });
 
       return interaction.editReply({ embeds: [embed] });
     }

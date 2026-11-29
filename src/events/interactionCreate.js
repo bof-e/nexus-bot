@@ -6,6 +6,7 @@ const ticketCommand       = require('../commands/social/tickets');
 const roleCommand         = require('../commands/admin/reactionrole');
 const giveawayCommand     = require('../commands/social/giveaway');
 const verifyCommand       = require('../commands/admin/verify');
+const PendingActions      = require('../services/ai/PendingActions');
 const CooldownManager = require('../services/CooldownManager');
 const config = require('../../config');
 const logger = require('../utils/logger');
@@ -16,6 +17,7 @@ module.exports = {
     // ── Boutons ──────────────────────────────────────────────────────────
     if (interaction.isButton()) {
       const id = interaction.customId;
+      if (id.startsWith('ai:'))      return PendingActions.handleButton(interaction);
       if (id.startsWith('lfg_'))    return lfgCommand.handleButton(interaction);
       if (id.startsWith('sugg_'))   return suggestionCommand.handleButton(interaction);
       if (id.startsWith('ticket_'))   return ticketCommand.handleButton(interaction);
@@ -24,6 +26,28 @@ module.exports = {
       if (id.startsWith('verify_'))   return verifyCommand.handleButton(interaction);
       return;
     }
+
+    // ── Menus contextuels (clic droit sur message/membre) ─────────────
+    if (interaction.isContextMenuCommand?.()) {
+      const command = client.contextCommands?.get(interaction.commandName);
+      if (command) {
+        try {
+          await command.execute(interaction, client);
+        } catch (error) {
+          logger.error(`[ContextMenu] Erreur /${interaction.commandName} : ${error.message}`);
+          const errEmbed = embedBuilder.error('Erreur', 'Une erreur est survenue.');
+          try {
+            if (interaction.replied || interaction.deferred) {
+              await interaction.followUp({ embeds: [errEmbed], flags: MessageFlags.Ephemeral });
+            } else {
+              await interaction.reply({ embeds: [errEmbed], flags: MessageFlags.Ephemeral });
+            }
+          } catch {}
+        }
+      }
+      return;
+    }
+
     if (!interaction.isChatInputCommand()) return;
 
     const command = client.commands?.get(interaction.commandName);

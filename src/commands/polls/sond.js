@@ -1,10 +1,6 @@
 const { SlashCommandBuilder } = require('discord.js');
-const PollRepository   = require('../../database/PollRepository');
-const XPService        = require('../../services/XPService');
-const BadgeRepository  = require('../../database/BadgeRepository');
-const UserRepository   = require('../../database/UserRepository');
+const PollService      = require('../../services/PollService');
 const embedBuilder     = require('../../utils/embedBuilder');
-const config           = require('../../../config');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -48,67 +44,16 @@ module.exports = {
       if (opt) options.push(opt);
     }
 
-    const endTime   = Date.now() + dureeH * 3600_000;
-    const timeLabel = `Expire dans ${dureeH}h — <t:${Math.floor(endTime / 1000)}:R>`;
-
-    const embed = embedBuilder.poll(question, options, timeLabel, multiple);
-    await interaction.reply({ embeds: [embed] });
-
-    const reply = await interaction.fetchReply();
-
-    // Ajouter les réactions numérotées
-    for (let i = 0; i < options.length; i++) {
-      await reply.react(embedBuilder.numberEmoji(i)).catch(() => {});
+    const result = await PollService.create({
+      channel: interaction.channel,
+      creator: { id: interaction.user.id, username: interaction.user.username },
+      question,
+      options,
+      durationH: dureeH,
+      multiple,
+    });
+    if (result.error) {
+      return interaction.reply({ embeds: [embedBuilder.error('Sondage', 'Options invalides (2 à 8 requises).')], flags: require('discord.js').MessageFlags.Ephemeral });
     }
-
-    // Sauvegarder en DB avec le flag multiple
-    await PollRepository.save(reply.id, interaction.channelId, question, options, endTime, multiple);
-
-    // XP pour le créateur du sondage
-    await XPService.addXP(
-      interaction.user.id,
-      interaction.user.username,
-      config.xp.voteInPoll,
-      interaction.guild
-    );
-
-    // ── Collecteur de votes ──────────────────────────────────────────
-    const collector = reply.createReactionCollector({
-      time: dureeH * 3600_000,
-      filter: (reaction, user) => !user.bot,
-    });
-
-    // xpAwarded : Set des users ayant déjà reçu leur XP (toujours une fois quel que soit le mode)
-    const xpAwarded = new Set();
-
-    collector.on('collect', async (reaction, user) => {
-      // Vérifier que la réaction est bien une des options du sondage
-      const idx = options.findIndex((_, i) => embedBuilder.numberEmoji(i) === reaction.emoji.name);
-      if (idx === -1) return;
-
-      // Mode choix unique : retirer les autres réactions de cet utilisateur
-      if (!multiple) {
-        for (let i = 0; i < options.length; i++) {
-          if (i === idx) continue;
-          const emoji = embedBuilder.numberEmoji(i);
-          const otherReaction = reply.reactions.cache.find(r => r.emoji.name === emoji);
-          if (otherReaction?.users.cache.has(user.id)) {
-            await otherReaction.users.remove(user.id).catch(() => {});
-          }
-        }
-      }
-
-      // XP accordé une seule fois par utilisateur, quel que soit le mode
-      if (xpAwarded.has(user.id)) return;
-      xpAwarded.add(user.id);
-
-      await UserRepository.findOrCreate(user.id, user.username);
-      await XPService.addXP(user.id, user.username, config.xp.voteInPoll, interaction.guild);
-
-      const dbUser    = await UserRepository.incrementVoteCount(user.id);
-      const voteCount = dbUser?.voteCount || 0;
-      if (voteCount >= 10) await BadgeRepository.award(user.id, 'voter');
-      if (voteCount >= 50) await BadgeRepository.award(user.id, 'democrat');
-    });
   },
 };

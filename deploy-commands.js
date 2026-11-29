@@ -29,8 +29,9 @@ function walkDir(dir) {
       try {
         const cmd = require(fullPath);
         if (cmd?.data?.toJSON) {
-          commands.push(cmd.data.toJSON());
-          console.log(`  ✅ /${cmd.data.name}`);
+          const json = cmd.data.toJSON();
+          commands.push(json);
+          console.log(`  ✅ ${json.type === 1 || !json.type ? '/' : '🖱'}${json.name}`);
         }
       } catch (e) {
         console.warn(`  ⚠️  Ignoré : ${fullPath} — ${e.message}`);

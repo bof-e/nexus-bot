@@ -2,6 +2,7 @@ const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('disc
 const embedBuilder = require('../../utils/embedBuilder');
 const logger = require('../../utils/logger');
 const LogService = require('../../services/LogService');
+const ModerationService = require('../../services/ModerationService');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -113,9 +114,13 @@ module.exports = {
 
       if (sub === 'timeout') {
         const dureeMins = interaction.options.getInteger('duree');
-        await member.timeout(dureeMins * 60 * 1000, `${interaction.user.username}: ${raison}`);
-        await LogService.logModeration(interaction.guild, interaction.user, targetUser, `TIMEOUT (${dureeMins}m)`, raison);
-        logger.info(`[Mod] TIMEOUT : ${targetUser.username} (${dureeMins}min) par ${interaction.user.username}. Raison: ${raison}`);
+        await ModerationService.timeout({
+          guild: interaction.guild,
+          target: targetUser,
+          moderator: interaction.user,
+          minutes: dureeMins,
+          reason: raison,
+        });
         return interaction.editReply({
           embeds: [embedBuilder.success('Membre en sourdine', `<@${targetUser.id}> a été mis en sourdine pendant **${dureeMins}** minutes.\n📌 Raison : ${raison}`)]
         });

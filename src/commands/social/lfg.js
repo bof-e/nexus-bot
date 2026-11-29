@@ -1,35 +1,8 @@
-const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const LFGRepository = require('../../database/LFGRepository');
+const LFGService    = require('../../services/LFGService');
 const embedBuilder  = require('../../utils/embedBuilder');
-
-function lfgEmbed(post, client) {
-  const spots = post.slots - post.players.length;
-  const players = post.players.map(id => `<@${id}>`).join(', ') || '_Aucun_';
-  return embedBuilder.base(post.closed ? 0x95a5a6 : 0x2ecc71)
-    .setTitle(`🎮 LFG — ${post.game}`)
-    .setDescription(post.description || '_Pas de description_')
-    .addFields(
-      { name: '👥 Joueurs',      value: players,                           inline: false },
-      { name: '🎯 Places',       value: `${spots} restante${spots>1?'s':''}`, inline: true },
-      { name: '⏱ Expire',        value: `<t:${Math.floor(post.expiresAt/1000)}:R>`, inline: true },
-      { name: '📌 Statut',       value: post.closed ? '🔒 Complet/Fermé' : '🟢 Ouvert',  inline: true },
-    )
-    .setFooter({ text: `ID : ${post._id}` });
-}
-
-function lfgRow(postId, closed) {
-  return new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`lfg_join_${postId}`)
-      .setLabel('Rejoindre')
-      .setStyle(ButtonStyle.Success)
-      .setDisabled(closed),
-    new ButtonBuilder()
-      .setCustomId(`lfg_close_${postId}`)
-      .setLabel('Fermer')
-      .setStyle(ButtonStyle.Danger),
-  );
-}
+const { lfgEmbed, lfgRow } = require('../../utils/lfgView');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -53,23 +26,19 @@ module.exports = {
     if (sub === 'creer') {
       try { await interaction.deferReply(); } catch { return; }
 
-      // Un seul LFG actif par personne
-      const existing = await LFGRepository.getUserActive(interaction.user.id);
-      if (existing) {
-        return interaction.editReply({ embeds: [embedBuilder.error('LFG existant', 'Tu as déjà un LFG ouvert. Ferme-le d\'abord avec le bouton 🔴.')] });
-      }
-
       const game    = interaction.options.getString('jeu');
       const desc    = interaction.options.getString('description') || '';
       const slots   = interaction.options.getInteger('joueurs') ?? 4;
       const dureeh  = interaction.options.getInteger('duree') ?? 3;
 
-      const post = await LFGRepository.create(interaction.user.id, game, desc, slots, dureeh);
-      const embed = lfgEmbed(post);
-      const row   = lfgRow(post._id.toString(), false);
-
-      const msg = await interaction.editReply({ embeds: [embed], components: [row] });
-      await LFGRepository.setMessage(post._id, msg.id, interaction.channelId);
+      const result = await LFGService.createPost({
+        channel: interaction.channel,
+        discordId: interaction.user.id,
+        game, description: desc, slots, durationH: dureeh,
+      });
+      if (result.error === 'existing') {
+        return interaction.editReply({ embeds: [embedBuilder.error('LFG existant', 'Tu as déjà un LFG ouvert. Ferme-le d\'abord avec le bouton 🔴.')] });
+      }
     }
 
     if (sub === 'liste') {

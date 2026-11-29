@@ -1,0 +1,109 @@
+const crypto = require('crypto');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const ToolRegistry = require('./ToolRegistry');
+const LogService = require('../LogService');
+const logger = require('../../utils/logger');
+
+// Actions write/mod en attente de confirmation : id -> { tool, args, requesterId, expiresAt }
+const pending = new Map();
+const TTL_MS = 2 * 60_000;
+
+// Nettoyage périodique des actions expirées
+setInterval(() => {
+  const now = Date.now();
+  for (const [id, e] of pending) {
+    if (e.expiresAt < now) pending.delete(id);
+  }
+}, 60_000).unref();
+
+/**
+ * Crée une action en attente et renvoie { id, row, preview }.
+ * Le message avec les boutons doit être envoyé par l'appelant.
+ */
+function create({ tool, args, requesterId, previewText, channel }) {
+  const id = crypto.randomUUID().slice(0, 8);
+  pending.set(id, { tool, args, requesterId, expiresAt: Date.now() + TTL_MS });
+
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId(`ai:confirm:${id}`).setLabel('Confirmer').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(`ai:cancel:${id}`).setLabel('Annuler').setStyle(ButtonStyle.Secondary),
+  );
+
+  const content = `**Action en attente de confirmation** (${tool.name})\n${previewText || tool.preview?.(args) || ''}\n_*Expire dans 2 minutes. Seul le demandeur peut confirmer._*`;
+
+  return { id, row, content, channel };
+}
+
+/** Regroupe plusieurs actions dans un seul aperçu (un seul message, une paire de boutons). */
+function createBatch({ items, requesterId }) {
+  // items: [{ tool, args, previewText }]
+  const id = crypto.randomUUID().slice(0, 8);
+  const entries = items.map(it => ({ tool: it.tool, args: it.args }));
+  pending.set(id, { batch: entries, requesterId, expiresAt: Date.now() + TTL_MS });
+
+  const lines = items.map((it, i) => `${i + 1}. **${it.tool.name}** — ${it.previewText || it.tool.preview?.(it.args) || ''}`);
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId(`ai:confirm:${id}`).setLabel('Tout confirmer').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(`ai:cancel:${id}`).setLabel('Annuler').setStyle(ButtonStyle.Secondary),
+  );
+  const content = `**Actions en attente de confirmation**\n${lines.join('\n')}\n_*Expire dans 2 minutes. Seul le demandeur peut confirmer._*`;
+  return { id, row, content };
+}
+
+/**
+ * Gère les clics sur les boutons ai:confirm:<id> / ai:cancel:<id>.
+ * Appelé depuis interactionCreate.
+ */
+async function handleButton(interaction) {
+  const [, decision, id] = interaction.customId.split(':');
+  const entry = pending.get(id);
+  if (!entry || Date.now() > entry.expiresAt) {
+    pending.delete(id);
+    return interaction.update({ content: 'Action expirée (2 min dépassées).', components: [] }).catch(() => {});
+  }
+  if (interaction.user.id !== entry.requesterId) {
+    return interaction.reply({ content: 'Seul l\'auteur de la demande peut confirmer.', flags: MessageFlags.Ephemeral });
+  }
+  pending.delete(id);
+
+  if (decision === 'cancel') {
+    return interaction.update({ content: 'Action annulée.', components: [] }).catch(() => {});
+  }
+
+  try {
+    if (entry.batch) {
+      const results = [];
+      for (const it of entry.batch) {
+        const perms = it.tool.requiredPermissions || [];
+        const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(p));
+        if (!permOk) { results.push(`❌ ${it.tool.name} : permissions insuffisantes`); continue; }
+        const ctx = { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user, discordId: interaction.user.id };
+        try {
+          const res = await it.tool.execute(it.args, ctx);
+          results.push(`✅ ${it.tool.name} : ${res?.summary || 'exécuté'}`);
+          await LogService.log(interaction.guild, 'AGENT_IA', it.tool.name, `Par <@${interaction.user.id}> : ${JSON.stringify(it.args).slice(0, 400)}`).catch(() => {});
+        } catch (e) {
+          results.push(`❌ ${it.tool.name} : ${e.message}`);
+        }
+      }
+      return interaction.update({ content: results.join('\n'), components: [] }).catch(() => {});
+    }
+
+    const { tool, args } = entry;
+    const perms = tool.requiredPermissions || [];
+    const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(p));
+    if (!permOk) {
+      return interaction.update({ content: 'Permissions insuffisantes au moment de l\'exécution.', components: [] }).catch(() => {});
+    }
+
+    const ctx = { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user, discordId: interaction.user.id };
+    const res = await tool.execute(args, ctx);
+    await LogService.log(interaction.guild, 'AGENT_IA', tool.name, `Par <@${interaction.user.id}> : ${JSON.stringify(args).slice(0, 400)}`).catch(() => {});
+    return interaction.update({ content: res?.summary || 'Action exécutée.', components: [] }).catch(() => {});
+  } catch (e) {
+    logger.error(`[PendingActions] Exécution : ${e.message}`);
+    return interaction.update({ content: `Erreur lors de l'exécution : ${e.message}`, components: [] }).catch(() => {});
+  }
+}
+
+module.exports = { create, createBatch, handleButton };

@@ -1,5 +1,6 @@
-const { SlashCommandBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
 const Giveaway = require('../../database/models/Giveaway');
+const GiveawayService = require('../../services/GiveawayService');
 const embedBuilder = require('../../utils/embedBuilder');
 const logger = require('../../utils/logger');
 
@@ -28,29 +29,11 @@ module.exports = {
       const prize = interaction.options.getString('prix');
       const durationMins = interaction.options.getInteger('duree');
       const winnerCount = interaction.options.getInteger('gagnants') ?? 1;
-      const endsAt = Date.now() + durationMins * 60000;
-
-      const embed = embedBuilder.base(0xF1C40F)
-        .setTitle(`🎉 GIVEAWAY : ${prize}`)
-        .setDescription(`Clique sur le bouton pour participer !\n\n⌛ Finit : <t:${Math.floor(endsAt/1000)}:R>\n👤 Gagnants : **${winnerCount}**`)
-        .setFooter({ text: 'Bonne chance !' });
-
-      const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId('giveaway_join')
-          .setLabel('Participer')
-          .setEmoji('🎁')
-          .setStyle(ButtonStyle.Primary)
-      );
-
-      const msg = await interaction.channel.send({ embeds: [embed], components: [row] });
-      await Giveaway.create({
-        messageId: msg.id,
-        channelId: interaction.channelId,
-        guildId: interaction.guildId,
+      await GiveawayService.start({
+        channel: interaction.channel,
         prize,
+        durationMins,
         winnerCount,
-        endsAt
       });
 
       return interaction.reply({ content: '✅ Giveaway lancé !', flags: MessageFlags.Ephemeral });

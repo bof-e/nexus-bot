@@ -55,6 +55,10 @@ const COMMAND_CATALOG = {
     label: 'LFG (Looking For Group)',
     commands: [
       { name: '/lfg creer/liste',        desc: 'Annonces pour trouver des coéquipiers, avec bouton Rejoindre' },
+      { name: '/giveaway start/reroll',  desc: 'Giveaway avec bouton Participer, tirage auto à la fin, reroll possible' },
+      { name: '/coinflip',               desc: 'Pile ou face — XP et coins en jeu' },
+      { name: '/ticket',                 desc: 'Tickets de support — salon privé avec l\'équipe' },
+      { name: '/lfg',                    desc: '(voir LFG)' },
     ],
   },
   ia: {
@@ -62,6 +66,8 @@ const COMMAND_CATALOG = {
     commands: [
       { name: '@Nexus <message>',        desc: 'Parle directement à Nexus (mention, réponse directe, ou salon dédié)' },
       { name: '/recherche <requête>',    desc: 'Recherche web + résumé IA avec sources' },
+      { name: '/ai salon/reset/statut',  desc: 'Configurer le salon IA, effacer l\'historique, voir le statut' },
+      { name: 'Menus contextuels',       desc: 'Clic droit sur un message : Demander à Nexus, Résumer, Fact-check, Traduire' },
     ],
   },
   anilist: {
@@ -75,21 +81,23 @@ const COMMAND_CATALOG = {
     label: 'Modération (perm: Modérer)',
     commands: [
       { name: '/warn add/list/clear',    desc: 'Avertissements progressifs — mute auto à 3 warns (1h) et 5 warns (24h)' },
+      { name: '/mod ban/kick/timeout/history/unban', desc: 'Sanctions avancées : ban, kick, timeout (sourdine), historique, unban' },
     ],
   },
   admin: {
     label: 'Administration (perm: Gérer le serveur)',
     commands: [
       { name: '/autopost status/recap/rss/notif/rappel', desc: 'Activer/désactiver les messages automatiques' },
-      { name: '/ai salon/reset/statut',  desc: 'Configurer le salon IA, effacer l\'historique' },
       { name: '/event start/stop',       desc: 'Lancer un événement XP ×2' },
+      { name: '/config',                 desc: 'Configuration serveur : logs, tickets, salons vocaux, automod, welcome' },
     ],
   },
   vocal: {
-    label: 'Vocal (automatique)',
+    label: 'Vocal',
     commands: [
       { name: 'Salons temporaires',      desc: 'Rejoindre le salon Hub crée un salon privé à ton nom, supprimé quand vide' },
       { name: 'Capture de territoire',   desc: 'Le clan majoritaire dans un salon gagne 2 XP/min. Il est renommé à leurs couleurs si capturé' },
+      { name: '/vocal qui/moi/duos/confidentialite', desc: 'Suivi vocal en métadonnées : qui est en vocal, avec qui, opt-out' },
     ],
   },
   shadow: {
