@@ -14,9 +14,20 @@ module.exports = {
   },
   preview: (a) => `Timeout <@${a.userId}> pendant ${a.minutes} min — ${a.raison || 'sans raison'}`,
   async execute(args, ctx) {
-    const target = await ctx.guild.client.users.fetch(args.userId).catch(() => null);
-    if (!target) return { error: 'membre introuvable' };
+    const modMember = ctx.member;
+    const targetMember = await ctx.guild.members.fetch(args.userId).catch(() => null);
+    if (!targetMember) return { error: 'membre introuvable' };
+    const target = targetMember.user;
     if (target.bot) return { error: 'impossible de timeout un bot' };
+    if (target.id === ctx.user?.id || target.id === modMember?.id) return { error: 'impossible de se timeout soi-même' };
+    if (target.id === ctx.guild.ownerId) return { error: 'impossible de timeout le propriétaire' };
+    const me = ctx.guild.members.me;
+    if (me && targetMember.roles.highest.position >= me.roles.highest.position) {
+      return { error: 'rôle de la cible supérieur ou égal au mien — action impossible' };
+    }
+    if (modMember && targetMember.roles.highest.position >= modMember.roles.highest.position) {
+      return { error: 'la cible a un rôle égal ou supérieur au tien' };
+    }
     const minutes = Math.min(Math.max(Number(args.minutes) || 1, 1), 40320);
     await require('../ModerationService').timeout({
       guild: ctx.guild, target, moderator: ctx.user,

@@ -109,6 +109,12 @@ async function tryProvider(provider, params, tier) {
 }
 
 async function complete(params, { allowFallback = true, tier = 'chat' } = {}) {
+  // Sans DeepSeek, les appels sensibles (vision, extraction mémoire,
+  // modération) ne doivent JAMAIS partir chez un secours.
+  if (!primary && !allowFallback) {
+    throw Object.assign(new Error('IA indisponible : aucun fournisseur configuré'), { kind: 'unavailable' });
+  }
+
   const inFallbackWindow = primary && allowFallback && Date.now() < state.fallbackUntil;
   const useFallbacks = fallbacks.length > 0 && (!primary || inFallbackWindow);
 

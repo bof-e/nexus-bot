@@ -41,6 +41,12 @@ module.exports = {
           { $set: { memoryConsent: consent, memoryAsked: true } },
           { upsert: true }
         );
+        // Au retrait du consentement, les faits 'pending' (jamais vectorisés,
+        // jamais envoyés) sont supprimés — les faits 'ready' restent consultables
+        // mais ne seront plus enrichis.
+        if (!consent) {
+          await MemoryItem.deleteMany({ discordId, kind: 'user_fact', status: 'pending' }).catch(() => {});
+        }
         return interaction.editReply({
           embeds: [embedBuilder.success('Mémoire', consent
             ? 'Mémoire **activée** : Nexus peut retenir des faits durables sur toi (jeux, main, rang, horaires). Tu peux tout effacer avec `/memoire tout-oublier`.'

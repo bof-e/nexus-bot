@@ -18,14 +18,12 @@ module.exports = {
 
     const targetId = args.membre || ctx.discordId;
     const isSelf = targetId === ctx.discordId;
-    const consent = await MemoryService.hasConsent(targetId);
-    if (!consent) return isSelf
-      ? 'Ce membre n\'a pas activé la mémoire (/memoire activer).'
-      : 'Ce membre n\'a pas consenti à la mémoire.';
-
+    // Un tiers ne peut lire que les catégories partageables (matchmaking)
+    const extraFilter = !isSelf ? { category: { $in: MemoryService.SHAREABLE_CATEGORIES } } : {};
     const hits = await MemoryService.search({
       guildId: ctx.guild.id, kind: 'user_fact',
       discordId: targetId, query: args.requete, requesterId: ctx.discordId,
+      extraFilter,
     });
     if (!hits.length) return 'Aucun souvenir pertinent trouvé.';
     return hits.map(h => `• ${h.text} (${h.category}${h.source ? ', ' + h.source : ''})`).join('\n');

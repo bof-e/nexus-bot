@@ -109,7 +109,26 @@ async function bootstrap(client) {
 
 /** Active/désactive le suivi pour un membre (appelé par /vocal confidentialite). */
 async function setOptOut(discordId, value) {
-  if (value) optOut.add(discordId); else optOut.delete(discordId);
+  if (value) {
+    optOut.add(discordId);
+    // Retire immédiatement toute session en cours : sinon de nouveaux
+    // VoicePair continueraient de se créer avec ce membre.
+    const s = live.get(discordId);
+    if (s) {
+      live.delete(discordId);
+      // Clôturer la session en base sans créditer de duo
+      const now = Date.now();
+      VoiceSession.create({
+        guildId: s.guildId, discordId, channelId: s.channelId,
+        joinedAt: s.joinedAt, leftAt: now,
+        durationSec: Math.max(0, Math.round((now - s.joinedAt) / 1000)),
+        approxStart: s.approxStart, streamed: s.streamed,
+        expiresAt: new Date(now + HISTORY_MS()),
+      }).catch(() => {});
+    }
+  } else {
+    optOut.delete(discordId);
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -183,11 +202,14 @@ async function getVoiceInfo(mode, args = {}, ctx = {}) {
   const targetId = args.userId || discordId;
 
   if (mode === 'user') {
+    // Un membre désinscrit du suivi n'apparaît jamais, même pas en dernier recours
+    if (targetId !== discordId && optOut.has(targetId)) {
+      return `${displayName(guild, targetId)} a désactivé le suivi vocal — aucune donnée à afficher.`;
+    }
     const vs = guild.voiceStates.cache.get(targetId);
     if (vs?.channelId && !isUntracked(guild, vs.channelId)) {
       const v = visibleVoiceMembers(guild, vs.channel, requester);
       if (v) {
-        const others = v.shown.filter(m => !m.name.includes(displayName(guild, targetId)));
         const s = live.get(targetId);
         return `**${displayName(guild, targetId)}** est dans **${vs.channel.name}** depuis ${s ? fmtDuration(Date.now() - s.joinedAt) : '?'} avec : ${v.shown.map(m => m.name).join(', ') || 'personne'}.`;
       }
@@ -195,6 +217,11 @@ async function getVoiceInfo(mode, args = {}, ctx = {}) {
     const last = await VoiceSession.findOne({ guildId: guild.id, discordId: targetId })
       .sort({ leftAt: -1 }).lean();
     if (!last) return `${displayName(guild, targetId)} n'a jamais été en vocal (période conservée).`;
+    // Ne pas révéler la dernière session si le salon n'est pas visible du demandeur
+    const lastChannel = guild.channels.cache.get(last.channelId);
+    if (lastChannel && !lastChannel.permissionsFor(requester)?.has(PermissionFlagsBits.ViewChannel)) {
+      return `Dernière session de **${displayName(guild, targetId)}** : ${fmtDuration(last.durationSec * 1000)} (salon privé).`;
+    }
     return `Dernière session de **${displayName(guild, targetId)}** : ${fmtDuration(last.durationSec * 1000)} dans <#${last.channelId}> il y a ${fmtDuration(Date.now() - last.leftAt)}.`;
   }
 
@@ -203,9 +230,15 @@ async function getVoiceInfo(mode, args = {}, ctx = {}) {
     const pairs = await VoicePair.find({
       guildId: guild.id,
       $or: [{ userA: targetId }, { userB: targetId }],
-    }).sort({ secondsTogether: -1 }).limit(limit).lean();
-    if (!pairs.length) return `${displayName(guild, targetId)} n'a pas de duo enregistré.`;
-    const lines = pairs.map(p => {
+    }).sort({ secondsTogether: -1 }).limit(limit * 3).lean();
+    // Ne pas exposer les duos d'un membre désinscrit (son historique a été purgé)
+    const filtered = targetId !== discordId && optOut.has(targetId) ? [] : pairs;
+    const visible = filtered.filter(p => {
+      const other = p.userA === targetId ? p.userB : p.userA;
+      return !optOut.has(other); // un tiers désinscrit n'apparaît pas dans les classements
+    }).slice(0, limit);
+    if (!visible.length) return `${displayName(guild, targetId)} n'a pas de duo enregistré.`;
+    const lines = visible.map(p => {
       const other = p.userA === targetId ? p.userB : p.userA;
       return `• **${displayName(guild, other)}** — ${fmtDuration(p.secondsTogether * 1000)}`;
     });
@@ -216,13 +249,19 @@ async function getVoiceInfo(mode, args = {}, ctx = {}) {
     const days = Math.min(Number(args.days) || 7, Number(config.ai.voiceHistoryDays || 30));
     const since = Date.now() - days * 86_400_000;
     const sessions = await VoiceSession.find({ guildId: guild.id, leftAt: { $gte: since } })
-      .select('discordId durationSec joinedAt').lean();
-    if (!sessions.length) return `Aucune session vocale sur les ${days} derniers jours.`;
+      .select('discordId durationSec joinedAt channelId').lean();
+    // Ne compter que les sessions dans des salons visibles par le demandeur,
+    // et exclure les membres désinscrits du suivi
+    const visibleChannels = new Set(
+      guild.channels.cache.filter(c => c.permissionsFor(requester)?.has(PermissionFlagsBits.ViewChannel)).map(c => c.id)
+    );
+    const filtered = sessions.filter(s => visibleChannels.has(s.channelId) && !optOut.has(s.discordId));
+    if (!filtered.length) return `Aucune session vocale sur les ${days} derniers jours.`;
 
     const byUser = new Map();
     const byHour = new Map();
     let totalSec = 0;
-    for (const s of sessions) {
+    for (const s of filtered) {
       totalSec += s.durationSec;
       byUser.set(s.discordId, (byUser.get(s.discordId) || 0) + s.durationSec);
       const h = new Date(s.joinedAt).getHours();

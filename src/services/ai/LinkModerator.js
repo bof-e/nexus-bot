@@ -6,9 +6,11 @@ const Features = require('./Features');
 const LogService = require('../LogService');
 const logger = require('../../utils/logger');
 
-// Verdicts en cache par domaine (24 h)
+// Verdicts en cache par domaine : les verdicts graves 24 h, les « ok » 1 h
+// (un faux négatif ne doit pas rester longtemps), les échecs jamais.
 const verdictCache = new Map(); // domain -> { verdict, at }
-const CACHE_TTL = 24 * 3600_000;
+const GRAVE_TTL = 24 * 3600_000;
+const OK_TTL    = 1 * 3600_000;
 
 const GRAVE = new Set(['arnaque', 'phishing']);
 const CONFIRM_DELETE = 0.85;
@@ -36,18 +38,20 @@ async function classify(url, messageContent) {
   const domain = domainOf(url);
   if (!domain) return { categorie: 'ok', confiance: 0 };
   const hit = verdictCache.get(domain);
-  if (hit && Date.now() - hit.at < CACHE_TTL) return hit;
+  if (hit && Date.now() - hit.at < (hit.categorie === 'ok' ? OK_TTL : GRAVE_TTL)) return hit;
 
   const json = await LLMService.generateJSON({
     system: SYSTEM,
-    prompt: `Message : """${String(messageContent).slice(0, 800)}"""\nLien analysé : ${url}`,
+    prompt: `Message : """${String(messageContent).slice(0, 800)}"""\nLien analysé (domaine : ${domain}) : ${url}`,
     schemaHint: '{ "categorie": "ok", "confiance": 0, "raison": "" }',
     tier: 'smart',
   });
+  // Un échec d'analyse (null/invalide) n'est JAMAIS mis en cache
+  if (!json?.categorie) return null;
   const verdict = {
-    categorie: ['arnaque','phishing','pub','toxique','spam','ok'].includes(json?.categorie) ? json.categorie : 'ok',
-    confiance: Math.min(Math.max(Number(json?.confiance) || 0, 0), 1),
-    raison: String(json?.raison || '').slice(0, 200),
+    categorie: ['arnaque','phishing','pub','toxique','spam','ok'].includes(json.categorie) ? json.categorie : 'ok',
+    confiance: Math.min(Math.max(Number(json.confiance) || 0, 0), 1),
+    raison: String(json.raison || '').slice(0, 200),
     domain,
   };
   verdictCache.set(domain, { ...verdict, at: Date.now() });
@@ -104,6 +108,7 @@ async function flagForMods(message, verdict, reason) {
     await channel.send({
       content: `🚨 **Lien suspect détecté** — ${reason}\nMessage de <@${message.author.id}> dans <#${message.channelId}>\n\`\`\`${message.content.slice(0, 300)}\`\`\``,
       components: [row],
+      allowedMentions: { parse: [] },
     });
   } catch (e) {
     logger.warn(`[LinkMod] flag : ${e.message}`);

@@ -79,6 +79,9 @@ ${argDefendeur}
 
     if (winnerId && loserId) {
       try {
+        // S'assurer que le gagnant a un profil avant le transfert,
+        // sinon ses coins disparaîtraient dans le vide
+        await UserRepository.findOrCreate(winnerId, interaction.user.id === winnerId ? interaction.user.username : adversaire.username).catch(() => null);
         const spend = await UserRepository.spendCoins(loserId, 50);
         if (spend.success) {
           await UserRepository.addCoins(winnerId, 50);

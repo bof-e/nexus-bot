@@ -26,7 +26,7 @@ module.exports = {
       const typing = setInterval(() => interaction.channel?.sendTyping?.().catch(() => {}), 8000);
       const reply = await AgentService.respond({
         channelId: interaction.channelId,
-        userText: message.cleanContent || message.content,
+        userText: `<message_cible auteur="${message.author.username.replace(/"/g, '')}">\n${String(message.cleanContent || message.content).replace(/<\//g, '<\\/').slice(0, 4000)}\n</message_cible>\n\nQuestion de ${interaction.user.username} : que penses-tu de ce message ?`,
         context: { username: message.author.username, serverName: interaction.guild?.name },
         discordId: interaction.user.id,
         author: interaction.user.username,

@@ -17,6 +17,14 @@ module.exports = {
   },
   preview: (a) => `Événement « ${a.nom} » le ${a.debut} (${a.duree_minutes ?? 120} min)`,
   async execute(args, ctx) {
+    // Le bot doit avoir CreateEvents et un rôle supérieur à la cible implicite
+    const me = ctx.guild.members.me;
+    if (!me?.permissions?.has('CreateEvents')) return { error: 'le bot n\'a pas la permission CreateEvents' };
+    if (args.salon_vocal_id) {
+      const vc = await ctx.guild.channels.fetch(args.salon_vocal_id).catch(() => null);
+      if (!vc || vc.type !== 2) return { error: 'salon vocal introuvable ou non vocal' };
+      if (!vc.permissionsFor(ctx.member)?.has('ViewChannel')) return { error: 'salon vocal non visible par le demandeur' };
+    }
     const start = new Date(args.debut);
     if (isNaN(start.getTime())) return { error: 'debut invalide (format ISO 8601)' };
     if (start.getTime() <= Date.now()) return { error: 'la date de début est dans le passé' };

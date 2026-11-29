@@ -142,14 +142,14 @@ async function enforceCap() {
  * memberId : null → kb_chunk ; discordId → user_fact du membre.
  * Pour user_fact, ne renvoie que les catégories non sensibles des autres membres.
  */
-async function search({ guildId, kind = 'user_fact', discordId = null, query, requesterId = null }) {
+async function search({ guildId, kind = 'user_fact', discordId = null, query, requesterId = null, extraFilter = {} }) {
   if (!memoryEnabled() || !query) return [];
 
   // Vectoriel si possible
   const vector = await EmbeddingService.embedQuery(query);
   if (vector) {
     try {
-      const filter = { guildId, kind, status: 'ready' };
+      const filter = { guildId, kind, status: 'ready', ...extraFilter };
       if (kind === 'user_fact') {
         filter.discordId = discordId || requesterId;
       }
@@ -168,7 +168,7 @@ async function search({ guildId, kind = 'user_fact', discordId = null, query, re
   }
 
   // Repli mots-clés
-  const q = { guildId, kind, $text: { $search: query } };
+  const q = { guildId, kind, ...extraFilter, $text: { $search: query } };
   if (kind === 'user_fact') q.discordId = discordId || requesterId;
   return MemoryItem.find(q).limit(5).select('text category source discordId');
 }

@@ -64,10 +64,12 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
       } catch (e) {
         result = JSON.stringify({ error: `arguments invalides : ${e.message}` });
       }
+      // Les résultats d'outils sont des DONNÉES encadrées, jamais des instructions
+      const safe = String(result).replace(/<\//g, '<\\/').slice(0, 4000);
       messages.push({
         role: 'tool',
         tool_call_id: call.id,
-        content: String(result).slice(0, 4000),
+        content: `<donnees_outil nom="${call.function.name}">\n${safe}\n</donnees_outil>`,
       });
     }
   }
@@ -85,7 +87,7 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
           tool: valid[0].tool, args: valid[0].args,
           requesterId: discordId, channel: ctx.channel,
         });
-        await ctx.channel.send({ content, components: [row] });
+        await ctx.channel.send({ content, components: [row], allowedMentions: { parse: [] } });
       } else if (valid.length > 1) {
         const { row, content } = PendingActions.createBatch({
           items: valid.map(p => ({
@@ -94,7 +96,7 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
           })),
           requesterId: discordId,
         });
-        await ctx.channel.send({ content, components: [row] });
+        await ctx.channel.send({ content, components: [row], allowedMentions: { parse: [] } });
       }
     } catch (e) {
       logger.warn(`[Agent] PendingActions : ${e.message}`);
