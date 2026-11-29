@@ -14,7 +14,8 @@ module.exports = {
   },
   async execute(args, ctx) {
     const id = args.userId || ctx.discordId;
-    const user = await UserRepository.findById(id);
+    const user = await UserRepository.findById(id)
+      || await UserRepository.findOrCreate(id, ctx.user?.username || 'inconnu').catch(() => null);
     if (!user) return { error: 'membre sans données' };
     const level = levelFromXP(user.xp || 0);
     return {
