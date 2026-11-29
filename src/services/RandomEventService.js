@@ -356,9 +356,15 @@ class RandomEventService {
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9\s]/g, '');
 
+    // Accepte la réponse complète OU juste la lettre (A/B/C/D)
+    const letterAnswer = question.answer ? norm(question.answer[0]) : null;
     const collector = channel.createMessageCollector({
       time: TIMEOUT_MS,
-      filter: m => !m.author.bot && norm(m.content).includes(norm(question.answer)),
+      filter: m => {
+        if (m.author.bot) return false;
+        const content = norm(m.content);
+        return content.includes(norm(question.answer)) || (letterAnswer && content === letterAnswer);
+      },
     });
 
     collector.on('collect', async m => {

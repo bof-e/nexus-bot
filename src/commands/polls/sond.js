@@ -55,5 +55,6 @@ module.exports = {
     if (result.error) {
       return interaction.reply({ embeds: [embedBuilder.error('Sondage', 'Options invalides (2 à 8 requises).')], flags: require('discord.js').MessageFlags.Ephemeral });
     }
+    return interaction.reply({ content: '✅ Sondage créé !', flags: require('discord.js').MessageFlags.Ephemeral });
   },
 };

@@ -30,19 +30,17 @@ module.exports = {
     if (start.getTime() <= Date.now()) return { error: 'la date de début est dans le passé' };
     const duree = Math.min(Math.max(Number(args.duree_minutes) || 120, 15), 10080);
 
-    const entityType = args.salon_vocal_id ? 2 : 3; // 2 = vocal, 3 = externe
-    const entityMetadata = args.salon_vocal_id
-      ? { channel: args.salon_vocal_id }
-      : { location: String(args.lieu || 'Discord').slice(0, 100) };
-
+    const isVoice = Boolean(args.salon_vocal_id);
     const ev = await ctx.guild.scheduledEvents.create({
-      name: String(args.nom).slice(0, 100),
-      description: String(args.description || '').slice(0, 1000) || undefined,
+      name:               String(args.nom).slice(0, 100),
+      description:        String(args.description || '').slice(0, 1000) || undefined,
       scheduledStartTime: start,
-      scheduledEndTime: new Date(start.getTime() + duree * 60000),
-      privacyLevel: 2,
-      entityType,
-      entityMetadata,
+      scheduledEndTime:   new Date(start.getTime() + duree * 60000),
+      privacyLevel:       2,
+      entityType:         isVoice ? 2 : 3,
+      // entityType 2 (vocal) : channel est un champ TOP-LEVEL, pas dans entityMetadata
+      channel:            isVoice ? args.salon_vocal_id : undefined,
+      entityMetadata:     isVoice ? undefined : { location: String(args.lieu || 'Discord').slice(0, 100) },
     });
     return { summary: `Événement « ${ev.name} » créé le <t:${Math.floor(start.getTime() / 1000)}:F>` };
   },

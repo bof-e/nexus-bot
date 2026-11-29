@@ -40,7 +40,7 @@ class RSSService {
         logger.info(`[RSS] Mise à jour envoyée pour ${game}`);
 
         // Phase 3 : patch note → kb_chunk (résumé DeepSeek, TTL 90 j)
-        this._indexPatchNote(game, latest).catch(e =>
+        this._indexPatchNote(game, latest, channel.guildId).catch(e =>
           logger.warn(`[RSS] Indexation KB ${game} : ${e.message}`));
       }
     } catch (error) {
@@ -52,7 +52,7 @@ class RSSService {
    * Résume un patch note et l'indexe comme kb_chunk (kind='kb_chunk',
    * source 'rss:<jeu>', expiresAt 90 jours). Un SEUL chunk par patch.
    */
-  async _indexPatchNote(game, item) {
+  async _indexPatchNote(game, item, guildId) {
     const MemoryService = require('./MemoryService');
     if (!MemoryService.memoryEnabled()) return;
 
@@ -69,7 +69,7 @@ class RSSService {
 
     const MemoryItem = require('../database/models/MemoryItem');
     await MemoryItem.create({
-      guildId: channel.guildId || config.guildId || 'global',
+      guildId: guildId || config.guildId || 'global',
       kind: 'kb_chunk',
       discordId: null,
       category: 'autre',

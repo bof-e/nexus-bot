@@ -27,9 +27,10 @@ class UsageTracker {
     const output = usage.completion_tokens || 0;
     const cached = usage.prompt_cache_hit_tokens || usage.prompt_tokens_details?.cached_tokens || 0;
 
+    const isFallback = provider === 'gemini' || provider === 'openrouter';
     const inc = {
       requests: provider === 'deepseek' ? 1 : 0,
-      fallbackRequests: provider === 'gemini' ? 1 : 0,
+      fallbackRequests: isFallback ? 1 : 0,
       inputTokens:  provider === 'deepseek' ? input  : 0,
       outputTokens: provider === 'deepseek' ? output : 0,
       cachedTokens: provider === 'deepseek' ? cached : 0,

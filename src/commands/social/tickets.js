@@ -117,7 +117,7 @@ module.exports = {
 
     // ── Fermer le ticket ───────────────────────────────────────────────────
     if (customId === 'ticket_close') {
-      await interaction.deferReply();
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const ticket = await TicketRepository.findByChannel(channel.id);
       await TicketRepository.close(channel.id);
 
@@ -144,6 +144,7 @@ module.exports = {
       }
 
       await channel.send('🔒 Fermeture du ticket dans 5 secondes...');
+      await interaction.editReply({ content: '🔒 Ticket fermé — le salon sera supprimé dans 5 secondes.' }).catch(() => {});
       setTimeout(async () => {
         try {
           await channel.delete();

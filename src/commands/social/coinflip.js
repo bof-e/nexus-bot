@@ -25,19 +25,18 @@ module.exports = {
     const choix = interaction.options.getString('choix');
     const mise  = interaction.options.getInteger('mise') ?? 0;
 
-    // Vérifier les fonds si mise
-    if (mise > 0) {
-      const user = await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
-      if ((user.coins ?? 0) < mise) {
-        return interaction.reply({ embeds: [embedBuilder.error('Fonds insuffisants', `Tu n'as que **${user.coins ?? 0} 🪙**.`)], flags: MessageFlags.Ephemeral });
-      }
-    }
-
     try { await interaction.deferReply(); } catch { return; }
     _cd.set(interaction.user.id, Date.now());
 
-    // Mise débitée d'office : gagner rapporte 2× la mise (net +mise)
-    if (mise > 0) await UserRepository.spendCoins(interaction.user.id, mise);
+    // Débit atomique juste après le defer — spendCoins filtre sur coins >= mise
+    if (mise > 0) {
+      const spend = await UserRepository.spendCoins(interaction.user.id, mise);
+      if (!spend.success) {
+        return interaction.editReply({
+          embeds: [embedBuilder.error('Fonds insuffisants', `Tu n'as que **${spend.balance ?? 0} 🪙**.`)],
+        });
+      }
+    }
 
     // Animation de suspense
     const suspense = await interaction.editReply({ content: '🪙 La pièce tourne dans les airs...' });

@@ -19,6 +19,11 @@ module.exports = {
         system: 'Tu es un traducteur. Traduis le texte suivant en français. Réponds UNIQUEMENT avec la traduction, sans commentaire ni guillemets.',
         prompt: content.slice(0, 4000),
       });
+      if (translation && translation.length > 1900) {
+        const { AttachmentBuilder } = require('discord.js');
+        const file = new AttachmentBuilder(Buffer.from(translation, 'utf-8'), { name: 'traduction.txt' });
+        return interaction.editReply({ content: '📄 Traduction trop longue, envoyée en fichier :', files: [file] });
+      }
       await interaction.editReply({ content: translation ? `**Traduction :**\n${translation}` : 'Traduction impossible.' });
     } catch (e) {
       logger.error(`[CtxMenu] Traduire : ${e.message}`);

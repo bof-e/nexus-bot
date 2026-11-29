@@ -45,7 +45,9 @@ async function bootstrap() {
     try {
       const { REST, Routes } = require('discord.js');
       const rest = new REST({ version: '10' }).setToken(config.token);
-      const commands = Array.from(client.commands.values()).map(c => c.data.toJSON());
+      const slash = Array.from(client.commands.values()).map(c => c.data.toJSON());
+      const ctx   = client.contextCommands ? Array.from(client.contextCommands.values()).map(c => c.data.toJSON()) : [];
+      const commands = [...slash, ...ctx];
 
       if (config.guildId) {
         await rest.put(Routes.applicationGuildCommands(config.clientId, config.guildId), { body: commands });

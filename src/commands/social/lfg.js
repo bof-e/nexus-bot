@@ -39,6 +39,9 @@ module.exports = {
       if (result.error === 'existing') {
         return interaction.editReply({ embeds: [embedBuilder.error('LFG existant', 'Tu as déjà un LFG ouvert. Ferme-le d\'abord avec le bouton 🔴.')] });
       }
+      // L'annonce est déjà postée dans le salon — on efface juste le "réfléchit…"
+      return interaction.deleteReply().catch(() =>
+        interaction.editReply({ content: '✅ Annonce LFG postée !' }).catch(() => {}));
     }
 
     if (sub === 'liste') {

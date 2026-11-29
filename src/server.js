@@ -113,7 +113,8 @@ function startServer(client) {
   // API Admin pour voir les réglages (backend only, nécessite TOKEN en header pour sécurité basique)
   app.get('/api/settings', async (req, res) => {
     const auth = req.headers['authorization'];
-    if (auth !== config.token) return res.status(401).json({ error: 'Unauthorized' });
+    const expected = process.env.ADMIN_API_KEY || config.adminApiKey;
+    if (!expected || auth !== expected) return res.status(401).json({ error: 'Unauthorized' });
 
     try {
       const Setting = require('./database/models/Setting');

@@ -26,10 +26,11 @@ class EmojiStockRepository {
   async _recalcPrice(stock) {
     // Formule : chaque usage baisse le prix de 2%
     // On ajoute une petite part de volatilité aléatoire (±1%) pour rendre le marché vivant
-    const volatility = (Math.random() * 0.02) - 0.01; 
+    // Prix calculé depuis BASE_PRICE (jamais depuis le prix courant) :
+    // sinon la dépréciation devient exponentielle et tout tombe à PRICE_MIN.
+    const volatility = (Math.random() * 0.02) - 0.01;
     const usageFactor = Math.max(0.5, 1 - (stock.usageCount * 0.02) + volatility);
-    
-    let newPrice = Math.round(stock.price * usageFactor);
+    let newPrice = Math.round(BASE_PRICE * usageFactor);
     newPrice = Math.max(PRICE_MIN, Math.min(PRICE_MAX, newPrice));
 
     const history = [...(stock.history || []), stock.price].slice(-24);

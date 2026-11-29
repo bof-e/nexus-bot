@@ -73,7 +73,7 @@ class UserRepository {
     const user = await User.findOneAndUpdate(
       { discordId },
       { $inc: { coins: amount } },
-      { new: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true }
     );
     return user?.coins ?? 0;
   }
