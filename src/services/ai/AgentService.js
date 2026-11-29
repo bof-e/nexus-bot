@@ -29,8 +29,14 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
   let text = null;
 
   for (let round = 0; round < config.ai.maxToolRounds; round++) {
-    const { message } = await LLMService.chatCompletion({ messages, tools });
+    const { message, provider } = await LLMService.chatCompletion({ messages, tools });
     const calls = message?.tool_calls;
+
+    if (calls?.length) {
+      logger.info(`[Agent] ${provider} → outils : ${calls.map(c => c.function?.name).join(', ')}`);
+    } else {
+      logger.debug(`[Agent] ${provider} → réponse directe (round ${round + 1})`);
+    }
 
     if (!calls?.length) {
       text = message?.content?.trim() || null;
