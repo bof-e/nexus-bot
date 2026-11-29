@@ -71,7 +71,17 @@ function modelFor(provider, tier) {
  * Retourne { message, usage, provider }.
  */
 async function tryProvider(provider, params, tier) {
-  const res = await provider.client.chat.completions.create({ ...params, model: modelFor(provider, tier) });
+  // Certains endpoints compatibles OpenAI (Gemini) rejettent content:null
+  // (messages assistant avec tool_calls). On force une string vide.
+  const cleanParams = {
+    ...params,
+    messages: params.messages?.map(m =>
+      m && (m.content === null || m.content === undefined)
+        ? { ...m, content: '' }
+        : m
+    ),
+  };
+  const res = await provider.client.chat.completions.create({ ...cleanParams, model: modelFor(provider, tier) });
   return { message: res.choices[0].message, usage: res.usage, provider: provider.name };
 }
 
