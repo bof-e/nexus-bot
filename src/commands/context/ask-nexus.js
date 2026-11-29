@@ -12,7 +12,13 @@ module.exports = {
 
   async execute(interaction, client) {
     try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
-    if (!RateLimiter.canRespond(interaction.member?.id || interaction.user.id)) {
+    const rl = RateLimiter.check(interaction.user.id);
+    if (!rl.ok) {
+      return interaction.editReply({ content: rl.reason === 'daily_limit'
+        ? RateLimiter.dailyLimitMessage()
+        : 'Un peu de patience, je digère encore.' });
+    }
+    if (!RateLimiter.acquire(interaction.user.id, interaction.channelId)) {
       return interaction.editReply({ content: 'Un peu de patience, je digère encore.' });
     }
     const message = interaction.targetMessage;
@@ -27,6 +33,7 @@ module.exports = {
         ctx: { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user },
       });
       clearInterval(typing);
+      RateLimiter.release(interaction.channelId);
       if (!reply) return interaction.editReply({ content: 'Pas de réponse.' });
       // Réponse éphémère : on la découpe manuellement
       const { splitDiscordMessage } = require('../../utils/messageSplit');
@@ -36,6 +43,7 @@ module.exports = {
         else await interaction.followUp({ content: parts[i], flags: MessageFlags.Ephemeral });
       }
     } catch (e) {
+      RateLimiter.release(interaction.channelId);
       logger.error(`[CtxMenu] Demander à Nexus : ${e.message}`);
       return interaction.editReply({ content: 'Erreur lors de la génération.' }).catch(() => {});
     }

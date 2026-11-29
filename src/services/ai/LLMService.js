@@ -100,6 +100,10 @@ async function tryProvider(provider, params, tier) {
     ...params,
     messages: params.messages?.map(sanitizeMessage),
   };
+  // DeepSeek : le mode réflexion impose de renvoyer reasoning_content des
+  // tours précédents quand des tools sont utilisés — on le désactive pour
+  // éviter les 400 et la latence. Sans effet sur les autres providers.
+  if (provider.name === 'deepseek') cleanParams.thinking = { type: 'disabled' };
   const res = await provider.client.chat.completions.create({ ...cleanParams, model: modelFor(provider, tier) });
   return { message: res.choices[0].message, usage: res.usage, provider: provider.name };
 }

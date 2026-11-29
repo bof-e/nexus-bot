@@ -1,5 +1,4 @@
 const { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
-const UserRepository = require('../../database/UserRepository');
 const MemoryItem = require('../../database/models/MemoryItem');
 const MemoryService = require('../../services/MemoryService');
 const embedBuilder = require('../../utils/embedBuilder');
@@ -36,15 +35,12 @@ module.exports = {
 
       if (sub === 'activer' || sub === 'desactiver') {
         const consent = sub === 'activer';
-        await UserRepository.updateOne(
+        const User = require('../../database/models/User');
+        await User.updateOne(
           { discordId },
           { $set: { memoryConsent: consent, memoryAsked: true } },
           { upsert: true }
-        ).catch(async () => {
-          // fallback si updateOne n'existe pas dans le repo
-          const User = require('../../database/models/User');
-          await User.updateOne({ discordId }, { $set: { memoryConsent: consent, memoryAsked: true } }, { upsert: true });
-        });
+        );
         return interaction.editReply({
           embeds: [embedBuilder.success('Mémoire', consent
             ? 'Mémoire **activée** : Nexus peut retenir des faits durables sur toi (jeux, main, rang, horaires). Tu peux tout effacer avec `/memoire tout-oublier`.'
