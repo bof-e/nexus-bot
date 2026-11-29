@@ -96,7 +96,7 @@ Personnalité de rival gaming — sarcastique, compétitif, toujours en personna
 - **Menus contextuels** : clic droit sur un message → Demander à Nexus, Résumer, Fact-check, Traduire
 - **Vision** : images jointes analysées (max 4, 5 Mo) — `/config ia vision`
 - **Modération assistée** : détection liens suspects/phishing avec boutons modo — `/config ia mod_lien`
-- **Secours Gemini** (optionnel) — prend le relais si DeepSeek est indisponible
+- **Secours en cascade** : DeepSeek → Gemini → OpenRouter (modèles `:free`) — chaque provider s'ajoute seulement si sa clé est configurée
 - `/recherche <requête>` — recherche web + résumé sourcé
 
 ---
@@ -189,6 +189,8 @@ TOKEN=              # Token bot Discord
 CLIENT_ID=          # ID application Discord
 MONGODB_URI=        # URI MongoDB Atlas
 DEEPSEEK_API_KEY=   # Clé DeepSeek (obligatoire pour le chat IA)
+GEMINI_API_KEY=     # Clé Gemini (embeddings mémoire + secours optionnel)
+OPENROUTER_API_KEY= # Optionnel : secours gratuit (modèles :free)
 GEMINI_API_KEY=     # Optionnel : secours IA + embeddings (gratuit)
 
 # Optionnel

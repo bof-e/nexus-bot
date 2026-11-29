@@ -130,7 +130,7 @@ module.exports = {
         : '_Non configuré_';
 
       const today = await UsageTracker.getToday().catch(() => null);
-      const providerLabel = { deepseek: 'DeepSeek', gemini: 'Gemini (secours)' }[st.provider] || 'Aucun';
+      const providerLabel = { deepseek: 'DeepSeek', gemini: 'Gemini (secours)', openrouter: 'OpenRouter (secours)' }[st.provider] || 'Aucun';
 
       let fallbackLine;
       if (!st.fallback.configured) {
@@ -159,7 +159,8 @@ module.exports = {
           { name: 'Modèle intelligent',  value: `\`${st.modelSmart}\``, inline: true },
           { name: 'Clé DeepSeek',        value: st.deepseekKey ? '✅ Configurée' : '❌ Manquante', inline: true },
           { name: 'Clé Gemini',          value: st.geminiKey ? '✅ Configurée' : '❌ Manquante', inline: true },
-          { name: 'Secours Gemini',      value: fallbackLine, inline: false },
+          { name: 'Clé OpenRouter',      value: st.openrouterKey ? '✅ Configurée' : '❌ Manquante', inline: true },
+          { name: 'Secours',             value: fallbackLine + (st.fallback.providers?.length ? ` (${st.fallback.providers.join(' → ')})` : ''), inline: false },
           { name: 'Consommation du jour', value: today
               ? `**${today.requests ?? 0}** requêtes · ${((today.inputTokens ?? 0) + (today.outputTokens ?? 0)).toLocaleString()} tokens · ~${(today.estimatedUsd ?? 0).toFixed(4)} $`
               : '_Aucune requête aujourd\'hui_', inline: false },

@@ -41,10 +41,15 @@ module.exports = {
     // Gemini (embeddings + secours de génération optionnel)
     geminiBaseUrl: process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/',
 
+    // OpenRouter (secours gratuit — modèles :free)
+    openrouterKey:     process.env.OPENROUTER_API_KEY || null,
+    openrouterBaseUrl: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
+
     models: {
-      chat:     process.env.AI_MODEL_CHAT     || 'deepseek-flash',
-      smart:    process.env.AI_MODEL_SMART    || 'deepseek-flash',
-      fallback: process.env.AI_MODEL_FALLBACK || null,
+      chat:        process.env.AI_MODEL_CHAT        || 'deepseek-flash',
+      smart:       process.env.AI_MODEL_SMART       || 'deepseek-flash',
+      fallback:    process.env.AI_MODEL_FALLBACK    || null,
+      openrouter:  process.env.AI_MODEL_OPENROUTER  || 'deepseek/deepseek-chat-v3.1:free',
     },
 
     fallbackEnabled:        process.env.AI_FALLBACK_ENABLED === 'true',

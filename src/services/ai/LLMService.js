@@ -23,15 +23,23 @@ const primary = config.ai.deepseekKey
   ? mkProvider(config.ai.deepseekKey, config.ai.deepseekBaseUrl, 'deepseek')
   : null;
 
-const fallback = (config.ai.fallbackEnabled && config.ai.geminiKey && config.ai.models.fallback)
-  ? mkProvider(config.ai.geminiKey, config.ai.geminiBaseUrl, 'gemini')
-  : null;
+// Chaîne de secours dans l'ordre : Gemini (optionnel) puis OpenRouter (optionnel).
+// Chacun n'existe que si sa clé et son modèle sont configurés.
+const fallbacks = [];
+if (config.ai.fallbackEnabled && config.ai.geminiKey && config.ai.models.fallback) {
+  fallbacks.push({ ...mkProvider(config.ai.geminiKey, config.ai.geminiBaseUrl, 'gemini'), model: config.ai.models.fallback });
+}
+if (config.ai.openrouterKey && config.ai.models.openrouter) {
+  fallbacks.push({ ...mkProvider(config.ai.openrouterKey, config.ai.openrouterBaseUrl, 'openrouter'), model: config.ai.models.openrouter });
+}
 
 const state = {
   failures:      0,
-  fallbackUntil: primary ? 0 : Infinity, // sans DeepSeek, Gemini sert seul
+  fallbackUntil: primary ? 0 : Infinity, // sans DeepSeek, les secours servent seuls
   lastSwitchAt:  null,
   lastAlertAt:   0,
+  // Index du secours actif dans `fallbacks` (-1 = principal)
+  activeFallback: -1,
 };
 let onAlert = null; // branché par ready.js : (message) => LogService.log(guild, 'IA', …)
 
@@ -52,7 +60,7 @@ function alertOnce(text) { // au plus une alerte par heure
 }
 
 function modelFor(provider, tier) {
-  if (provider === fallback) return config.ai.models.fallback;
+  if (fallbacks.includes(provider)) return provider.model;
   return tier === 'smart' ? config.ai.models.smart : config.ai.models.chat;
 }
 
@@ -62,31 +70,56 @@ function modelFor(provider, tier) {
  * ces appels échouent sans jamais envoyer de données à Google.
  * Retourne { message, usage, provider }.
  */
+async function tryProvider(provider, params, tier) {
+  const res = await provider.client.chat.completions.create({ ...params, model: modelFor(provider, tier) });
+  return { message: res.choices[0].message, usage: res.usage, provider: provider.name };
+}
+
 async function complete(params, { allowFallback = true, tier = 'chat' } = {}) {
-  const useFallback = !!fallback && (!primary || (allowFallback && Date.now() < state.fallbackUntil));
-  const provider = useFallback ? fallback : primary;
-  if (!provider) {
+  const inFallbackWindow = primary && allowFallback && Date.now() < state.fallbackUntil;
+  const useFallbacks = fallbacks.length > 0 && (!primary || inFallbackWindow);
+
+  if (useFallbacks) {
+    // Essaie chaque secours dans l'ordre ; le premier qui répond gagne.
+    let lastErr = null;
+    for (const fb of fallbacks) {
+      try {
+        const r = await tryProvider(fb, params, tier);
+        state.activeFallback = fallbacks.indexOf(fb);
+        return r;
+      } catch (err) {
+        err.kind = classify(err);
+        lastErr = err;
+        if (err.kind === 'bad_request') throw err; // même requête → inutile d'essayer les autres
+      }
+    }
+    if (lastErr) throw lastErr;
+  }
+
+  if (!primary) {
     throw Object.assign(new Error('IA indisponible : aucun fournisseur configuré'), { kind: 'unavailable' });
   }
+
   try {
-    const res = await provider.client.chat.completions.create({ ...params, model: modelFor(provider, tier) });
-    if (provider === primary) state.failures = 0;
-    return { message: res.choices[0].message, usage: res.usage, provider: provider.name };
+    const r = await tryProvider(primary, params, tier);
+    state.failures = 0;
+    state.activeFallback = -1;
+    return r;
   } catch (err) {
     const kind = classify(err);
     err.kind = kind;
-    if (provider === fallback || kind === 'bad_request') throw err;
+    if (kind === 'bad_request') throw err;
 
     // solde ou clé : bascule immédiate ; transient : après AFTER échecs
     state.failures += (kind === 'balance' || kind === 'auth') ? AFTER : 1;
     if (kind === 'balance' || kind === 'auth') {
       alertOnce(`DeepSeek refuse les requêtes (${kind}). Vérifier la clé ou le solde.`);
     }
-    if (fallback && allowFallback && state.failures >= AFTER) {
+    if (fallbacks.length && allowFallback && state.failures >= AFTER) {
       state.failures = 0;
       state.fallbackUntil = Date.now() + COOLDOWN;
       state.lastSwitchAt = new Date();
-      alertOnce('Bascule sur le modèle de secours.');
+      alertOnce('Bascule sur les modèles de secours.');
       return complete(params, { allowFallback, tier });
     }
     throw err;
@@ -167,22 +200,25 @@ async function describeImage({ prompt, imageUrls, allowFallback = false }) {
   }
 }
 
-const enabled = !!(primary || fallback);
+const enabled = !!(primary || fallbacks.length);
 
 /** État courant pour /ai statut. */
 function status() {
+  const activeName = state.activeFallback >= 0 ? fallbacks[state.activeFallback]?.name : null;
   return {
     enabled,
-    deepseekKey: !!config.ai.deepseekKey,
-    geminiKey:   !!config.ai.geminiKey,
-    provider:    primary
-      ? (fallback && Date.now() < state.fallbackUntil ? 'gemini' : 'deepseek')
-      : (fallback ? 'gemini' : null),
+    deepseekKey:   !!config.ai.deepseekKey,
+    geminiKey:     !!config.ai.geminiKey,
+    openrouterKey: !!config.ai.openrouterKey,
+    provider: primary
+      ? (fallbacks.length && Date.now() < state.fallbackUntil ? (activeName || fallbacks[0].name) : 'deepseek')
+      : (fallbacks.length ? (activeName || fallbacks[0].name) : null),
     modelChat:   config.ai.models.chat,
     modelSmart:  config.ai.models.smart,
     fallback: {
-      configured: !!fallback,
-      active:     !!fallback && Date.now() < state.fallbackUntil,
+      configured: fallbacks.length > 0,
+      providers:  fallbacks.map(f => f.name),
+      active:     fallbacks.length > 0 && Date.now() < state.fallbackUntil,
       activeUntil: state.fallbackUntil && state.fallbackUntil !== Infinity ? new Date(state.fallbackUntil) : null,
       lastSwitchAt: state.lastSwitchAt,
     },
