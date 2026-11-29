@@ -84,15 +84,19 @@ Système de coins cohérent : chaque action en rapporte, chaque article a un imp
 
 ---
 
-### 🤖 IA (DeepSeek)
+### 🤖 IA (DeepSeek + agent outillé)
 Personnalité de rival gaming — sarcastique, compétitif, toujours en personnage.
 
 - **Mention** `@Nexus` n'importe où — réponse rapide via DeepSeek (`deepseek-flash`)
-- **Répondre à un de ses messages** — continue la conversation (mémoire 2h)
-- **Salon IA dédié** — répond à tous les messages (configurable via `/ai salon`)
-- **Recherche web** — cherche des infos récentes si nécessaire
-- **Accès à la DB** — peut afficher ton profil, ton classement, tes missions en direct
-- **Secours Gemini** (optionnel, désactivé par défaut) — prend le relais si DeepSeek est indisponible
+- **Répondre à un de ses messages** ou **salon IA dédié** (`/ai salon`)
+- **16 outils** : profil, classements, missions, vocal, aide commandes, recherche web, résumé de salon
+- **Actions confirmées** : LFG, sondages, rappels, événements, giveaways, warns — toujours via boutons Confirmer/Annuler
+- **Mémoire** : faits durables par membre (embeddings Gemini) — `/memoire activer|voir|oublier`
+- **Base de connaissance** : règles/FAQ interrogeables — `/kb` (admin)
+- **Menus contextuels** : clic droit sur un message → Demander à Nexus, Résumer, Fact-check, Traduire
+- **Vision** : images jointes analysées (max 4, 5 Mo) — `/config ia vision`
+- **Modération assistée** : détection liens suspects/phishing avec boutons modo — `/config ia mod_lien`
+- **Secours Gemini** (optionnel) — prend le relais si DeepSeek est indisponible
 - `/recherche <requête>` — recherche web + résumé sourcé
 
 ---
@@ -122,9 +126,10 @@ Personnalité de rival gaming — sarcastique, compétitif, toujours en personna
 
 ---
 
-### 🔊 Vocal (automatique)
+### 🔊 Vocal
 - **Salons temporaires** : rejoindre le salon Hub crée un salon privé, supprimé quand vide
 - **Capture de territoire** : le clan majoritaire contrôle le salon (+2 XP/min), renommage automatique
+- **Suivi métadonnées** : `/vocal qui|moi|duos|confidentialite` — qui est en vocal, temps cumulé par duo, opt-out avec purge de l'historique (jamais d'audio)
 
 ---
 
@@ -136,6 +141,7 @@ Personnalité de rival gaming — sarcastique, compétitif, toujours en personna
 | Toutes les 10min | Fermeture des LFG expirés |
 | Chaque lundi 3h30 | Nettoyage DB missions |
 | Minuit | Reset bourse aux emojis |
+| Dimanche 21h | Récap hebdomadaire narré (`/config ia recap_hebdo`) |
 | En direct | Notifications gaming, level-up, badges |
 
 ---
@@ -238,4 +244,4 @@ Ce bot est un projet **privé**. Pour toute demande d'installation sur un serveu
 
 ---
 
-*Nexus v2.2.0 — Discord.js v14 · MongoDB Atlas · DeepSeek · Node.js 20+*
+*Nexus v2.3.0 — Discord.js v14 · MongoDB Atlas · DeepSeek · Node.js 20+*

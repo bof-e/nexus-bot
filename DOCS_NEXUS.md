@@ -73,6 +73,13 @@ Pour activer les logs de modération et d'auto-mod :
 ### 3. IA & Salon dédié
 `/ai salon` : Définit un endroit où Nexus répond à absolument tout le monde sans mention.
 
+### 4. Mémoire, Vocal & Fonctions ambiantes
+- `/memoire activer|voir|oublier|tout-oublier` : mémoire durable par membre (embeddings Gemini, consentement requis).
+- `/vocal qui|moi|duos|confidentialite` : suivi vocal en métadonnées, opt-out avec purge.
+- `/kb ajouter|lister|supprimer` : base de connaissance (règles, FAQ, patch notes) interrogeable par Nexus.
+- `/config ia <fonction> <actif>` : active les fonctions ambiantes — vision, modération de liens assistée (boutons Supprimer/Avertir/Ignorer), quiz IA, récap hebdo, matchmaking LFG.
+- Menus contextuels : clic droit sur un message → Demander à Nexus, Résumer, Fact-check, Traduire.
+
 ---
 
-*Nexus v2.2 — "Ez game, ez life."*
+*Nexus v2.3 — "Ez game, ez life."*

@@ -746,9 +746,47 @@ Il en existe au moins 5. Leurs conditions générales sont connues, mais pas les
 
 ---
 
+## 🤖 CATÉGORIE : IA — Mémoire, Vocal & KB
+
+### `/vocal qui`
+### `/vocal moi`
+### `/vocal duos [@membre]`
+### `/vocal confidentialite <activer|desactiver>`
+
+**Ce que ça fait** : suivi vocal en **métadonnées uniquement** (jamais d'audio). `qui` = salons en direct avec jeux/stream/muet ; `moi` = ton temps vocal + tes duos ; `duos` = temps cumulé avec d'autres membres ; `confidentialite desactiver` te retire du suivi **et efface ton historique vocal**.
+
+### `/memoire activer`
+### `/memoire desactiver`
+### `/memoire voir`
+### `/memoire oublier <numéro>`
+### `/memoire tout-oublier`
+
+**Ce que ça fait** : consentement + consultation des faits durables que Nexus retient sur toi (jeux, main, rang, plateforme, horaires). Rien n'est mémorisé sans `activer`. `tout-oublier` demande confirmation.
+
+### `/kb ajouter`
+### `/kb lister`
+### `/kb supprimer <source>` *(Admin)*
+
+**Ce que ça fait** : base de connaissance du serveur (règles, FAQ). `/kb ajouter` ouvre un modal pour coller le texte ; Nexus le découpe, le vectorise et peut le retrouver via `searchServerKnowledge`. Les patch notes RSS y sont aussi indexés (TTL 90 j).
+
+### `/config ia <fonction> <actif>` *(Admin)*
+
+Active/désactive les fonctions IA ambiantes (désactivées par défaut) : `vision`, `mod_lien`, `evenements_ia`, `recap_hebdo`, `matchmaking_lfg`, `vocal_proactif`.
+
+### Menus contextuels (clic droit sur un message)
+
+| Menu | Effet |
+|---|---|
+| **Demander à Nexus** | Envoie le contenu du message à l'agent IA (outils + mémoire) |
+| **Résumer** | Résumé en 2-3 phrases par DeepSeek |
+| **Fact-check** | Vérifie l'affirmation via recherche web + sources |
+| **Traduire** | Traduit le message en français |
+
+---
+
 ## 🔊 VOCAL — Salons Temporaires & Territoires
 
-*Aucune commande n'est nécessaire — tout est automatique.*
+*Aucune commande n'est nécessaire pour les salons temporaires — tout est automatique.*
 
 **Salons temporaires** : Si un administrateur a configuré un salon "Hub" vocal, il suffit de le rejoindre. Nexus crée automatiquement un salon vocal privé à ton nom (avec le tag de ton clan si tu en as un), et tu y es déplacé. Le salon est supprimé automatiquement quand il se vide.
 
@@ -756,4 +794,4 @@ Il en existe au moins 5. Leurs conditions générales sont connues, mais pas les
 
 ---
 
-*Documentation générée pour Nexus v2.2 — Discord.js v14 · MongoDB · DeepSeek*
+*Documentation générée pour Nexus v2.3 — Discord.js v14 · MongoDB Atlas · DeepSeek + Gemini (embeddings/secours)*
