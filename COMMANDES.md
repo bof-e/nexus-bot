@@ -523,7 +523,7 @@ Affiche tes contrats actifs en tant que mercenaire avec leur progression.
 
 ## 🤖 CATÉGORIE : IA & RECHERCHE
 
-*Nexus est propulsé par Gemini, l'IA de Google. Il a une personnalité de rival gaming — compétitif, sarcastique, mais utile.*
+*Nexus est propulsé par DeepSeek (avec un secours Gemini optionnel). Il a une personnalité de rival gaming — compétitif, sarcastique, mais utile.*
 
 ---
 
@@ -669,7 +669,7 @@ Affiche tes contrats actifs en tant que mercenaire avec leur progression.
 
 `/ai reset tout-le-serveur` → Efface tous les historiques (à utiliser si le bot semble "perdre le fil").
 
-`/ai statut` → Affiche l'état du système : modèle Gemini actif, backend de recherche, salon IA configuré.
+`/ai statut` → Affiche l'état du système : modèle DeepSeek actif, backend de recherche, salon IA configuré.
 
 ---
 
@@ -756,4 +756,4 @@ Il en existe au moins 5. Leurs conditions générales sont connues, mais pas les
 
 ---
 
-*Documentation générée pour Nexus v2.0 — Discord.js v14 · MongoDB · Gemini AI*
+*Documentation générée pour Nexus v2.2 — Discord.js v14 · MongoDB · DeepSeek*

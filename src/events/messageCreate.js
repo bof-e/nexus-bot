@@ -1,5 +1,8 @@
 const XPService  = require('../services/XPService');
-const AIService  = require('../services/AIService');
+const LLMService = require('../services/ai/LLMService');
+const AgentService = require('../services/ai/AgentService');
+const RateLimiter  = require('../services/ai/RateLimiter');
+const { sendSafeReply } = require('../utils/messageSplit');
 const config     = require('../../config');
 const logger             = require('../utils/logger');
 const ShadowBadgeService    = require('../services/ShadowBadgeService');
@@ -25,19 +28,18 @@ function shouldRespond(message, client) {
   // 1. Mention directe
   if (mentions.users.has(client.user.id)) return true;
 
-  // 2. Réponse à un message du bot
-  if (reference?.messageId) {
-    // On récupère depuis le cache — si absent on ne bloque pas
-    const replied = channel.messages?.cache?.get(reference.messageId);
-    if (replied?.author?.id === client.user.id) return true;
-    // Sans cache, on vérifie via l'API
-    // (géré en async dans execute pour éviter de bloquer)
-    return 'FETCH_NEEDED';
-  }
-
-  // 3. Salon IA dédié
+  // 2. Salon IA dédié — testé AVANT la réponse à un message, sinon une réponse
+  //    à un autre membre dans le salon IA ne déclencherait jamais le bot.
   const aiChannel = config.channels.ai;
   if (aiChannel && channel.id === aiChannel) return true;
+
+  // 3. Réponse à un message du bot
+  if (reference?.messageId) {
+    // Cache d'abord ; l'API n'est interrogée que si le message n'y est pas.
+    const replied = channel.messages?.cache?.get(reference.messageId);
+    if (replied) return replied.author?.id === client.user.id;
+    return 'FETCH_NEEDED';
+  }
 
   return false;
 }
@@ -100,7 +102,7 @@ module.exports = {
     }
 
     // ── Réponse IA ───────────────────────────────────────────────────
-    if (!AIService.enabled) return;
+    if (!LLMService.enabled) return;
 
     let trigger = shouldRespond(message, client);
 
@@ -116,35 +118,63 @@ module.exports = {
 
     if (!trigger) return;
 
-    // Rate-limit par canal
-    if (!AIService.canRespond(message.channel.id)) return;
+    // Rate-limit par membre + une seule génération par salon
+    const rl = RateLimiter.check(message.author.id);
+    if (!rl.ok) {
+      if (rl.reason === 'daily_limit') {
+        await sendSafeReply(message, RateLimiter.dailyLimitMessage()).catch(() => {});
+      }
+      return;
+    }
+    if (!RateLimiter.acquire(message.author.id, message.channel.id)) return;
 
     // Shadow badge : fantôme (retour après absence)
     await ShadowBadgeService.onReturnAfterSilence(message.author.id).catch(() => {});
     ShadowBadgeService.updateLastSeen(message.author.id);
 
     const userText = cleanContent(message, client.user.id);
-    if (!userText || userText.length < 1) return;
+    if (!userText || userText.length < 1) {
+      RateLimiter.release(message.channel.id);
+      return;
+    }
 
-    // Indicateur de frappe pendant la génération
-    await message.channel.sendTyping().catch(() => {});
+    // Indicateur de frappe pendant la génération (toutes les 8 s)
+    const typing = setInterval(() => {
+      message.channel.sendTyping().catch(() => {});
+    }, 8000);
+    message.channel.sendTyping().catch(() => {});
 
-    // Contexte enrichi : jeu actuel de l'utilisateur si dispo
-    const presence = message.member?.presence;
-    const game     = presence?.activities?.find(a => a.type === 0)?.name || null;
+    try {
+      // Contexte enrichi : jeu actuel de l'utilisateur si dispo
+      const presence = message.member?.presence;
+      const game     = presence?.activities?.find(a => a.type === 0)?.name || null;
 
-    const context = {
-      username:   message.author.username,
-      serverName: message.guild.name,
-      game,
-    };
+      const reply = await AgentService.respond({
+        channelId: message.channel.id,
+        userText,
+        context: {
+          username:   message.author.username,
+          serverName: message.guild.name,
+          game,
+        },
+        discordId: message.author.id,
+        author:    message.author.username,
+      });
 
-    const reply = await AIService.respond(message.channel.id, userText, context, message.author.id);
-    if (reply) await ShadowBadgeService.onAIInteraction(message.author.id).catch(() => {});
-    if (!reply) return;
+      if (reply) await ShadowBadgeService.onAIInteraction(message.author.id).catch(() => {});
+      if (!reply) return;
 
-    // Répondre en thread du message original pour garder la lisibilité
-    await message.reply({ content: reply, allowedMentions: { repliedUser: false } })
-      .catch(err => logger.warn(`[AI] Envoi impossible : ${err.message}`));
+      await sendSafeReply(message, reply)
+        .catch(err => logger.warn(`[AI] Envoi impossible : ${err.message}`));
+    } catch (err) {
+      logger.error(`[AI] Génération échouée : ${err.message}`);
+      if (LLMService.isHardDown(err)) {
+        await sendSafeReply(message, 'Mon cerveau est hors ligne, un admin a été prévenu.')
+          .catch(() => {});
+      }
+    } finally {
+      clearInterval(typing);
+      RateLimiter.release(message.channel.id);
+    }
   },
 };

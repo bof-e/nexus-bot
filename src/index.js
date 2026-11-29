@@ -21,6 +21,7 @@ async function bootstrap() {
       GatewayIntentBits.GuildMessages,
       GatewayIntentBits.MessageContent,
       GatewayIntentBits.GuildMessageReactions,
+      GatewayIntentBits.GuildVoiceStates,
     ],
     partials: [
       Partials.User,
@@ -65,6 +66,9 @@ async function bootstrap() {
   // Nettoyage cooldowns toutes les heures
   const CooldownManager = require('./services/CooldownManager');
   setInterval(() => CooldownManager.cleanup(), 3600 * 1000);
+
+  const RateLimiter = require('./services/ai/RateLimiter');
+  setInterval(() => RateLimiter.cleanup(), 3600 * 1000);
 
   // Connexion
   client.login(config.token).catch((err) => {

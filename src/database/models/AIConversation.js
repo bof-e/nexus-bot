@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const messageSchema = new mongoose.Schema({
   role:    { type: String, enum: ['user', 'model'], required: true },
   content: { type: String, required: true },
+  author:  { type: String },
   ts:      { type: Number, default: () => Date.now() },
 }, { _id: false });
 

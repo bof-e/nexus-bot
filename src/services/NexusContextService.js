@@ -1,7 +1,7 @@
 /**
  * NexusContextService
  * Fournit à l'IA un accès à ses propres commandes et aux données live de la DB.
- * Utilisé comme outil de function calling dans AIService.
+ * Utilisé comme outil getNexusInfo dans la boucle d'outils de AgentService.
  */
 
 const UserRepository   = require('../database/UserRepository');
@@ -166,7 +166,7 @@ class NexusContextService {
         case 'season': {
           const season = await SeasonRepository.getCurrentSeason();
           const start  = await SeasonRepository.getSeasonStart();
-          await SeasonRepository.snapshot(season);
+          // Lecture seule : pas de snapshot ici (réserve à /saison et au cron)
           const top3   = await SeasonRepository.getLeaderboard(season, 3);
           const podium = top3.map((e, i) => {
             const medals = ['🥇','🥈','🥉'];
@@ -185,8 +185,10 @@ class NexusContextService {
 
         case 'profile': {
           if (!discordId) return 'ID Discord non disponible.';
-          const user = await UserRepository.findOrCreate(discordId, 'Utilisateur');
-          if (!user) return 'Profil introuvable.';
+          // findById : une simple question ne doit ni créer le membre ni
+          // renommer son pseudo en "Utilisateur".
+          const user = await UserRepository.findById(discordId);
+          if (!user) return 'Profil introuvable — ce membre n\'a encore aucune donnée.';
 
           const level    = levelFromXP(user.xp || 0);
           const nextXP   = xpForNextLevel(level);
@@ -233,4 +235,6 @@ class NexusContextService {
   }
 }
 
-module.exports = new NexusContextService();
+const instance = new NexusContextService();
+// COMMAND_CATALOG est exporté pour la phase 2 (outils getCommandHelp)
+module.exports = Object.assign(instance, { COMMAND_CATALOG });

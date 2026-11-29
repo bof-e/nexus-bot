@@ -2,7 +2,9 @@ const { SlashCommandBuilder, ActionRowBuilder, StringSelectMenuBuilder, ButtonBu
 const XPService = require('../../services/XPService');
 const MissionRepository = require('../../database/MissionRepository');
 const embedBuilder = require('../../utils/embedBuilder');
-const AIService = require('../../services/AIService');
+const LLMService = require('../../services/ai/LLMService');
+const { QUIZ_JUDGE_PROMPT } = require('../../services/ai/prompts');
+const logger = require('../../utils/logger');
 const fs = require('fs');
 const path = require('path');
 
@@ -293,7 +295,7 @@ module.exports = {
           if (answered) return;
           
           // Validation flexible avec IA
-          const isCorrect = await this.validateAnswerWithAI(msg.content, question.answer, question.category, interaction.channel.id);
+          const isCorrect = await this.validateAnswerWithAI(msg.content, question.answer, question.category);
           
           if (isCorrect) {
             answered = true;
@@ -350,37 +352,27 @@ module.exports = {
   },
 
   // Validation flexible des réponses avec IA
-  async validateAnswerWithAI(userAnswer, correctAnswer, category, channelId) {
+  async validateAnswerWithAI(userAnswer, correctAnswer, category) {
     // Normalisation basique d'abord (fallback rapide)
     const normalize = s => s.toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, '');
     const basicMatch = normalize(userAnswer).includes(normalize(correctAnswer));
     if (basicMatch) return true;
 
     // Si l'IA n'est pas disponible, retourner le résultat basique
-    if (!AIService.enabled) return basicMatch;
+    if (!LLMService.enabled) return basicMatch;
 
     try {
-      const prompt = `Tu es un juge de quiz gaming. Ta tâche : déterminer si la réponse de l'utilisateur est correcte.
+      const result = await LLMService.generateJSON({
+        prompt: QUIZ_JUDGE_PROMPT(userAnswer, correctAnswer, category),
+        schemaHint: '{ "correct": true | false }',
+        tier: 'chat',
+      });
 
-Question catégorie : ${category}
-Réponse attendue : "${correctAnswer}"
-Réponse de l'utilisateur : "${userAnswer}"
-
-Règles :
-- Accepte les réponses dans différentes langues (anglais, français, etc.)
-- Accepte les variantes syntaxiques proches (ex: "Venti" = "le barde Venti" = "Venti de Mondstadt")
-- Accepte les fautes d'orthographe mineures
-- Sois flexible mais précis - ne valide pas une réponse complètement fausse
-
-Réponds UNIQUEMENT par "true" si correct, ou "false" si incorrect. Pas d'autre texte.`;
-
-      const response = await AIService.respond(channelId || 'quiz', prompt, {});
-      
-      if (response && response.toLowerCase().includes('true')) {
-        return true;
+      if (result && typeof result.correct === 'boolean') {
+        return result.correct;
       }
     } catch (err) {
-      console.error('[Quiz] Erreur validation IA:', err);
+      logger.warn('[Quiz] Erreur validation IA: ' + err.message);
     }
 
     return basicMatch;

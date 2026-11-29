@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-const AIService      = require('../../services/AIService');
+const LLMService       = require('../../services/ai/LLMService');
+const { TRIBUNAL_SYSTEM } = require('../../services/ai/prompts');
 const UserRepository = require('../../database/UserRepository');
 const embedBuilder   = require('../../utils/embedBuilder');
 
@@ -37,91 +38,64 @@ module.exports = {
     try { await interaction.deferReply(); } catch { return; }
     _cooldowns.set(cdKey, Date.now());
 
+    // Les textes des membres sont encadrés comme données, jamais comme consignes.
     const prompt = `
-Tu es le Juge Nexus — magistrat impartial, légèrement sarcastique, redouté de tous.
-Un litige t'a été soumis. Tu dois rendre un VERDICT DÉFINITIF.
+<litige>
+${litige}
+</litige>
 
-LITIGE : "${litige}"
+<plaignant pseudo="${interaction.user.username}">
+${argPlaignant}
+</plaignant>
 
-PLAIGNANT : <@${interaction.user.id}> — "${interaction.user.username}"
-Argument : "${argPlaignant}"
-
-DÉFENDEUR : <@${adversaire.id}> — "${adversaire.username}"
-Argument : "${argDefendeur}"
-
-RENDU UN VERDICT en 4 parties :
-1. ANALYSE des deux arguments (2-3 phrases max, impartial)
-2. VERDICT : qui a tort, qui a raison — et pourquoi (direct, sans pitié)
-3. SENTENCE pour le perdant (créative mais non offensante — amende symbolique en coins, avertissement symbolique, ou tâche absurde)
-4. MOT DE LA FIN : une punchline de juge épuisé par les bêtises humaines
-
-Format : reste en personnage jusqu'au bout. Réponds en français.
+<defendeur pseudo="${adversaire.username}">
+${argDefendeur}
+</defendeur>
 `.trim();
 
-    let verdict = await AIService.respond(`tribunal_${interaction.channelId}`, prompt, {
-      username: 'Tribunal',
-      serverName: interaction.guild.name,
+    const result = await LLMService.generateJSON({
+      system: TRIBUNAL_SYSTEM,
+      prompt,
+      schemaHint: '{ "gagnant": "plaignant" | "defendeur" | "egalite", "analyse": "", "verdict": "", "sentence": "", "punchline": "" }',
     });
 
-    if (!verdict) {
-      verdict = 'Le tribunal est en délibération… et le juge s\'est endormi. Revenez plus tard.';
-    }
+    const verdict = result
+      ? [result.analyse, result.verdict, result.sentence, result.punchline]
+          .filter(Boolean).join('\n\n')
+      : 'Le tribunal est en délibération… et le juge s\'est endormi. Revenez plus tard.';
 
-    // BUG FIX: l'heuristique basée sur les mentions était peu fiable et pouvait
-    // pénaliser le mauvais joueur. On cherche maintenant des mots-clés explicites
-    // ("tort", "raison", le nom du perdant) dans le verdict de l'IA.
+    // Transfert des 50 coins uniquement sur un gagnant explicite.
     let winnerId  = null;
     let loserId   = null;
     let penaltyMsg = '';
 
-    const verdictLower = verdict.toLowerCase();
-    const plaignantName = interaction.user.username.toLowerCase();
-    const defendeurName = adversaire.username.toLowerCase();
-
-    // Chercher qui a "tort" dans le verdict
-    const tortIdx    = verdictLower.indexOf('tort');
-    const raisonIdx  = verdictLower.indexOf('raison');
-    const perdantIdx = verdictLower.indexOf('perdant');
-
-    if (tortIdx !== -1) {
-      // Trouver quel joueur est mentionné le plus près de "tort"
-      const plaignantBeforeTort = verdictLower.lastIndexOf(plaignantName, tortIdx);
-      const defendeurBeforeTort = verdictLower.lastIndexOf(defendeurName, tortIdx);
-      if (plaignantBeforeTort > defendeurBeforeTort && plaignantBeforeTort !== -1) {
-        loserId  = interaction.user.id;
-        winnerId = adversaire.id;
-      } else if (defendeurBeforeTort > plaignantBeforeTort && defendeurBeforeTort !== -1) {
-        loserId  = adversaire.id;
-        winnerId = interaction.user.id;
-      }
-    } else if (raisonIdx !== -1) {
-      // Trouver qui a "raison"
-      const plaignantBeforeRaison = verdictLower.lastIndexOf(plaignantName, raisonIdx);
-      const defendeurBeforeRaison = verdictLower.lastIndexOf(defendeurName, raisonIdx);
-      if (plaignantBeforeRaison > defendeurBeforeRaison && plaignantBeforeRaison !== -1) {
-        winnerId = interaction.user.id;
-        loserId  = adversaire.id;
-      } else if (defendeurBeforeRaison > plaignantBeforeRaison && defendeurBeforeRaison !== -1) {
-        winnerId = adversaire.id;
-        loserId  = interaction.user.id;
-      }
+    if (result?.gagnant === 'plaignant') {
+      winnerId = interaction.user.id;
+      loserId  = adversaire.id;
+    } else if (result?.gagnant === 'defendeur') {
+      winnerId = adversaire.id;
+      loserId  = interaction.user.id;
     }
 
     if (winnerId && loserId) {
-      // Amende symbolique de 50 coins du perdant vers le gagnant
       try {
-        const result = await UserRepository.spendCoins(loserId, 50);
-        if (result.success) {
+        const spend = await UserRepository.spendCoins(loserId, 50);
+        if (spend.success) {
           await UserRepository.addCoins(winnerId, 50);
           penaltyMsg = '\n\n💸 **Amende exécutée** : 50 🪙 ont été transférés du perdant au gagnant.';
+        } else {
+          penaltyMsg = `\n\n💸 Le perdant n'a pas assez de coins pour l'amende (solde : ${spend.balance ?? 0} 🪙) — il repart libre.`;
         }
       } catch {}
     }
 
+    // Description d'embed limitée à 4 096 caractères
+    const description = ('**Litige :** ' + litige + '\n\n' + verdict + penaltyMsg).slice(0, 4090);
+
     return interaction.editReply({
       embeds: [embedBuilder.base(0x8E44AD)
         .setTitle('⚖️ VERDICT DU TRIBUNAL NEXUS')
-        .setDescription('**Litige :** ' + litige + '\n\n' + verdict + penaltyMsg)
+        .setDescription(description)
         .addFields(
           { name: '🧑‍💼 Plaignant', value: '<@' + interaction.user.id + '>', inline: true },
           { name: '🧑‍💼 Défendeur', value: '<@' + adversaire.id + '>',      inline: true },

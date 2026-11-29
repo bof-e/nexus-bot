@@ -2,7 +2,8 @@ const { SlashCommandBuilder,
   PermissionFlagsBits, MessageFlags } = require('discord.js');
 const AIConversationRepository = require('../../database/AIConversationRepository');
 const UserRepository           = require('../../database/UserRepository');
-const AIService                = require('../../services/AIService');
+const LLMService               = require('../../services/ai/LLMService');
+const UsageTracker             = require('../../services/ai/UsageTracker');
 const embedBuilder             = require('../../utils/embedBuilder');
 
 module.exports = {
@@ -113,9 +114,8 @@ module.exports = {
     if (sub === 'statut') {
       const config = require('../../../config');
       const WebSearchService = require('../../services/WebSearchService');
+      const st = LLMService.status();
 
-      // BUG FIX: geminiOk et searchBackend n'étaient pas définis dans ce scope
-      const geminiOk = !!(config.ai?.geminiKey || process.env.GEMINI_API_KEY);
       let searchBackend = '❌ Aucun (DuckDuckGo fallback)';
       if (config.ai?.googleCseKey && config.ai?.googleCseId) {
         searchBackend = '✅ Google Custom Search';
@@ -129,13 +129,43 @@ module.exports = {
         ? `<#${config.channels.ai}>`
         : '_Non configuré_';
 
-      const embed = embedBuilder.base(geminiOk ? 0x43B581 : 0xF04747)
+      const today = await UsageTracker.getToday().catch(() => null);
+      const providerLabel = { deepseek: 'DeepSeek', gemini: 'Gemini (secours)' }[st.provider] || 'Aucun';
+
+      let fallbackLine;
+      if (!st.fallback.configured) {
+        fallbackLine = 'Désactivé';
+      } else if (st.fallback.active && st.fallback.activeUntil) {
+        fallbackLine = `Actif jusqu'à <t:${Math.floor(st.fallback.activeUntil.getTime() / 1000)}:t>`;
+      } else {
+        fallbackLine = 'Configuré, en attente';
+      }
+      if (st.fallback.lastSwitchAt) {
+        fallbackLine += ` · dernière bascule <t:${Math.floor(st.fallback.lastSwitchAt.getTime() / 1000)}:R>`;
+      }
+
+      // Nombre de faits mémorisés (phase 3 — 0 tant que MemoryItem n'existe pas)
+      let memoryCount = '—';
+      try {
+        const MemoryItem = require('../../database/models/MemoryItem');
+        memoryCount = String(await MemoryItem.countDocuments({ kind: 'user_fact' }));
+      } catch { /* modèle pas encore créé */ }
+
+      const embed = embedBuilder.base(st.enabled ? 0x43B581 : 0xF04747)
         .setTitle('🤖 Statut du système IA')
         .addFields(
-          { name: 'Gemini (réponses)',  value: geminiOk ? '✅ Actif (gemini-2.5-flash — 6 RPM free tier)' : '❌ Désactivé (clé manquante)', inline: true },
-          { name: 'Recherche web',      value: searchBackend,                                                               inline: true },
-          { name: 'Salon IA dédié',     value: aiChannel,                                                                   inline: false },
-          { name: 'Triggers actifs',    value: '• Mention directe\n• Réponse à un message du bot\n• Messages dans le salon dédié', inline: false },
+          { name: 'Fournisseur actif',   value: providerLabel, inline: true },
+          { name: 'Modèle chat',         value: `\`${st.modelChat}\``, inline: true },
+          { name: 'Modèle intelligent',  value: `\`${st.modelSmart}\``, inline: true },
+          { name: 'Clé DeepSeek',        value: st.deepseekKey ? '✅ Configurée' : '❌ Manquante', inline: true },
+          { name: 'Clé Gemini',          value: st.geminiKey ? '✅ Configurée' : '❌ Manquante', inline: true },
+          { name: 'Secours Gemini',      value: fallbackLine, inline: false },
+          { name: 'Consommation du jour', value: today
+              ? `**${today.requests ?? 0}** requêtes · ${((today.inputTokens ?? 0) + (today.outputTokens ?? 0)).toLocaleString()} tokens · ~${(today.estimatedUsd ?? 0).toFixed(4)} $`
+              : '_Aucune requête aujourd\'hui_', inline: false },
+          { name: 'Recherche web',       value: searchBackend, inline: false },
+          { name: 'Salon IA dédié',      value: aiChannel, inline: false },
+          { name: 'Faits mémorisés',     value: memoryCount, inline: true },
         )
         .setFooter({ text: 'Nexus · /ai salon pour configurer le salon dédié' });
 

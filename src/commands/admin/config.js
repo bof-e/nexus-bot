@@ -21,7 +21,7 @@ module.exports = {
       sub.setName('automod')
         .setDescription('Activer ou désactiver l\'auto-modération')
         .addBooleanOption(opt => opt.setName('actif').setDescription('Etat').setRequired(true))
-    ),
+    )
     .addSubcommand(sub =>
       sub.setName('welcome')
         .setDescription('Définir le salon de bienvenue')

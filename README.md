@@ -5,9 +5,9 @@
 **Le bot Discord gaming communautaire tout-en-un.**
 
 [![Discord.js](https://img.shields.io/badge/discord.js-v14-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.js.org)
-[![Node.js](https://img.shields.io/badge/node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/node.js-20%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![MongoDB](https://img.shields.io/badge/mongodb-atlas-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://mongodb.com)
-[![Gemini AI](https://img.shields.io/badge/gemini-2.5--flash-4285F4?style=flat-square&logo=google&logoColor=white)](https://ai.google.dev)
+[![DeepSeek](https://img.shields.io/badge/deepseek-flash-4D6BFE?style=flat-square)](https://platform.deepseek.com)
 [![Version](https://img.shields.io/badge/version-2.2.0-brightgreen?style=flat-square)]()
 [![Commandes](https://img.shields.io/badge/commandes-31-blue?style=flat-square)]()
 
@@ -84,14 +84,15 @@ Système de coins cohérent : chaque action en rapporte, chaque article a un imp
 
 ---
 
-### 🤖 IA (Gemini 2.5 Flash)
+### 🤖 IA (DeepSeek)
 Personnalité de rival gaming — sarcastique, compétitif, toujours en personnage.
 
-- **Mention** `@Nexus` n'importe où — répond en moins de 15s
+- **Mention** `@Nexus` n'importe où — réponse rapide via DeepSeek (`deepseek-flash`)
 - **Répondre à un de ses messages** — continue la conversation (mémoire 2h)
 - **Salon IA dédié** — répond à tous les messages (configurable via `/ai salon`)
 - **Recherche web** — cherche des infos récentes si nécessaire
 - **Accès à la DB** — peut afficher ton profil, ton classement, tes missions en direct
+- **Secours Gemini** (optionnel, désactivé par défaut) — prend le relais si DeepSeek est indisponible
 - `/recherche <requête>` — recherche web + résumé sourcé
 
 ---
@@ -158,10 +159,11 @@ Personnalité de rival gaming — sarcastique, compétitif, toujours en personna
 ## 🚀 Installation
 
 ### Prérequis
-- Node.js 18+
+- Node.js 20+ (22 LTS recommandé)
 - MongoDB Atlas (gratuit)
-- Bot Discord — intents requis : `Guilds`, `GuildPresences`, `GuildMembers`, `GuildMessages`, `MessageContent`, `GuildMessageReactions`
-- Clé [Google AI Studio](https://aistudio.google.com) (gratuit)
+- Bot Discord — intents requis : `Guilds`, `GuildPresences`, `GuildMembers`, `GuildMessages`, `MessageContent`, `GuildMessageReactions`, `GuildVoiceStates`
+- Clé [DeepSeek](https://platform.deepseek.com) (payant à l'usage, peu cher)
+- Clé [Google AI Studio](https://aistudio.google.com) (optionnel — secours IA + embeddings)
 
 ### 1. Cloner & installer
 ```bash
@@ -180,7 +182,8 @@ cp .env.example .env
 TOKEN=              # Token bot Discord
 CLIENT_ID=          # ID application Discord
 MONGODB_URI=        # URI MongoDB Atlas
-GEMINI_API_KEY=     # Clé Google AI Studio (gratuit sur aistudio.google.com)
+DEEPSEEK_API_KEY=   # Clé DeepSeek (obligatoire pour le chat IA)
+GEMINI_API_KEY=     # Optionnel : secours IA + embeddings (gratuit)
 
 # Optionnel
 GOOGLE_CSE_KEY=     # Meilleure recherche web
@@ -220,7 +223,7 @@ nexus-bot/
 │   │   ├── models/       (17 modèles Mongoose)
 │   │   └── *Repository   (14 repositories)
 │   ├── events/           (clientReady, guildMemberAdd, interactionCreate, messageCreate, presenceUpdate, voiceStateUpdate)
-│   ├── services/         (AIService, CooldownManager, CronService, NexusContextService, RSSService, ShadowBadgeService, WebSearchService, XPService)
+│   ├── services/         (ai/, CooldownManager, CronService, NexusContextService, RSSService, ShadowBadgeService, WebSearchService, XPService)
 │   └── utils/            (embedBuilder, levelCalc, logger, randomResponses)
 ├── config/index.js
 ├── .env.example
@@ -235,4 +238,4 @@ Ce bot est un projet **privé**. Pour toute demande d'installation sur un serveu
 
 ---
 
-*Nexus v2.2.0 — Discord.js v14 · MongoDB Atlas · Gemini 2.5 Flash · Node.js 18+*
+*Nexus v2.2.0 — Discord.js v14 · MongoDB Atlas · DeepSeek · Node.js 20+*

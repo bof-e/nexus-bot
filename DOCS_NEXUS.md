@@ -8,7 +8,7 @@ Bienvenue dans l'univers de **Nexus**, le bot ultime conçu pour transformer ton
 Nexus n'est pas un assistant poli et ennuyeux. C'est un **rival de jeu vidéo compétitif** :
 - **Style** : Sarcastique, piquant, mais toujours fair-play.
 - **Langage** : Utilise naturellement le jargon gaming (*skill issue, ez, GG, noob*).
-- **Intelligence** : Propulsé par Gemini 1.5 Flash, il peut débattre de builds, chercher des news web ou juger tes litiges au tribunal.
+- **Intelligence** : Propulsé par DeepSeek (`deepseek-flash`, avec un secours Gemini optionnel), il peut débattre de builds, chercher des news web ou juger tes litiges au tribunal.
 
 ---
 
@@ -65,8 +65,7 @@ Un système de support professionnel intégré pour gérer les demandes des memb
 
 ### 1. Salon de Logs
 Pour activer les logs de modération et d'auto-mod :
-`/ai statut` (pour voir l'état actuel)
-Utilisez la DB ou une commande future pour définir `log_channel`.
+`/config logs #salon` définit le salon de logs ; `/ai statut` affiche l'état du système IA.
 
 ### 2. Reaction Roles
 `/reactionrole` : Crée des menus interactifs pour que les membres choisissent leurs jeux ou leurs plateformes.

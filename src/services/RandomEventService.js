@@ -117,7 +117,7 @@ class RandomEventService {
     const cfg = await EventConfig.findOne({ eventId });
     if (!cfg?.enabled) return;
 
-    const channelId = cfg.channelId || config.channels.general;
+    const channelId = cfg.channelId || config.channels.general || config.channels.gaming;
     if (!channelId) {
       logger.warn(`[Events] Pas de salon configuré pour "${eventId}" — événement ignoré`);
       return this._schedule(cfg);
@@ -169,7 +169,7 @@ class RandomEventService {
     const cfg = await EventConfig.findOne({ eventId });
     if (!cfg) return false;
 
-    const resolvedChannelId = channelId || cfg.channelId || config.channels.general;
+    const resolvedChannelId = channelId || cfg.channelId || config.channels.general || config.channels.gaming;
     if (!resolvedChannelId) return false;
 
     const channel = await this._client.channels.fetch(resolvedChannelId).catch(() => null);

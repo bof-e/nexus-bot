@@ -23,6 +23,8 @@ module.exports = {
     gaming:   process.env.GCHANNEL_ID         || null,
     // Salon dédié IA — configurable via /ai salon
     ai:       process.env.AI_CHANNEL_ID       || null,
+    // Salon Hub des salons vocaux temporaires
+    voiceHub: process.env.VOICE_HUB_CHANNEL_ID || null,
   },
 
   // Clés IA & recherche web
@@ -31,6 +33,33 @@ module.exports = {
     googleCseKey: process.env.GOOGLE_CSE_KEY  || null,
     googleCseId:  process.env.GOOGLE_CSE_ID   || null,
     serpApiKey:   process.env.SERP_API_KEY    || null,
+
+    // DeepSeek (génération principale)
+    deepseekKey:     process.env.DEEPSEEK_API_KEY || null,
+    deepseekBaseUrl: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
+
+    // Gemini (embeddings + secours de génération optionnel)
+    geminiBaseUrl: process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/',
+
+    models: {
+      chat:     process.env.AI_MODEL_CHAT     || 'deepseek-flash',
+      smart:    process.env.AI_MODEL_SMART    || 'deepseek-flash',
+      fallback: process.env.AI_MODEL_FALLBACK || null,
+    },
+
+    fallbackEnabled:        process.env.AI_FALLBACK_ENABLED === 'true',
+    fallbackAfterFailures:  Number(process.env.AI_FALLBACK_AFTER_FAILURES || 3),
+    fallbackCooldownSec:    Number(process.env.AI_FALLBACK_COOLDOWN_SEC   || 300),
+
+    maxToolRounds:   Number(process.env.AI_MAX_TOOL_ROUNDS   || 4),
+    userCooldownSec: Number(process.env.AI_USER_COOLDOWN_SEC || 5),
+    dailyUserLimit:  Number(process.env.AI_DAILY_USER_LIMIT  || 100),
+    dailyBudgetUsd:  Number(process.env.AI_DAILY_BUDGET_USD  || 1.00),
+
+    memoryEnabled:    process.env.MEMORY_ENABLED !== 'false',
+    embeddingModel:   process.env.EMBEDDING_MODEL || 'gemini-embedding-2',
+    embeddingDim:     Number(process.env.EMBEDDING_DIM || 768),
+    voiceHistoryDays: Number(process.env.VOICE_HISTORY_DAYS || 30),
   },
 
   roles: {

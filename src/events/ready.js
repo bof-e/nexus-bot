@@ -57,6 +57,18 @@ module.exports = {
     // Démarrage des tâches cron
     CronService.start(client);
 
+    // Alertes IA (solde DeepSeek, bascule secours) → salon de logs
+    try {
+      const LLMService = require('../services/ai/LLMService');
+      const LogService = require('../services/LogService');
+      LLMService.setAlertHandler(async (message) => {
+        const guild = client.guilds.cache.first();
+        if (guild) await LogService.log(guild, 'IA', 'Alerte système IA', message, 0xE74C3C);
+      });
+    } catch (e) {
+      logger.warn('[Ready] Impossible de brancher les alertes IA : ' + e.message);
+    }
+
     // Démarrage du moteur d'événements aléatoires
     try {
       await RandomEventService.init(client);

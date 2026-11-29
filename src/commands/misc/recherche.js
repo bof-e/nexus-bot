@@ -1,6 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const WebSearchService = require('../../services/WebSearchService');
-const AIService        = require('../../services/AIService');
+const LLMService        = require('../../services/ai/LLMService');
+const { SYSTEM_PROMPT } = require('../../services/ai/prompts');
 const embedBuilder     = require('../../utils/embedBuilder');
 const logger           = require('../../utils/logger');
 
@@ -38,9 +39,9 @@ module.exports = {
       });
     }
 
-    // 2. Résumé IA si disponible
+    // 2. Résumé IA si disponible (persona Nexus, sans historique ni outils)
     let summary = null;
-    if (AIService.enabled) {
+    if (LLMService.enabled) {
       try {
         const resultsText = results
           .map((r, i) => `[${i + 1}] ${r.title}\n${r.snippet}`)
@@ -52,9 +53,10 @@ module.exports = {
           + `Synthétise ces résultats en 2-3 phrases max. Reste en personnage (rival compétitif, punchlines courtes). `
           + `Ne liste pas les sources, fais un vrai résumé utile.`;
 
-        // On utilise un canal fictif pour ne pas polluer l'historique du vrai canal
-        summary = await AIService.respond(`search_${interaction.channelId}`, prompt, {
-          username: interaction.user.username,
+        summary = await LLMService.generateOnce({
+          system: SYSTEM_PROMPT,
+          prompt,
+          tier: 'smart',
         });
       } catch (e) {
         logger.warn(`[/recherche] Résumé IA échoué : ${e.message}`);

@@ -4,24 +4,28 @@ const MAX_HISTORY = 12; // messages conservés par canal (6 échanges)
 
 class AIConversationRepository {
   /**
-   * Récupère l'historique d'un canal sous forme de tableau
-   * compatible avec l'API Gemini : [{ role, parts: [{ text }] }].
+   * Récupère l'historique d'un canal au format OpenAI :
+   * [{ role: 'user' | 'assistant', content }].
+   * 'model' est converti en 'assistant' à la lecture ; le schéma garde
+   * l'enum ['user', 'model'] pour compatibilité avec les documents existants.
+   * Les tours 'user' sont préfixés du pseudo de l'auteur (salon partagé).
    */
   async getHistory(channelId) {
     const doc = await AIConversation.findOne({ channelId });
     if (!doc) return [];
     return doc.messages.map(m => ({
-      role:  m.role,
-      parts: [{ text: m.content }],
+      role:    m.role === 'model' ? 'assistant' : 'user',
+      content: m.role === 'user' && m.author ? `${m.author} : ${m.content}` : m.content,
     }));
   }
 
   /**
    * Ajoute un échange (user + model) et tronque si nécessaire.
+   * L'écriture garde le rôle 'model' (inchangé en base).
    */
-  async push(channelId, userText, modelText) {
+  async push(channelId, userText, modelText, author = null) {
     const newMessages = [
-      { role: 'user',  content: userText  },
+      { role: 'user',  content: userText,  author: author || undefined },
       { role: 'model', content: modelText },
     ];
 
