@@ -10,7 +10,7 @@ module.exports = {
   name: 'clientReady',
   once: true,
   async execute(client) {
-    logger.info(`✅ Nexus connecté en tant que ${client.user.tag}`);
+    logger.info(`✅ Nexus connecté en tant que ${client.user.username}`);
 
     // Nettoyage des sessions orphelines
     try {

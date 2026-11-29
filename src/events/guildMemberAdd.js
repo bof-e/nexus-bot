@@ -9,7 +9,7 @@ module.exports = {
     await UserRepository.findOrCreate(member.user.id, member.user.username);
 
     const msg = randomResponses.get('welcome', null, { user: member.user.username });
-    logger.info(`[Welcome] ${member.user.tag} a rejoint le serveur`);
+    logger.info(`[Welcome] ${member.user.username} a rejoint le serveur`);
 
     // Message dans le canal de bienvenue configuré
     const welcomeChannelId = await UserRepository.getSetting('welcome_channel_id');
@@ -28,7 +28,7 @@ module.exports = {
       await member.user.send({ embeds: [dmEmbed] });
     } catch (e) {
       // DMs désactivés — pas bloquant
-      logger.debug(`[Welcome] DM impossible pour ${member.user.tag}`);
+      logger.debug(`[Welcome] DM impossible pour ${member.user.username}`);
     }
   },
 };

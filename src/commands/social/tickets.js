@@ -124,7 +124,7 @@ module.exports = {
       // Transcription simple
       const messages = await channel.messages.fetch({ limit: 100 });
       const transcript = messages.reverse().map(m =>
-        `[${new Date(m.createdAt).toLocaleString()}] ${m.author.tag}: ${m.content}`
+        `[${new Date(m.createdAt).toLocaleString()}] ${m.author.username}: ${m.content}`
       ).join('\n');
 
       const logChannelId = await UserRepository.getSetting('log_channel');

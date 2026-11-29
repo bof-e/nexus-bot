@@ -114,7 +114,7 @@ module.exports = {
         return;
       }
 
-      logger.error(`[Interaction] Erreur commande /${interaction.commandName} par ${interaction.user.tag}: ${error.stack}`);
+      logger.error(`[Interaction] Erreur commande /${interaction.commandName} par ${interaction.user.username}: ${error.stack}`);
 
       const errEmbed = embedBuilder.error(
         'Erreur inattendue',

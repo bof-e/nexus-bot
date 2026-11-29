@@ -36,6 +36,9 @@ module.exports = {
     try { await interaction.deferReply(); } catch { return; }
     _cd.set(interaction.user.id, Date.now());
 
+    // Mise débitée d'office : gagner rapporte 2× la mise (net +mise)
+    if (mise > 0) await UserRepository.spendCoins(interaction.user.id, mise);
+
     // Animation de suspense
     const suspense = await interaction.editReply({ content: '🪙 La pièce tourne dans les airs...' });
 
@@ -49,10 +52,9 @@ module.exports = {
     let gainText = '';
     if (mise > 0) {
       if (win) {
-        await UserRepository.addCoins(interaction.user.id, mise);
-        gainText = `\n💰 Tu remportes **+${mise} 🪙** !`;
+        await UserRepository.addCoins(interaction.user.id, mise * 2);
+        gainText = `\n💰 Tu remportes **+${mise} 🪙** (mise rendue + gain) !`;
       } else {
-        await UserRepository.spendCoins(interaction.user.id, mise);
         gainText = `\n💸 Tu perds **-${mise} 🪙**.`;
       }
     }

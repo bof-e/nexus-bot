@@ -134,7 +134,10 @@ class CronService {
         try {
           const channel = await client.channels.fetch(r.channelId).catch(() => null);
           if (channel?.isTextBased()) {
-            await channel.send(`⏰ <@${r.discordId}> rappel : ${r.message}`).catch(() => {});
+            await channel.send({ embeds: [embedBuilder.base(0xF1C40F)
+              .setTitle('⏰ Rappel personnel')
+              .setDescription(`<@${r.discordId}> — ${r.message}`)
+              .setTimestamp()] }).catch(() => {});
           }
           r.sent = true;
           await r.save();
@@ -165,7 +168,10 @@ class CronService {
 
         if (g.participants.length === 0) {
           if (msg) await msg.edit({ components: [] });
-          await channel.send(`❌ Le giveaway pour **${g.prize}** est terminé, mais il n'y a eu aucun participant.`);
+          await channel.send({ embeds: [embedBuilder.base(0x95A5A6)
+            .setTitle('🏁 Giveaway terminé')
+            .setDescription(`Le giveaway pour **${g.prize}** est clos — aucun participant.`)
+            .setTimestamp()] });
           continue;
         }
 
@@ -188,7 +194,10 @@ class CronService {
           await msg.edit({ embeds: [newEmbed], components: [] });
         }
 
-        await channel.send(`🎉 Félicitations à ${winners.map(w => `<@${w}>`).join(', ')} qui gagne(nt) **${g.prize}** !`);
+        await channel.send({ embeds: [embedBuilder.base(0xFFD700)
+          .setTitle('🎉 Giveaway — Gagnants annoncés')
+          .setDescription(`Félicitations à ${winners.map(w => `<@${w}>`).join(', ')} qui gagne(nt) **${g.prize}** !`)
+          .setTimestamp()] });
       } catch (err) {
         logger.error(`[Cron] Erreur giveaway ${g._id}: ${err.message}`);
       }
@@ -224,7 +233,10 @@ class CronService {
     try {
       const channel = await client.channels.fetch(channelId).catch(() => null);
       if (!channel?.isTextBased()) return;
-      await channel.send(`🎮 **Rappel** : ${reminder.message}`);
+      await channel.send({ embeds: [embedBuilder.base(0x3498DB)
+        .setTitle('🎮 Rappel du serveur')
+        .setDescription(reminder.message)
+        .setTimestamp()] });
       logger.info('[Cron] Rappel envoyé');
     } catch (e) {
       logger.error(`[Cron] Erreur rappel : ${e.message}`);
