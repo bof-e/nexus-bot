@@ -22,15 +22,15 @@ module.exports = {
         ? '\n\nSources récentes :\n' + sources.map((s, i) => `${i + 1}. ${s.title} — ${s.snippet.slice(0, 150)}`).join('\n')
         : '';
 
-      const verdict = await LLMService.generateOnce({
-        system: 'Tu es Nexus, un bot Discord sarcastique et loyal. Vérifie l\'affirmation suivante en te basant sur les sources fournies (ou tes connaissances si aucune). Réponds en JSON strict : {"verdict": "vrai"|"faux"|"imprecis"|"non_verifiable", "explication": "2 phrases max", "sources": ["titre1", ...]}.',
-        prompt: `Affirmation de ${message.author.username} :\n"""\n${content.slice(0, 3000)}\n"""${srcText}`,
+      const parsed = await LLMService.generateJSON({
+        system: 'Tu es Nexus, un bot Discord sarcastique et loyal. Vérifie l\'affirmation suivante en te basant sur les sources fournies (ou tes connaissances si aucune).',
+        prompt: `Affirmation de ${message.author.username} :\n"""\n${content.slice(0, 3000)}\n"""${srcText}\n\nJSON attendu : {"verdict": "vrai"|"faux"|"imprecis"|"non_verifiable", "explication": "2 phrases max", "sources": ["titre1"]}`,
+        schemaHint: '{ "verdict": "vrai"|"faux"|"imprecis"|"non_verifiable", "explication": "", "sources": [] }',
+        tier: 'smart',
       });
 
-      let parsed = null;
-      try { parsed = JSON.parse(verdict.replace(/```json|```/g, '').trim()); } catch {}
       if (!parsed?.verdict) {
-        return interaction.editReply({ content: (verdict || 'Analyse impossible.').slice(0, 1900) });
+        return interaction.editReply({ content: 'Analyse impossible — le modèle n\'a pas renvoyé de verdict exploitable.' });
       }
       const emoji = { vrai: '✅', faux: '❌', imprecis: '⚠️', non_verifiable: '❓' }[parsed.verdict] || '❓';
       const srcs = (parsed.sources || []).map(s => `• ${s}`).join('\n');
