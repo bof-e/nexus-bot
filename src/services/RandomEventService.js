@@ -117,6 +117,15 @@ class RandomEventService {
     const cfg = await EventConfig.findOne({ eventId });
     if (!cfg?.enabled) return;
 
+    // Budget quotidien dépassé → fonctions ambiantes coupées, chat conservé
+    try {
+      const UsageTracker = require('./ai/UsageTracker');
+      if (await UsageTracker.isOverBudget()) {
+        await this._alertBudgetOnce();
+        return this._schedule(cfg);
+      }
+    } catch {}
+
     const channelId = cfg.channelId || config.channels.general || config.channels.gaming;
     if (!channelId) {
       logger.warn(`[Events] Pas de salon configuré pour "${eventId}" — événement ignoré`);
@@ -184,6 +193,19 @@ class RandomEventService {
   }
 
   getAllEvents() { return EVENTS; }
+
+  _budgetAlerted = false;
+  async _alertBudgetOnce() {
+    if (this._budgetAlerted) return;
+    this._budgetAlerted = true;
+    try {
+      const UserRepository = require('../database/UserRepository');
+      const channelId = await UserRepository.getSetting('log_channel');
+      if (!channelId || !this._client) return;
+      const channel = await this._client.channels.fetch(channelId).catch(() => null);
+      await channel?.send('🚨 **Budget IA quotidien atteint** — fonctions ambiantes désactivées jusqu\'à demain. Le chat continue normalement.').catch(() => {});
+    } catch {}
+  }
 
   // ─────────────────────────────────────────────────────────────────────────
   // ── Implémentations ───────────────────────────────────────────────────────
@@ -286,7 +308,21 @@ class RandomEventService {
   }
 
   async _run_quiz_flash(channel) {
-    const question   = quizData[Math.floor(Math.random() * quizData.length)];
+    // Phase 4 : quiz généré par IA depuis les patch notes indexés en KB
+    // (fonction 'evenements_ia'). Fallback sur quizData.json.
+    let question = null;
+    try {
+      const Features = require('./ai/Features');
+      const UsageTracker = require('./ai/UsageTracker');
+      if (await Features.isEnabled('evenements_ia') && !(await UsageTracker.isOverBudget())) {
+        question = await this._generatePatchQuiz();
+      }
+    } catch (e) {
+      logger.debug(`[Events] Quiz IA : ${e.message}`);
+    }
+    if (!question) {
+      question = quizData[Math.floor(Math.random() * quizData.length)];
+    }
     const rewardXP   = question.xp * 2;
     const rewardCoins = question.xp * 3;
     const TIMEOUT_MS = question.timeLimit * 1_000;
@@ -299,7 +335,8 @@ class RandomEventService {
         embedBuilder.base(RARITY_COLORS[question.rarity] ?? 0x3498DB)
           .setTitle(`🧠 QUIZ FLASH — ${question.category}`)
           .setDescription(
-            `**${question.question}**\n\n` +
+            `**${question.question}**\n` +
+            (question.choices ? question.choices.join('\n') + '\n\n' : '') +
             `📝 Tapez la réponse dans ce salon !\n` +
             `🏆 Récompense : **${rewardXP} XP** + **${rewardCoins} coins**\n` +
             `⏱️ Vous avez **${question.timeLimit} secondes** !`
@@ -354,6 +391,35 @@ class RandomEventService {
         ],
       }).catch(() => {});
     });
+  }
+
+  /** Génère une question de quiz depuis le dernier patch note indexé en KB. */
+  async _generatePatchQuiz() {
+    const MemoryItem = require('../database/models/MemoryItem');
+    const patch = await MemoryItem.findOne({ kind: 'kb_chunk', source: /^rss:/ })
+      .sort({ createdAt: -1 }).select('text source').lean();
+    if (!patch?.text) return null;
+
+    const LLMService = require('./ai/LLMService');
+    const json = await LLMService.generateJSON({
+      system: 'Génère UNE question de quiz gaming à partir du patch note fourni. 4 choix avec indices A-D, une seule bonne réponse, explication courte.',
+      prompt: `Patch note (${patch.source}) :\n"""\n${patch.text}\n"""\n\nJSON : {"question": "", "choix": ["A","B","C","D"], "reponse": "lettre correcte", "explication": ""}`,
+      schemaHint: '{ "question": "", "choix": [], "reponse": "", "explication": "" }',
+      tier: 'smart',
+    });
+    if (!json?.question || !Array.isArray(json.choix) || json.choix.length < 2) return null;
+    const answer = String(json.reponse || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+    const idx = 'ABCD'.indexOf(answer[0]);
+    if (idx < 0 || idx >= json.choix.length) return null;
+    return {
+      question: String(json.question).slice(0, 300),
+      answer: String(json.choix[idx]).slice(0, 100),
+      category: 'Patch notes',
+      rarity: 'Rare',
+      xp: 25, timeLimit: 30,
+      choices: json.choix.slice(0, 4).map((c, i) => `${'ABCD'[i]}. ${c}`),
+      explication: String(json.explication || '').slice(0, 200),
+    };
   }
 
   async _run_boss_raid(channel) {

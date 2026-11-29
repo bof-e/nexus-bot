@@ -31,6 +31,24 @@ module.exports = {
       sub.setName('verify')
         .setDescription('Définir le rôle de vérification')
         .addRoleOption(opt => opt.setName('role').setDescription('Rôle à donner').setRequired(true))
+    )
+    .addSubcommand(sub =>
+      sub.setName('ia')
+        .setDescription('Activer/désactiver les fonctions IA ambiantes')
+        .addStringOption(opt =>
+          opt.setName('fonction')
+            .setDescription('Fonction IA')
+            .setRequired(true)
+            .addChoices(
+              { name: 'Vision (images)',              value: 'vision' },
+              { name: 'Modération liens',             value: 'mod_lien' },
+              { name: 'Événements IA',                value: 'evenements_ia' },
+              { name: 'Récap hebdomadaire',           value: 'recap_hebdo' },
+              { name: 'Matchmaking LFG',              value: 'matchmaking_lfg' },
+              { name: 'Annonce vocale proactive',     value: 'vocal_proactif' },
+            )
+        )
+        .addBooleanOption(opt => opt.setName('actif').setDescription('Activer ?').setRequired(true))
     ),
 
   async execute(interaction) {
@@ -72,6 +90,17 @@ module.exports = {
       const role = interaction.options.getRole('role');
       await UserRepository.setSetting('verify_role_id', role.id);
       return interaction.editReply({ embeds: [embedBuilder.success('Configuration', `Rôle de vérification défini sur **${role.name}**.`)] });
+    }
+
+    if (sub === 'ia') {
+      const Features = require('../../services/ai/Features');
+      const fonction = interaction.options.getString('fonction');
+      const actif = interaction.options.getBoolean('actif');
+      await Features.set(fonction, actif);
+      const label = Features.FEATURES[fonction] || fonction;
+      return interaction.editReply({
+        embeds: [embedBuilder.success('Fonction IA', `**${label}** ${actif ? 'activée' : 'désactivée'}.`)],
+      });
     }
   },
 };

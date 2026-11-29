@@ -18,6 +18,10 @@ module.exports = {
     if (interaction.isButton()) {
       const id = interaction.customId;
       if (id.startsWith('ai:'))      return PendingActions.handleButton(interaction);
+      if (id.startsWith('modai:')) {
+        const LinkModerator = require('../services/ai/LinkModerator');
+        return LinkModerator.handleButton(interaction);
+      }
       if (id.startsWith('memoire_wipe_')) {
         const memoireCommand = client.commands.get('memoire');
         if (memoireCommand?.handleButton) return memoireCommand.handleButton(interaction);

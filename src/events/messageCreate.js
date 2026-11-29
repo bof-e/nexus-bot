@@ -52,17 +52,22 @@ module.exports = {
     // ── AUTO-MOD ──────────────────────────────────────────────────────
     const automodEnabled = (await UserRepository.getSetting('automod_enabled')) !== '0';
     if (automodEnabled && !message.member?.permissions.has('ManageMessages')) {
-      // 1. Anti-liens malveillants / pub non autorisée
+      // 1. Liens — whitelist par NOM D'HOTE (phase 4), puis modération IA
+      //    assistée si la fonction est activée (/config ia mod_lien).
       const linkRegex = /(https?:\/\/[^\s]+)/gi;
       const links = message.content.match(linkRegex);
       if (links) {
-        const whitelist = ['discord.gg/', 'discord.com/', 'tenor.com/', 'giphy.com/', 'youtube.com/', 'youtu.be/', 'twitch.tv/'];
-        const suspicious = links.filter(l => !whitelist.some(w => l.includes(w)));
-
+        const LinkModerator = require('../services/ai/LinkModerator');
+        const suspicious = links.filter(l => !LinkModerator.whitelisted(l));
         if (suspicious.length > 0) {
-          await message.delete().catch(() => {});
-          await LogService.logAutoMod(message.guild, message.author, 'Lien suspect / Publicité', message.content);
-          return message.channel.send(`⚠️ <@${message.author.id}>, les liens externes non autorisés sont interdits.`).then(m => setTimeout(() => m.delete().catch(() => {}), 5000));
+          const verdict = await LinkModerator.moderateMessage(message).catch(() => 'delete');
+          if (verdict === 'delete') {
+            await message.delete().catch(() => {});
+            await LogService.logAutoMod(message.guild, message.author, 'Lien suspect / Publicité', message.content);
+            return message.channel.send(`⚠️ <@${message.author.id}>, les liens externes non autorisés sont interdits.`).then(m => setTimeout(() => m.delete().catch(() => {}), 5000));
+          }
+          // 'flag' : le message reste, un signalement part aux mods
+          // 'ok' : faux positif IA, on laisse passer
         }
       }
 
@@ -133,7 +138,18 @@ module.exports = {
     ShadowBadgeService.updateLastSeen(message.author.id);
 
     const userText = cleanContent(message, client.user.id);
-    if (!userText || userText.length < 1) {
+
+    // Vision : images jointes (max 4, 5 Mo, png/jpg/webp) — phase 4,
+    // activable via /config ia vision. Un message sans texte est accepté s'il porte des images.
+    const imageAttachments = (message.attachments?.size
+      ? [...message.attachments.values()].filter(a =>
+          a.contentType?.startsWith('image/') && ['image/png','image/jpeg','image/jpg','image/webp'].includes(a.contentType) && a.size <= 5 * 1024 * 1024
+        ).slice(0, 4)
+      : []);
+    const visionEnabled = imageAttachments.length > 0
+      && await require('../services/ai/Features').isEnabled('vision').catch(() => false);
+
+    if ((!userText || userText.length < 1) && !visionEnabled) {
       RateLimiter.release(message.channel.id);
       return;
     }
@@ -149,9 +165,22 @@ module.exports = {
       const presence = message.member?.presence;
       const game     = presence?.activities?.find(a => a.type === 0)?.name || null;
 
+      // Vision : décrire les images puis laisser l'agent répondre avec ce contexte
+      let effectiveText = userText;
+      if (visionEnabled) {
+        const desc = await LLMService.describeImage({
+          prompt: userText || 'Décris cette image de façon factuelle et concise (jeu, build, erreur, écran…).',
+          imageUrls: imageAttachments.map(a => a.url),
+          allowFallback: false,
+        });
+        if (desc) {
+          effectiveText = `[L'utilisateur a joint ${imageAttachments.length} image(s) — description : ${desc}]\n${userText || 'Qu\'en penses-tu ?'}`;
+        }
+      }
+
       const reply = await AgentService.respond({
         channelId: message.channel.id,
-        userText,
+        userText: effectiveText || userText,
         context: {
           username:   message.author.username,
           serverName: message.guild.name,

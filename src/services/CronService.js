@@ -58,6 +58,9 @@ class CronService {
     // Vérification des giveaways toutes les minutes
     cron.schedule('* * * * *', () => this._checkGiveaways(client));
 
+    // Récap hebdomadaire narré (dimanche 21h) — phase 4, fonction recap_hebdo
+    cron.schedule('0 21 * * 0', () => this._sendWeeklyRecap(client));
+
     // Rappels personnels (outil IA createReminder) toutes les minutes
     cron.schedule('* * * * *', () => this._checkUserReminders(client));
 
@@ -65,6 +68,63 @@ class CronService {
     cron.schedule('*/5 * * * *', () => MemoryService.processPending().catch(() => {}));
 
     logger.info('[Cron] Toutes les tâches planifiées ont démarré');
+  }
+
+  /** Récap hebdomadaire narré : données agrégées uniquement, jamais de contenu privé. */
+  async _sendWeeklyRecap(client) {
+    try {
+      const Features = require('./ai/Features');
+      const UsageTracker = require('./ai/UsageTracker');
+      if (!(await Features.isEnabled('recap_hebdo'))) return;
+      if (await UsageTracker.isOverBudget()) return;
+
+      const channelId = config.channels.recap;
+      if (!channelId) return;
+      const channel = await client.channels.fetch(channelId).catch(() => null);
+      if (!channel?.isTextBased()) return;
+
+      const VoicePair = require('../database/models/VoicePair');
+      const VoiceSession = require('../database/models/VoiceSession');
+      const VoiceTerritory = require('../database/models/VoiceTerritory');
+      const UserRepository = require('../database/UserRepository');
+
+      const since = Date.now() - 7 * 86400000;
+      const [topDuos, topVocal, territories, topXP] = await Promise.all([
+        VoicePair.find({}).sort({ secondsTogether: -1 }).limit(3).lean().catch(() => []),
+        VoiceSession.aggregate([
+          { $match: { leftAt: { $gte: since } } },
+          { $group: { _id: '$discordId', total: { $sum: '$durationSec' } } },
+          { $sort: { total: -1 } }, { $limit: 3 },
+        ]).catch(() => []),
+        VoiceTerritory.find({ capturedAt: { $gte: new Date(since) } }).sort({ capturedAt: -1 }).limit(5).lean().catch(() => []),
+        UserRepository.topByXP(5).catch(() => []),
+      ]);
+
+      const guild = channel.guild;
+      const nameOf = (id) => guild?.members?.cache?.get(id)?.displayName || `<@${id}>`;
+      const data = {
+        topDuos: topDuos.map(p => ({ a: nameOf(p.userA), b: nameOf(p.userB), heures: Math.round(p.secondsTogether / 36) / 100 })),
+        topVocal: topVocal.map(v => ({ nom: nameOf(v._id), heures: Math.round(v.total / 36) / 100 })),
+        territoires: territories.map(t => ({ clan: t.clanTag || t.clanName, quand: t.capturedAt })),
+        topXP: (topXP || []).slice(0, 3).map((u, i) => ({ rang: i + 1, nom: u.username, xp: u.xp })),
+      };
+
+      const LLMService = require('./ai/LLMService');
+      const text = await LLMService.generateOnce({
+        system: 'Tu es Nexus. Rédige un récap hebdomadaire du serveur Discord en 6-8 phrases, ton sarcastique et courtois, sections : faits marquants, duos vocaux, territoires, tops XP. Données agrégées uniquement, jamais de contenu privé.',
+        prompt: JSON.stringify(data),
+        allowFallback: false,
+      });
+      if (text) {
+        await channel.send({ embeds: [embedBuilder.base(0x9B59B6)
+          .setTitle('📅 Récap de la semaine')
+          .setDescription(text.slice(0, 4000))
+          .setTimestamp()] });
+        logger.info('[Cron] Récap hebdomadaire envoyé');
+      }
+    } catch (e) {
+      logger.warn(`[Cron] Récap hebdo : ${e.message}`);
+    }
   }
 
   async _checkUserReminders(client) {

@@ -1,0 +1,31 @@
+const UserRepository = require('../../database/UserRepository');
+
+// Chaque fonction ambiante est désactivée par défaut : actif seulement si '1'.
+const FEATURES = {
+  vision:          'Vision (analyse d\'images jointes à Nexus)',
+  mod_lien:        'Modération assistée des liens',
+  evenements_ia:   'Événements générés par IA (quiz patch notes…)',
+  recap_hebdo:     'Récap hebdomadaire narré',
+  matchmaking_lfg: 'Suggestions de coéquipiers dans les LFG',
+  vocal_proactif:  'Annonce vocale proactive (clans en vocal)',
+};
+
+const key = (name) => `ai_feature_${name}`;
+
+async function isEnabled(name) {
+  return (await UserRepository.getSetting(key(name))) === '1';
+}
+
+async function set(name, value) {
+  await UserRepository.setSetting(key(name), value ? '1' : '0');
+}
+
+async function status() {
+  const out = {};
+  for (const name of Object.keys(FEATURES)) {
+    out[name] = await isEnabled(name);
+  }
+  return out;
+}
+
+module.exports = { FEATURES, isEnabled, set, status };
