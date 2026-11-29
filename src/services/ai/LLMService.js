@@ -70,16 +70,35 @@ function modelFor(provider, tier) {
  * ces appels échouent sans jamais envoyer de données à Google.
  * Retourne { message, usage, provider }.
  */
+// Champs de message acceptés par les endpoints compatibles OpenAI.
+// Tout le reste (refusal, annotations, logprobs…) est supprimé — les
+// providers stricts (Gemini) rejettent les champs null inconnus.
+const MSG_FIELDS = ['role', 'content', 'name', 'tool_calls', 'tool_call_id'];
+
+function sanitizeMessage(m) {
+  if (!m || typeof m !== 'object') return m;
+  const clean = {};
+  for (const k of MSG_FIELDS) {
+    const v = m[k];
+    if (v !== undefined && v !== null) clean[k] = v;
+  }
+  // content doit toujours être présent sous forme string/tableau
+  if (clean.content === undefined) clean.content = typeof m.content === 'string' || Array.isArray(m.content) ? m.content : '';
+  // tool_calls : ne garder que les champs utiles, arguments en string
+  if (Array.isArray(clean.tool_calls)) {
+    clean.tool_calls = clean.tool_calls.map(tc => ({
+      id: tc.id,
+      type: 'function',
+      function: { name: tc.function?.name, arguments: tc.function?.arguments ?? '{}' },
+    }));
+  }
+  return clean;
+}
+
 async function tryProvider(provider, params, tier) {
-  // Certains endpoints compatibles OpenAI (Gemini) rejettent content:null
-  // (messages assistant avec tool_calls). On force une string vide.
   const cleanParams = {
     ...params,
-    messages: params.messages?.map(m =>
-      m && (m.content === null || m.content === undefined)
-        ? { ...m, content: '' }
-        : m
-    ),
+    messages: params.messages?.map(sanitizeMessage),
   };
   const res = await provider.client.chat.completions.create({ ...cleanParams, model: modelFor(provider, tier) });
   return { message: res.choices[0].message, usage: res.usage, provider: provider.name };
