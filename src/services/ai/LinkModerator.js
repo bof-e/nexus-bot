@@ -97,9 +97,9 @@ async function flagForMods(message, verdict, reason) {
     if (!channel?.isTextBased()) return;
 
     const row = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId(`modai:del:${message.id}`).setLabel('Supprimer').setStyle(ButtonStyle.Danger),
-      new ButtonBuilder().setCustomId(`modai:warn:${message.id}`).setLabel('Avertir').setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId(`modai:ignore:${message.id}`).setLabel('Ignorer').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId(`modai:del:${message.channelId}:${message.id}`).setLabel('Supprimer').setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId(`modai:warn:${message.channelId}:${message.id}`).setLabel('Avertir').setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId(`modai:ignore:${message.channelId}:${message.id}`).setLabel('Ignorer').setStyle(ButtonStyle.Secondary),
     );
     await channel.send({
       content: `🚨 **Lien suspect détecté** — ${reason}\nMessage de <@${message.author.id}> dans <#${message.channelId}>\n\`\`\`${message.content.slice(0, 300)}\`\`\``,
@@ -112,14 +112,14 @@ async function flagForMods(message, verdict, reason) {
 
 /** Boutons modai: — seul un modo peut trancher. */
 async function handleButton(interaction) {
-  const [, action, messageId] = interaction.customId.split(':');
-  if (!interaction.member?.permissions?.has(PermissionFlagsBits.ModerateMembers)
-      && !interaction.member?.permissions?.has(PermissionFlagsBits.ManageMessages)) {
+  const [, action, channelId, messageId] = interaction.customId.split(':');
+  if (!interaction.member?.permissions?.has([PermissionFlagsBits.ModerateMembers, PermissionFlagsBits.ManageMessages])) {
     return interaction.reply({ content: 'Réservé à la modération.', ephemeral: true });
   }
-  const message = await interaction.channel.messages.fetch(messageId).catch(() => null)
-    || await interaction.guild.channels.fetch(interaction.message?.channelId)
-      .then(c => c?.messages.fetch(messageId)).catch(() => null);
+  const channel = await interaction.guild.channels.fetch(channelId).catch(() => null);
+  const message = channel?.isTextBased()
+    ? await channel.messages.fetch(messageId).catch(() => null)
+    : null;
 
   if (action === 'ignore') {
     return interaction.update({ content: `✅ Ignoré par <@${interaction.user.id}>.`, components: [] }).catch(() => {});

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits } = require('discord.js');
 const ToolRegistry = require('./ToolRegistry');
 const LogService = require('../LogService');
 const logger = require('../../utils/logger');
@@ -75,7 +75,7 @@ async function handleButton(interaction) {
       const results = [];
       for (const it of entry.batch) {
         const perms = it.tool.requiredPermissions || [];
-        const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(p));
+        const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(PermissionFlagsBits[p]));
         if (!permOk) { results.push(`❌ ${it.tool.name} : permissions insuffisantes`); continue; }
         const ctx = { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user, discordId: interaction.user.id };
         try {
@@ -91,7 +91,7 @@ async function handleButton(interaction) {
 
     const { tool, args } = entry;
     const perms = tool.requiredPermissions || [];
-    const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(p));
+    const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(PermissionFlagsBits[p]));
     if (!permOk) {
       return interaction.update({ content: 'Permissions insuffisantes au moment de l\'exécution.', components: [] }).catch(() => {});
     }

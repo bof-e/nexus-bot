@@ -95,13 +95,16 @@ module.exports = {
   },
 
   // Gestion des boutons de confirmation /memoire
+  // customId : memoire_wipe_<discordId> ou memoire_wipe_no_<discordId>
   async handleButton(interaction) {
-    const [_, action, discordId] = interaction.customId.split('_');
+    const parts = interaction.customId.split('_');
+    const discordId = parts[parts.length - 1];
+    const cancel = parts[2] === 'no';
     if (interaction.user.id !== discordId) {
       return interaction.reply({ content: 'Seul le demandeur peut confirmer.', flags: MessageFlags.Ephemeral });
     }
     try { await interaction.deferUpdate(); } catch {}
-    if (action === 'wipe') {
+    if (!cancel) {
       await MemoryItem.deleteMany({ discordId, kind: 'user_fact' });
       return interaction.editReply({
         content: '🧠 Mémoire entièrement effacée.', components: [],
