@@ -135,7 +135,34 @@ Les blocs A, B et C sont corrigés (commits `1e42180` à `38da5cf`) : vérifié 
 
 ---
 
-## 4. Règles transverses (rappel)
+## 4. Amélioration transversale — formulations IA anti-répétition
+
+> Ajouté le 30 nov. Objectif : que Nexus ne répète pas toujours les mêmes formulations (onboarding, quiz, récap, accueil) sans jamais casser la structure.
+
+### Principe : structure fixe, formulation variable
+
+- Les **questions, choix de boutons, catégories mémoire et gabarits** restent codés en dur — l'IA ne génère jamais de structure.
+- Une fois par mois (cron), `LLMService.generateJSON` produit des **variantes de formulations** stockées dans `Setting` (`onb_questions_v1`, `quiz_intro_v1`, etc.).
+- Au retour, **validation stricte** : JSON conforme, ≤3 questions, texte ≤120 car., `</` neutralisé. Sinon → fallback sur les formulations par défaut.
+- L'IA indisponible ou réponse invalide → les textes par défaut servent toujours. Aucune fonctionnalité ne peut casser.
+
+### Points d'application
+
+| Surface | Ce qui varie | Ce qui reste fixe |
+|---|---|---|
+| Onboarding (`OnboardingService`) | L'accroche de chaque question | `key`, `category`, 5 boutons, flux |
+| Quiz patch notes | Intro et formulation de la question | `answer`, `choices`, mécanique |
+| Récap hebdo / ticket | Ton et transitions | Gabarit d'embed, données agrégées |
+| Messages automatiques | Punchline d'accroche | `embedBuilder`, `allowedMentions` |
+
+### Garde-fous
+
+- Génération en `tier: 'chat'` (pas `smart`) — coût minimal, une fois/mois.
+- `allowFallback: true` ici (contenu non sensible).
+- Versionnage `v1` → `v2`… pour pouvoir revenir en arrière en cas de mauvaise variante.
+- Jamais de formulation générée pour les **boutons** (customId, labels critiques) ni pour les **prompts système**.
+
+## 5. Règles transverses (rappel)
 
 - Chaque fonction **désactivée par défaut**, activable via `/config ia` ou `/config`.
 - Actions d'écriture/modération : **confirmation par boutons** (`PendingActions`), permissions revérifiées à l'exécution.
