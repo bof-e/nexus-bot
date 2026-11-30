@@ -767,6 +767,9 @@ Résumé éphémère de ce qui s'est dit depuis ton dernier message (ou les dern
 ### `/rivalite [@membre]`
 Bilan des rivalités automatiques (affrontements, victoires, série en cours). Sans argument : ta liste de rivalités. Avec `@membre` : le duel particulier + boutons pour refuser/réactiver la rivalité. Nécessite `/config ia rivalites true`.
 
+### `/carte [@membre]`
+Carte de joueur : niveau, XP, coins, réputation, clan, série daily et duo vocal préféré. L'embed est généré localement (pas d'API externe). Nécessite `/config ia carte_joueur true`.
+
 **Ce que ça fait** : consentement + consultation des faits durables que Nexus retient sur toi (jeux, main, rang, plateforme, horaires). Rien n'est mémorisé sans `activer`. `tout-oublier` demande confirmation.
 
 ### `/kb ajouter`

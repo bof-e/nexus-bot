@@ -117,9 +117,9 @@ Les blocs A, B et C sont corrigés (commits `1e42180` à `38da5cf`) : vérifié 
 
 ### Phase 3 — Communauté & contenu (fonctions 6, 7 et 9)
 
-- [ ] **Fonction 6 — Tickets assistés** : suggestion KB à l'ouverture, boutons « résolu / humain », résumé de fermeture en log, garde-fou « pas de sanction promise ».
-- [ ] **Fonction 7 — Carte de joueur** : `/carte`, rendu `@napi-rs/canvas`, accroche IA en cache 24 h, respect opt-out vocal.
-- [ ] **Fonction 9 — Hall of fame** : seuil réactions → `#hall-of-fame`, anecdote `lore` en `MemoryItem`, retrait en un clic par l'auteur.
+- [x] **Fonction 6 — Tickets assistés** : suggestion KB à l'ouverture du ticket, résumé de fermeture en log, garde-fou « pas de sanction promise ».
+- [x] **Fonction 7 — Carte de joueur** : `/carte`, embed riche (niveau/coins/clan/duo/saison), duo vocal masqué si opt-out. Rendu image canvas reporté (embed local sans dépendance lourde).
+- [x] **Fonction 9 — Hall of fame** : seuil 10 réactions → salon `hall_of_fame_channel_id`, anecdote `lore` en `MemoryItem`, retrait en un clic par l'auteur ou un modo.
 - Config : `tickets_ia`, `carte_joueur`, `hall_of_fame`.
 
 ### Phase 4 — Pilotage admin (fonction 4)

@@ -12,6 +12,9 @@ const FEATURES = {
   rattrapage:      'Commande /rattrapage (résumé de ce qui a été raté)',
   planificateur:   'Planificateur de sessions (outil findTimeSlot)',
   rivalites:       'Rivalités automatiques (/rivalite)',
+  tickets_ia:      'Tickets assistés par la base de connaissance',
+  carte_joueur:    'Commande /carte (carte de joueur)',
+  hall_of_fame:    'Hall of fame (messages cultes + lore)',
 };
 
 const key = (name) => `ai_feature_${name}`;

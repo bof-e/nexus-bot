@@ -41,6 +41,9 @@ module.exports = {
       if (id.startsWith('riv_')) {
         return require('../commands/social/rivalite').handleButton(interaction);
       }
+      if (id.startsWith('hof_del_')) {
+        return require('../services/HallOfFameService').handleRemove(interaction);
+      }
       return;
     }
 

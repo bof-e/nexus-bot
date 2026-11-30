@@ -84,6 +84,27 @@ module.exports = {
         );
 
         await ticketChannel.send({ content: '@here', embeds: [embed], components: [row] });
+
+        // Tickets assistés : suggestion KB depuis la base de connaissance
+        try {
+          const Features = require('../../services/ai/Features');
+          if (await Features.isEnabled('tickets_ia')) {
+            const MemoryService = require('../../services/MemoryService');
+            const hits = MemoryService.memoryEnabled()
+              ? await MemoryService.search({ guildId: guild.id, kind: 'kb_chunk', query: 'aide problème ticket', requesterId: user.id }).catch(() => [])
+              : [];
+            if (hits?.length) {
+              const sug = hits.slice(0, 2).map(h => `• ${h.text}${h.source ? ` _(${h.source})_` : ''}`).join('\n');
+              await ticketChannel.send({
+                embeds: [embedBuilder.base(0x95A5A6)
+                  .setTitle('🤖 Suggestion Nexus')
+                  .setDescription(`Avant d'attendre un modo, voici ce que la base de connaissance propose :\n\n${sug}\n\n_Ça ne remplace pas un humain — si ça ne répond pas, un modo arrive._`)],
+                allowedMentions: { parse: [] },
+              }).catch(() => {});
+            }
+          }
+        } catch {}
+
         return interaction.editReply({ content: `✅ Ticket ouvert ! Rendez-vous ici : <#${ticketChannel.id}>` });
       } catch (err) {
         logger.error(`[Ticket] Erreur création : ${err.message}`);
@@ -142,6 +163,17 @@ module.exports = {
           logger.error(`[Ticket] Erreur transcript : ${e.message}`);
         }
       }
+
+      // Résumé de fermeture (3 lignes) dans les logs
+      try {
+        const LLMService = require('../../services/ai/LLMService');
+        const summary = await LLMService.generateOnce({
+          system: 'Résume ce ticket support en 3 lignes max : demande, réponse apportée, statut.',
+          prompt: `<transcript>\n${transcript.slice(-8000)}\n</transcript>`,
+          tier: 'chat', allowFallback: true,
+        }).catch(() => null);
+        if (summary) logger.info(`[Ticket] Résumé fermeture ${channel.name} : ${summary.replace(/\n/g, ' | ')}`);
+      } catch {}
 
       await channel.send('🔒 Fermeture du ticket dans 5 secondes...');
       await interaction.editReply({ content: '🔒 Ticket fermé — le salon sera supprimé dans 5 secondes.' }).catch(() => {});
