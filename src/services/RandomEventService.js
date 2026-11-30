@@ -330,12 +330,16 @@ class RandomEventService {
 
     const RARITY_COLORS = { Common: 0x95A5A6, Rare: 0x3498DB, Epic: 0x9B59B6, Mythic: 0xFF6B35 };
 
+    // Accroche variable (VariantService, fallback sur le texte par défaut)
+    const quizIntro = await require('./VariantService').get('quiz_intro').catch(() => null);
+
     const msg = await channel.send({
       content: '@here',
       embeds: [
         embedBuilder.base(RARITY_COLORS[question.rarity] ?? 0x3498DB)
           .setTitle(`🧠 QUIZ FLASH — ${question.category}`)
           .setDescription(
+            (quizIntro ? quizIntro + '\n\n' : '') +
             `**${question.question}**\n` +
             (question.choices ? question.choices.join('\n') + '\n\n' : '') +
             `📝 Tapez la réponse dans ce salon !\n` +

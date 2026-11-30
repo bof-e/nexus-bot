@@ -67,6 +67,9 @@ class CronService {
     // Vectorisation des faits mémoire en attente (phase 3) toutes les 5 min
     cron.schedule('*/5 * * * *', () => MemoryService.processPending().catch(() => {}));
 
+    // Variantes de formulations IA (anti-répétition) — le 1er de chaque mois à 4h
+    cron.schedule('0 4 1 * *', () => require('./VariantService').generateMonthly().catch(() => {}));
+
     logger.info('[Cron] Toutes les tâches planifiées ont démarré');
   }
 
@@ -116,9 +119,10 @@ class CronService {
         allowFallback: false,
       });
       if (text) {
+        const recapIntro = await require('./VariantService').get('recap_intro').catch(() => null);
         await channel.send({ embeds: [embedBuilder.base(0x9B59B6)
           .setTitle('📅 Récap de la semaine')
-          .setDescription(text.slice(0, 4000))
+          .setDescription(((recapIntro ? recapIntro + '\n\n' : '') + text).slice(0, 4000))
           .setTimestamp()] });
         logger.info('[Cron] Récap hebdomadaire envoyé');
       }

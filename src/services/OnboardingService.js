@@ -47,9 +47,11 @@ function rowFor(step, session) {
 
 async function askQuestion(user, session, step) {
   const q = QUESTIONS[step];
+  const VariantService = require('./VariantService');
+  const title = await VariantService.get(`onb_q${step + 1}`).catch(() => q.title);
   try {
     await user.send({
-      content: `<@${user.id}> **Nexus** — ${q.title}`,
+      content: `<@${user.id}> **Nexus** — ${title}`,
       components: [rowFor(step, session)],
     });
   } catch {
