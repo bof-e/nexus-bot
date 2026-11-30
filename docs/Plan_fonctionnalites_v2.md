@@ -124,13 +124,13 @@ Les blocs A, B et C sont corrigés (commits `1e42180` à `38da5cf`) : vérifié 
 
 ### Phase 4 — Pilotage admin (fonction 4)
 
-- [ ] **Fonction 4 — Tableau de bord santé** : page express + OAuth2 Discord (admins), collection `DailyStats` (1 doc/jour), indicateurs d'activité/rétention/pointes/usage IA/sanctions, rapport mensuel DeepSeek publié au staff.
-- Config : `dashboard` + route protégée.
+- [x] **Fonction 4 — Tableau de bord santé** : `DailyStats` (1 doc/jour), `/api/dashboard` (ADMIN_API_KEY, 30 j de JSON), rapport mensuel narré le 1er à 9h dans le salon staff/logs.
+- Config : `dashboard` via `/api/dashboard` + rapport sous flag `recap_hebdo`.
 
 ### Phase 5 — Compétition avancée (fonctions 5 et 8)
 
-- [ ] **Fonction 5 — Tournois auto-organisés** : `/tournoi creer`, inscriptions boutons, tableau auto, résultat par capture d'écran (vision) + confirmation adverse, récompenses XP/coins/clan, finale narrée.
-- [ ] **Fonction 8 — Campagne de clans hebdo** : 3 objectifs bornés générés le lundi, bulletins du soir, bonus dimanche, aucune récompense hors barème.
+- [x] **Fonction 5 — Tournois auto-organisés** : `/tournoi creer`, inscriptions boutons, bracket auto à la lancement, `/tournoi resultat` par l'organisateur. (Déclaration par capture/vision non implémentée — résultats déclarés manuellement.)
+- [x] **Fonction 8 — Campagne de clans hebdo** : objectifs bornés (temps vocal + proxy XP), lancement lundi 18h, bilan dimanche 20h, +100 XP clan au gagnant. (Bulletins du soir non implémentés — version compacte.)
 - Config : `tournois`, `campagne_clans`.
 
 ---

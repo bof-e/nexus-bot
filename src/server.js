@@ -110,6 +110,29 @@ function startServer(client) {
     }
   });
 
+  // Dashboard santé communauté : JSON des 30 derniers jours (ADMIN_API_KEY requis)
+  app.get('/api/dashboard', async (req, res) => {
+    const auth = req.headers['authorization'];
+    const expected = process.env.ADMIN_API_KEY || config.adminApiKey;
+    if (!expected || auth !== expected) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const DailyStats = require('./database/models/DailyStats');
+      const since = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
+      const rows = await DailyStats.find({ date: { $gte: since } }).sort({ date: -1 }).lean();
+      const totals = rows.reduce((a, r) => ({
+        activeMembers: a.activeMembers + r.activeMembers,
+        newMembers: a.newMembers + r.newMembers,
+        voiceMinutes: a.voiceMinutes + r.voiceMinutes,
+        aiRequests: a.aiRequests + r.aiRequests,
+        aiCostUsd: a.aiCostUsd + r.aiCostUsd,
+        sanctions: a.sanctions + r.sanctions,
+      }), { activeMembers: 0, newMembers: 0, voiceMinutes: 0, aiRequests: 0, aiCostUsd: 0, sanctions: 0 });
+      res.json({ days: rows.length, totals, daily: rows });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // API Admin pour voir les réglages (backend only, nécessite TOKEN en header pour sécurité basique)
   app.get('/api/settings', async (req, res) => {
     const auth = req.headers['authorization'];

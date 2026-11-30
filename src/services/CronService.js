@@ -70,7 +70,104 @@ class CronService {
     // Variantes de formulations IA (anti-répétition) — le 1er de chaque mois à 4h
     cron.schedule('0 4 1 * *', () => require('./VariantService').generateMonthly().catch(() => {}));
 
+    // Tableau de bord santé : agrégation quotidienne à 00:10 + rapport mensuel le 1er à 9h
+    cron.schedule('10 0 * * *', () => this._aggregateDailyStats(client));
+    cron.schedule('0 9 1 * *', () => this._sendMonthlyReport(client));
+
+    // Campagne de clans : lancement lundi 18h, bilan dimanche 20h
+    cron.schedule('0 18 * * 1', () => require('./ClanCampaignService').startWeek(client).catch(() => {}));
+    cron.schedule('0 20 * * 0', () => require('./ClanCampaignService').finishWeek(client).catch(() => {}));
+
     logger.info('[Cron] Toutes les tâches planifiées ont démarré');
+  }
+
+  /** Agrégation quotidienne pour le tableau de bord (une ligne/jour/guilde). */
+  async _aggregateDailyStats(client) {
+    try {
+      const DailyStats = require('../database/models/DailyStats');
+      const VoiceSession = require('../database/models/VoiceSession');
+      const AIUsage = require('../database/models/AIUsage');
+      const Warning = require('../database/models/Warning');
+      const User = require('../database/models/User');
+      const day = new Date().toISOString().slice(0, 10);
+      const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+
+      for (const guild of client.guilds.cache.values()) {
+        const gid = guild.id;
+        // Membres actifs : utilisateurs avec xp/messages aujourd'hui (proxy : User mis à jour récemment)
+        const [active, newMembers, voiceSessions, aiAgg, sanctions] = await Promise.all([
+          User.countDocuments({ guildId: gid, updatedAt: { $gte: startOfDay } }).catch(() => 0),
+          guild.members.cache.filter(m => m.joinedTimestamp && m.joinedTimestamp >= startOfDay.getTime()).size,
+          VoiceSession.find({ guildId: gid, leftAt: { $gte: startOfDay.getTime() } }).select('durationSec joinedAt').lean().catch(() => []),
+          AIUsage.aggregate([{ $match: { createdAt: { $gte: startOfDay } } }, { $group: { _id: null, req: { $sum: '$requests' }, cost: { $sum: '$estimatedUsd' } } }]).catch(() => []),
+          Warning.countDocuments({ guildId: gid, createdAt: { $gte: startOfDay } }).catch(() => 0),
+        ]);
+        // Heure de pointe vocale en heure de Cotonou
+        const byHour = {};
+        for (const s of voiceSessions) {
+          const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Porto-Novo', hour: 'numeric', hour12: false }).format(new Date(s.joinedAt))) % 24;
+          byHour[h] = (byHour[h] || 0) + s.durationSec;
+        }
+        const peak = Object.entries(byHour).sort((a, b) => b[1] - a[1])[0];
+        await DailyStats.findOneAndUpdate(
+          { guildId: gid, date: day },
+          { $set: {
+            activeMembers: active, newMembers,
+            voiceMinutes: Math.round(voiceSessions.reduce((s, v) => s + v.durationSec, 0) / 60),
+            voicePeakHour: peak ? Number(peak[0]) : -1,
+            aiRequests: aiAgg[0]?.req || 0, aiCostUsd: aiAgg[0]?.cost || 0,
+            sanctions,
+          } },
+          { upsert: true }
+        ).catch(() => {});
+      }
+      logger.info(`[Cron] DailyStats agrégées (${day})`);
+    } catch (e) {
+      logger.warn(`[Cron] DailyStats : ${e.message}`);
+    }
+  }
+
+  /** Rapport mensuel DeepSeek sur les chiffres agrégés → salon staff. */
+  async _sendMonthlyReport(client) {
+    try {
+      const Features = require('./ai/Features');
+      if (!(await Features.isEnabled('recap_hebdo'))) return; // réutilise le flag ambiant
+      const DailyStats = require('../database/models/DailyStats');
+      const month = new Date(); month.setDate(0); // dernier jour du mois précédent
+      const start = new Date(month.getFullYear(), month.getMonth() - 1, 1).toISOString().slice(0, 10);
+      const end = month.toISOString().slice(0, 10);
+      const rows = await DailyStats.find({ date: { $gte: start, $lte: end } }).sort({ date: 1 }).lean();
+      if (!rows.length) return;
+
+      const totals = rows.reduce((a, r) => ({
+        active: a.active + r.activeMembers, voice: a.voice + r.voiceMinutes,
+        ai: a.ai + r.aiRequests, cost: a.cost + r.aiCostUsd, sanctions: a.sanctions + r.sanctions,
+        new: a.new + r.newMembers,
+      }), { active: 0, voice: 0, ai: 0, cost: 0, sanctions: 0, new: 0 });
+      const days = rows.length;
+
+      const LLMService = require('./ai/LLMService');
+      const text = await LLMService.generateOnce({
+        system: 'Tu es Nexus. Rédige un mini-rapport mensuel de santé du serveur Discord en 5-6 phrases : tendances, points forts, alertes, 3 recommandations concrètes. Ton sarcastique mais utile.',
+        prompt: `Période ${start} → ${end} (${days} jours). Données agrégées : ${JSON.stringify({ totals, moyennes: { actifsJour: Math.round(totals.active / days), vocalMinJour: Math.round(totals.voice / days), coutIA: totals.cost.toFixed(2) } })}`,
+        allowFallback: true, tier: 'smart',
+      });
+      if (!text) return;
+
+      const channelId = await UserRepository.getSetting('staff_channel_id')
+        || await UserRepository.getSetting('welcome_channel_id')
+        || client.channels.cache.find(c => c.name?.includes('staff') || c.name?.includes('logs'))?.id;
+      const channel = channelId ? await client.channels.fetch(channelId).catch(() => null) : null;
+      if (!channel?.isTextBased()) return;
+      const embedBuilder = require('../utils/embedBuilder');
+      await channel.send({ embeds: [embedBuilder.base(0x9B59B6)
+        .setTitle('📊 Rapport mensuel Nexus')
+        .setDescription(text.slice(0, 3900))
+        .setFooter({ text: `${start} → ${end}` }).setTimestamp()],
+        allowedMentions: { parse: [] } }).catch(() => {});
+    } catch (e) {
+      logger.warn(`[Cron] Rapport mensuel : ${e.message}`);
+    }
   }
 
   /** Récap hebdomadaire narré : données agrégées uniquement, jamais de contenu privé. */

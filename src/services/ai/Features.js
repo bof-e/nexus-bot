@@ -15,6 +15,8 @@ const FEATURES = {
   tickets_ia:      'Tickets assistés par la base de connaissance',
   carte_joueur:    'Commande /carte (carte de joueur)',
   hall_of_fame:    'Hall of fame (messages cultes + lore)',
+  tournois:        'Tournois auto-organisés (/tournoi)',
+  campagne_clans:  'Campagne de clans hebdomadaire',
 };
 
 const key = (name) => `ai_feature_${name}`;

@@ -44,6 +44,9 @@ module.exports = {
       if (id.startsWith('hof_del_')) {
         return require('../services/HallOfFameService').handleRemove(interaction);
       }
+      if (id.startsWith('tour_')) {
+        return require('../commands/social/tournoi').handleButton(interaction);
+      }
       return;
     }
 

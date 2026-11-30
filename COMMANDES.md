@@ -770,6 +770,9 @@ Bilan des rivalités automatiques (affrontements, victoires, série en cours). S
 ### `/carte [@membre]`
 Carte de joueur : niveau, XP, coins, réputation, clan, série daily et duo vocal préféré. L'embed est généré localement (pas d'API externe). Nécessite `/config ia carte_joueur true`.
 
+### `/tournoi creer`
+Crée un tournoi : jeu, format (élimination simple/double), taille d'équipe, max joueurs, date. Inscriptions par boutons (S'inscrire / Se désinscrire / Lancer). L'organisateur déclare le vainqueur via `/tournoi resultat`. Nécessite `/config ia tournois true`.
+
 **Ce que ça fait** : consentement + consultation des faits durables que Nexus retient sur toi (jeux, main, rang, plateforme, horaires). Rien n'est mémorisé sans `activer`. `tout-oublier` demande confirmation.
 
 ### `/kb ajouter`
