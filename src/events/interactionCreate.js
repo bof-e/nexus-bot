@@ -6,6 +6,7 @@ const ticketCommand       = require('../commands/social/tickets');
 const roleCommand         = require('../commands/admin/reactionrole');
 const giveawayCommand     = require('../commands/social/giveaway');
 const verifyCommand       = require('../commands/admin/verify');
+const tribunalCommand     = require('../commands/social/tribunal');
 const PendingActions      = require('../services/ai/PendingActions');
 const CooldownManager = require('../services/CooldownManager');
 const config = require('../../config');
@@ -33,6 +34,7 @@ module.exports = {
       if (id.startsWith('role_'))     return roleCommand.handleButton(interaction);
       if (id.startsWith('giveaway_')) return giveawayCommand.handleButton(interaction);
       if (id.startsWith('verify_'))   return verifyCommand.handleButton(interaction);
+      if (id.startsWith('tribunal_')) return tribunalCommand.handleButton(interaction);
       return;
     }
 

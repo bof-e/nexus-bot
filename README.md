@@ -95,7 +95,7 @@ Personnalité de rival gaming — sarcastique, compétitif, toujours en personna
 - **Base de connaissance** : règles/FAQ interrogeables — `/kb` (admin)
 - **Menus contextuels** : clic droit sur un message → Demander à Nexus, Résumer, Fact-check, Traduire
 - **Vision** : images jointes analysées (max 4, 5 Mo) — `/config ia vision`
-- **Modération assistée** : détection liens suspects/phishing avec boutons modo — `/config ia mod_lien`
+- **Modération assistée** : détection liens suspects/phishing avec boutons modo — `/config ia mod_lien`. **Désactivé (défaut)** = comportement historique : tout lien hors liste blanche est supprimé. **Activé** = l'IA juge le lien (suppression auto si phishing/arnaque à haute confiance, signalement aux mods sinon).
 - **Secours en cascade** : DeepSeek → Gemini → OpenRouter (modèles `:free`) — chaque provider s'ajoute seulement si sa clé est configurée
 - `/recherche <requête>` — recherche web + résumé sourcé
 

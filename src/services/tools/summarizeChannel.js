@@ -23,6 +23,9 @@ module.exports = {
     if (!channel.permissionsFor(ctx.guild.members.me)?.has(PermissionFlagsBits.ReadMessageHistory)) {
       return { error: 'le bot ne peut pas lire l\'historique de ce salon' };
     }
+    if (!channel.permissionsFor(ctx.member)?.has(PermissionFlagsBits.ReadMessageHistory)) {
+      return { error: 'vous ne pouvez pas lire l\'historique de ce salon' };
+    }
     const limit = Math.min(Math.max(Number(args.limit) || 50, 10), 200);
     // Pagination par pages de 100 (max Discord) jusqu'à `limit` messages
     const collected = [];
