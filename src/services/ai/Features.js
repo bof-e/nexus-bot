@@ -8,6 +8,8 @@ const FEATURES = {
   recap_hebdo:     'Récap hebdomadaire narré',
   matchmaking_lfg: 'Suggestions de coéquipiers dans les LFG',
   vocal_proactif:  'Annonce vocale proactive (clans en vocal)',
+  accueil_ia:      'Accueil IA des nouveaux membres (DM + rôles + suggestions)',
+  rattrapage:      'Commande /rattrapage (résumé de ce qui a été raté)',
 };
 
 const key = (name) => `ai_feature_${name}`;

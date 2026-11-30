@@ -761,6 +761,9 @@ Il en existe au moins 5. Leurs conditions générales sont connues, mais pas les
 ### `/memoire oublier <numéro>`
 ### `/memoire tout-oublier`
 
+### `/rattrapage`
+Résumé éphémère de ce qui s'est dit depuis ton dernier message (ou les dernières 24 h), sur les salons que tu peux lire. Plafond : 3 fois par jour, 300 messages analysés max. Nécessite `/config ia rattrapage true`.
+
 **Ce que ça fait** : consentement + consultation des faits durables que Nexus retient sur toi (jeux, main, rang, plateforme, horaires). Rien n'est mémorisé sans `activer`. `tout-oublier` demande confirmation.
 
 ### `/kb ajouter`

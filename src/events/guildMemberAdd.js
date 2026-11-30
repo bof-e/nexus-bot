@@ -30,5 +30,16 @@ module.exports = {
       // DMs désactivés — pas bloquant
       logger.debug(`[Welcome] DM impossible pour ${member.user.username}`);
     }
+
+    // Accueil IA : questions + rôles + suggestions (fonction désactivée par défaut)
+    try {
+      const Features = require('../services/ai/Features');
+      if (await Features.isEnabled('accueil_ia')) {
+        const OnboardingService = require('../services/OnboardingService');
+        await OnboardingService.start(member);
+      }
+    } catch (e) {
+      logger.warn(`[Onboarding] ${member.user.username} : ${e.message}`);
+    }
   },
 };

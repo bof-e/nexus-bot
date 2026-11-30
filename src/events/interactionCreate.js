@@ -35,6 +35,9 @@ module.exports = {
       if (id.startsWith('giveaway_')) return giveawayCommand.handleButton(interaction);
       if (id.startsWith('verify_'))   return verifyCommand.handleButton(interaction);
       if (id.startsWith('tribunal_')) return tribunalCommand.handleButton(interaction);
+      if (id.startsWith('onb_') || id.startsWith('onbmem_')) {
+        return require('../services/OnboardingService').handleButton(interaction);
+      }
       return;
     }
 

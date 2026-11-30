@@ -105,8 +105,8 @@ Les blocs A, B et C sont corrigés (commits `1e42180` à `38da5cf`) : vérifié 
 
 ### Phase 1 — Accueil & rétention (fonctions 1 et 2)
 
-- [ ] **Fonction 1 — Accueil IA des nouveaux membres** : DM/fill privé, 3 questions à boutons, attribution des rôles de jeux, faits mémoire (avec consentement), 2 suggestions (clan/LFG compatible).
-- [ ] **Fonction 2 — `/rattrapage`** : résumé éphémère depuis dernier message ou 24 h, salons visibles uniquement, 5–8 puces avec liens, plafond 3/jour et 300 messages, cache 30 min par salon.
+- [x] **Fonction 1 — Accueil IA des nouveaux membres** : DM/fill privé, 3 questions à boutons, attribution des rôles de jeux, faits mémoire (avec consentement), 2 suggestions (clan/LFG compatible).
+- [x] **Fonction 2 — `/rattrapage`** : résumé éphémère depuis dernier message ou 24 h, salons visibles uniquement, 5–8 puces, plafond 3/jour et 300 messages, cache 30 min.
 - Config : `accueil_ia`, `rattrapage` dans `/config ia`.
 
 ### Phase 2 — Planification & engagement (fonctions 3 et 10)
