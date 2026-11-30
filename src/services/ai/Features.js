@@ -10,6 +10,8 @@ const FEATURES = {
   vocal_proactif:  'Annonce vocale proactive (clans en vocal)',
   accueil_ia:      'Accueil IA des nouveaux membres (DM + rôles + suggestions)',
   rattrapage:      'Commande /rattrapage (résumé de ce qui a été raté)',
+  planificateur:   'Planificateur de sessions (outil findTimeSlot)',
+  rivalites:       'Rivalités automatiques (/rivalite)',
 };
 
 const key = (name) => `ai_feature_${name}`;

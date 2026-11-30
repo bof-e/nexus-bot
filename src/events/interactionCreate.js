@@ -38,6 +38,9 @@ module.exports = {
       if (id.startsWith('onb_') || id.startsWith('onbmem_')) {
         return require('../services/OnboardingService').handleButton(interaction);
       }
+      if (id.startsWith('riv_')) {
+        return require('../commands/social/rivalite').handleButton(interaction);
+      }
       return;
     }
 

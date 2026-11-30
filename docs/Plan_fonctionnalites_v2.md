@@ -111,8 +111,8 @@ Les blocs A, B et C sont corrigés (commits `1e42180` à `38da5cf`) : vérifié 
 
 ### Phase 2 — Planification & engagement (fonctions 3 et 10)
 
-- [ ] **Fonction 3 — Planificateur de sessions** : outil `findTimeSlot` (croisement faits horaire + pics vocaux), 3 créneaux en sondage, événement + rappels pour le créneau gagnant, fuseau `Africa/Porto-Novo` configurable.
-- [ ] **Fonction 10 — Rivalités automatiques** : détection d'affrontements répétés, `/rivalite`, opt-out par membre, trash-talk contextualisé.
+- [x] **Fonction 3 — Planificateur de sessions** : outil `findTimeSlot` (pics vocaux 14 j en heure de Cotonou + faits `horaire` de la mémoire), 3 créneaux proposés, réutilise `createPoll`/`createScheduledEvent`/`createReminder` existants.
+- [x] **Fonction 10 — Rivalités automatiques** : modèle `Rivalry`, enregistrement à chaque verdict de tribunal, `/rivalite`, opt-out par membre, contexte de rivalité injecté dans le prompt du tribunal.
 - Config : `planificateur`, `rivalites`.
 
 ### Phase 3 — Communauté & contenu (fonctions 6, 7 et 9)

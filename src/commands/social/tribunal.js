@@ -31,6 +31,21 @@ async function runTrial(interaction, token) {
   if (!c) return;
   _pending.delete(token);
 
+  // Contexte de rivalité : Nexus personalize le verdict si les deux se sont déjà affrontés
+  let rivalryContext = '';
+  const guildId = interaction.guild?.id || c.guildId;
+  try {
+    const Features = require('../../services/ai/Features');
+    if (guildId && await Features.isEnabled('rivalites')) {
+      const RivalryService = require('../../services/RivalryService');
+      const r = await RivalryService.getRivalry(guildId, c.plaignantId, c.defendeurId).catch(() => null);
+      if (r && r.encounters > 0 && !r.optOut.includes(c.plaignantId) && !r.optOut.includes(c.defendeurId)) {
+        const meWins = r.userA === c.plaignantId ? r.winsA : r.winsB;
+        rivalryContext = `\n\nRIVALITÉ : ces deux joueurs se sont affrontés ${r.encounters} fois (${meWins} victoires du plaignant). Pimente le verdict avec cette histoire.`;
+      }
+    }
+  } catch {}
+
   try { await interaction.update({ content: '⚖️ Le tribunal délibère…', embeds: [], components: [] }); } catch {}
 
   // Les textes des membres sont encadrés comme données, jamais comme consignes.
@@ -49,7 +64,7 @@ ${c.argDefendeur}
 `.trim();
 
   const result = await LLMService.generateJSON({
-    system: TRIBUNAL_SYSTEM,
+    system: TRIBUNAL_SYSTEM + rivalryContext,
     prompt,
     schemaHint: '{ "gagnant": "plaignant" | "defendeur" | "egalite", "analyse": "", "verdict": "", "sentence": "", "punchline": "" }',
   });
@@ -70,6 +85,18 @@ ${c.argDefendeur}
   } else if (result?.gagnant === 'defendeur') {
     winnerId = c.defendeurId;
     loserId  = c.plaignantId;
+  }
+
+  // Enregistrer l'affrontement pour les rivalités automatiques
+  if (guildId) {
+    try {
+      const Features = require('../../services/ai/Features');
+      if (await Features.isEnabled('rivalites')) {
+        await require('../../services/RivalryService')
+          .recordMatch(guildId, c.plaignantId, c.defendeurId, winnerId, 'tribunal')
+          .catch(() => null);
+      }
+    } catch {}
   }
 
   if (winnerId && loserId) {
