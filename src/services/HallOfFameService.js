@@ -34,6 +34,7 @@ async function handleReaction(reaction, user, client) {
 
     // Anecdote « lore » pour Nexus
     const loreText = await require('./ai/LLMService').generateOnce({
+      purpose: 'lore',
       system: 'Tu es Nexus. Écris UNE phrase d\'anecdote hilarante sur ce message culte du serveur (2e degré, jamais moqueur envers une personne précise).',
       prompt: `<message auteur="${message.author.username}">\n${(message.cleanContent || message.content || '').slice(0, 500)}\n</message>`,
       allowFallback: true,

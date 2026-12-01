@@ -95,6 +95,25 @@ class RandomEventService {
     const enabled = await EventConfig.find({ enabled: true });
     for (const cfg of enabled) this._schedule(cfg);
 
+    // XP Rush : restaurer l'état après un redémarrage
+    const rushUntil = parseInt(await UserRepository.getSetting('xp_rush_until') || '0', 10);
+    if (rushUntil > Date.now()) {
+      const remaining = rushUntil - Date.now();
+      await UserRepository.setSetting('xp_multiplier', '2');
+      await UserRepository.setSetting('event_active', '1');
+      setTimeout(async () => {
+        await UserRepository.setSetting('xp_multiplier', '1');
+        await UserRepository.setSetting('event_active', '0');
+        await UserRepository.setSetting('xp_rush_until', '0');
+        logger.info('[Events] XP Rush restauré puis terminé');
+      }, remaining);
+      logger.info(`[Events] XP Rush restauré (${Math.round(remaining/60000)} min restantes)`);
+    } else if (rushUntil > 0) {
+      await UserRepository.setSetting('xp_multiplier', '1');
+      await UserRepository.setSetting('event_active', '0');
+      await UserRepository.setSetting('xp_rush_until', '0');
+    }
+
     logger.info(`[Events] ${enabled.length} événement(s) planifié(s)`);
   }
 
@@ -214,8 +233,10 @@ class RandomEventService {
 
   async _run_xp_rush(channel) {
     const DURATION_MIN = 30;
+    const rushUntil = Date.now() + DURATION_MIN * 60_000;
     await UserRepository.setSetting('xp_multiplier', '2');
     await UserRepository.setSetting('event_active', '1');
+    await UserRepository.setSetting('xp_rush_until', String(rushUntil));
 
     await channel.send({
       content: '@here',
@@ -234,6 +255,7 @@ class RandomEventService {
     setTimeout(async () => {
       await UserRepository.setSetting('xp_multiplier', '1');
       await UserRepository.setSetting('event_active', '0');
+      await UserRepository.setSetting('xp_rush_until', '0');
       channel.send({
         embeds: [
           embedBuilder.base(0x778899)
@@ -437,6 +459,7 @@ class RandomEventService {
     const boss      = BOSS_LIST[Math.floor(Math.random() * BOSS_LIST.length)];
     let   currentHp = boss.hp;
     const attackers = new Map(); // discordId → total dégâts
+    const attackerNames = new Map(); // discordId → pseudo
     const TIMEOUT_MS = 10 * 60_000;
 
     const buildHpBar = (hp) => {
@@ -489,8 +512,10 @@ class RandomEventService {
       const dmg = Math.floor(Math.random() * 16) + 10; // 10–25
       currentHp = Math.max(0, currentHp - dmg);
       attackers.set(i.user.id, (attackers.get(i.user.id) || 0) + dmg);
+      attackerNames.set(i.user.id, i.user.username);
 
       if (currentHp <= 0) {
+        await i.deferUpdate().catch(() => {});
         return collector.stop('defeated');
       }
 
@@ -518,7 +543,7 @@ class RandomEventService {
           await UserRepository.addCoins(uid, coinsWon).catch(() => {});
           // XP butin proportionnel + XP participation (config.xp.participateEvent)
           const totalXP = xpWon + config.xp.participateEvent;
-          await XPService.addXP(uid, '?', totalXP, channel.guild).catch(() => {});
+          await XPService.addXP(uid, attackerNames.get(uid) || '?', totalXP, channel.guild).catch(() => {});
           lines.push(`<@${uid}> — **${dmg} dégâts** · +${totalXP} XP · +${coinsWon} coins`);
         }
 

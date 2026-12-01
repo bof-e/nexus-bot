@@ -115,11 +115,14 @@ class MissionRepository {
       if (!updated) continue;
 
       if (updated.progress >= mission.goal) {
-        await MissionProgress.updateOne(
-          { _id: updated._id },
-          { completed: true, claimedAt: Date.now() }
+        // Atomique : seul l'appel qui fait passer completed false→true paie.
+        const claimed = await MissionProgress.findOneAndUpdate(
+          { _id: updated._id, completed: false },
+          { completed: true, claimedAt: Date.now() },
+          { new: true }
         );
-        results.push({ mission, completed: true, alreadyDone: false });
+        if (claimed) results.push({ mission, completed: true, alreadyDone: false });
+        else results.push({ mission, completed: false, alreadyDone: true });
       } else {
         results.push({ mission, completed: false, alreadyDone: false });
       }

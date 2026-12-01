@@ -60,6 +60,7 @@ class RSSService {
     if (!raw || raw.length < 50) return;
 
     const summary = await require('./ai/LLMService').generateOnce({
+      purpose: 'recap',
       system: 'Résume ce patch note de jeu vidéo en 3-4 phrases factuelles (français) : nouveautés, équilibrages, dates importantes. Pas de commentaire.',
       prompt: `Jeu : ${game}\nTitre : ${item.title}\nContenu :\n${raw.slice(0, 8000)}`,
       allowFallback: false,

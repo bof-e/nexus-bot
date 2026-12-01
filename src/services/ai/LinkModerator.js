@@ -41,6 +41,7 @@ async function classify(url, messageContent) {
   if (hit && Date.now() - hit.at < (hit.categorie === 'ok' ? OK_TTL : GRAVE_TTL)) return hit;
 
   const json = await LLMService.generateJSON({
+    purpose: 'moderation',
     system: SYSTEM,
     prompt: `Message : """${String(messageContent).slice(0, 800)}"""\nLien analysé (domaine : ${domain}) : ${url}`,
     schemaHint: '{ "categorie": "ok", "confiance": 0, "raison": "" }',

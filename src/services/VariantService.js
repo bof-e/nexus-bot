@@ -53,6 +53,7 @@ async function get(key) {
 async function generateMonthly() {
   try {
     const result = await LLMService.generateJSON({
+      purpose: 'variant',
       system: `Tu es Nexus, l'IA sarcastique d'un serveur Discord gaming.
 Réécris les formulations suivantes pour qu'elles varient d'une fois sur l'autre, GARDANT le même sens et le même ton.
 Règles : une phrase courte chacune, emoji OK, JAMAIS de "</", JSON strict.`,

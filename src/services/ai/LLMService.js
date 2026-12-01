@@ -165,23 +165,23 @@ async function complete(params, { allowFallback = true, tier = 'chat' } = {}) {
   }
 }
 
-async function chatCompletion({ messages, tools, maxTokens = 800, temperature = 0.85, topP = 0.95, responseFormat = null, allowFallback = true, tier = 'chat' }) {
+async function chatCompletion({ messages, tools, maxTokens = 800, temperature = 0.85, topP = 0.95, responseFormat = null, allowFallback = true, tier = 'chat', purpose = 'chat' }) {
   const params = { messages, max_tokens: maxTokens, temperature, top_p: topP };
   if (tools?.length) params.tools = tools;
   if (responseFormat) params.response_format = responseFormat;
   const { message, usage, provider } = await complete(params, { allowFallback, tier });
-  UsageTracker.record(usage, provider).catch(() => {});
+  UsageTracker.record(usage, provider, purpose).catch(() => {});
   return { message, provider };
 }
 
 /** Appel ponctuel sans historique ni outils. Renvoie le texte ou null. */
-async function generateOnce({ system, prompt, allowFallback = true, tier = 'chat' }) {
+async function generateOnce({ system, prompt, allowFallback = true, tier = 'chat', purpose = 'chat' }) {
   if (!enabled) return null;
   const messages = [];
   if (system) messages.push({ role: 'system', content: system });
   messages.push({ role: 'user', content: prompt });
   try {
-    const { message, provider } = await chatCompletion({ messages, maxTokens: 800, allowFallback, tier });
+    const { message, provider } = await chatCompletion({ messages, maxTokens: 800, allowFallback, tier, purpose });
     return message?.content?.trim() || null;
   } catch (err) {
     logger.warn(`[LLM] generateOnce (${err.kind || err.status || 'err'}) : ${err.message}`);
@@ -190,7 +190,7 @@ async function generateOnce({ system, prompt, allowFallback = true, tier = 'chat
 }
 
 /** Sortie JSON structurée. Renvoie l'objet parsé ou null. */
-async function generateJSON({ system, prompt, schemaHint, allowFallback = true, tier = 'smart' }) {
+async function generateJSON({ system, prompt, schemaHint, allowFallback = true, tier = 'smart', purpose = 'chat' }) {
   if (!enabled) return null;
   const sys = (system ? system + '\n' : '') + 'Réponds uniquement en json valide.';
   const user = prompt + (schemaHint ? `\n\nFormat json attendu : ${schemaHint}` : '');
@@ -206,6 +206,7 @@ async function generateJSON({ system, prompt, schemaHint, allowFallback = true, 
         temperature: 0.4,
         allowFallback,
         tier,
+        purpose,
       });
       const text = message?.content?.trim();
       if (!text) return null;

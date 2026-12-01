@@ -21,7 +21,7 @@ class UsageTracker {
    * Enregistre l'usage d'une réponse chat.completions.
    * provider : 'deepseek' | 'gemini' (le secours n'entame pas le budget).
    */
-  async record(usage, provider = 'deepseek') {
+  async record(usage, provider = 'deepseek', purpose = 'chat') {
     if (!usage) return;
     const input  = usage.prompt_tokens     || 0;
     const output = usage.completion_tokens || 0;
@@ -38,6 +38,10 @@ class UsageTracker {
         ? (input - cached) * PRICE_INPUT + cached * PRICE_INPUT_CACHE + output * PRICE_OUTPUT
         : 0,
     };
+    // Ventilation par finalité (initiatives, recap, memory…) —Objet souple, pas de schéma strict.
+    if (purpose && purpose !== 'chat') {
+      inc[`byPurpose.${purpose}`] = 1;
+    }
 
     try {
       await AIUsage.findOneAndUpdate(

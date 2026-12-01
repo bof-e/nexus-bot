@@ -33,6 +33,7 @@ module.exports = {
       const dureeMins = interaction.options.getInteger('duree') ?? 30;
       await UserRepository.setSetting('xp_multiplier', '2');
       await UserRepository.setSetting('event_active', '1');
+      await UserRepository.setSetting('xp_rush_until', String(Date.now() + dureeMins * 60_000));
 
       logger.info(`[Event] XP x2 démarré par ${interaction.user.username} pour ${dureeMins}min`);
 
@@ -52,6 +53,7 @@ module.exports = {
         _eventTimer = null;
         await UserRepository.setSetting('xp_multiplier', '1');
         await UserRepository.setSetting('event_active', '0');
+        await UserRepository.setSetting('xp_rush_until', '0');
         interaction.channel.send({
           embeds: [embedBuilder.base(embedBuilder.COLORS.neutral)
             .setTitle('⏱️ Événement XP x2 terminé')
@@ -67,6 +69,7 @@ module.exports = {
     if (sub === 'stop') {
       await UserRepository.setSetting('xp_multiplier', '1');
       await UserRepository.setSetting('event_active', '0');
+      await UserRepository.setSetting('xp_rush_until', '0');
       // BUG FIX: annuler le timer si l'événement est arrêté manuellement
       if (_eventTimer) { clearTimeout(_eventTimer); _eventTimer = null; }
       logger.info(`[Event] Arrêté par ${interaction.user.username}`);

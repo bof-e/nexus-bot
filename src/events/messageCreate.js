@@ -101,7 +101,8 @@ module.exports = {
 
     // ── XP sur message (inchangé) ─────────────────────────────────────
     try {
-      await XPService.tryAddMessageXP(message.author.id, message.author.username);
+      const xpRes = await XPService.tryAddMessageXP(message.author.id, message.author.username);
+      message._xpPrevMessageAt = xpRes?.prevMessageAt || null;
     } catch (e) {
       logger.debug(`[Message] XP erreur : ${e.message}`);
     }
@@ -135,7 +136,7 @@ module.exports = {
     if (!RateLimiter.acquire(message.author.id, message.channel.id)) return;
 
     // Shadow badge : fantôme (retour après absence)
-    await ShadowBadgeService.onReturnAfterSilence(message.author.id).catch(() => {});
+    await ShadowBadgeService.onReturnAfterSilence(message.author.id, message._xpPrevMessageAt).catch(() => {});
     ShadowBadgeService.updateLastSeen(message.author.id);
 
     const userText = cleanContent(message, client.user.id);

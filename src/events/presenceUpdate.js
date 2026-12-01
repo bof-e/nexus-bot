@@ -100,7 +100,7 @@ module.exports = {
         const hoursCap = Math.max(1, Math.ceil(duration / 3600));
         const xpEarned = Math.min(rawXP, config.xp.maxPerHourPlaying * hoursCap);
         if (xpEarned > 0) {
-          await MissionRepository.progress(user.id, 'game_minutes', Math.floor(duration / 60));
+          await XPService.progressMission(user.id, user.username, 'game_minutes', Math.floor(duration / 60), guild);
           const result = await XPService.addXP(user.id, user.username, xpEarned, guild);
           await _handleXPEvents(result, user, channel);
         }
@@ -130,7 +130,7 @@ module.exports = {
         const switchHoursCap = Math.max(1, Math.ceil(switchDuration / 3600));
         const switchXP       = Math.min(switchRawXP, config.xp.maxPerHourPlaying * switchHoursCap);
         if (switchXP > 0) {
-          await MissionRepository.progress(user.id, 'game_minutes', Math.floor(switchDuration / 60));
+          await XPService.progressMission(user.id, user.username, 'game_minutes', Math.floor(switchDuration / 60), guild);
           const switchResult = await XPService.addXP(user.id, user.username, switchXP, guild);
           await _handleXPEvents(switchResult, user, channel);
         }

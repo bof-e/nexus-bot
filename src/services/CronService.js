@@ -37,8 +37,13 @@ class CronService {
     // Nettoyage des sondages expirés toutes les 5 minutes
     cron.schedule('*/5 * * * *', () => this._closeExpiredPolls(client));
 
-    // Multiplicateur XP temporaire (reset à minuit)
-    cron.schedule('0 0 * * *', () => UserRepository.setSetting('xp_multiplier', '1'));
+    // Multiplicateur XP temporaire (reset à minuit, sauf XP Rush encore actif)
+    cron.schedule('0 0 * * *', async () => {
+      const rushUntil = parseInt(await UserRepository.getSetting('xp_rush_until') || '0', 10);
+      if (rushUntil <= Date.now()) {
+        await UserRepository.setSetting('xp_multiplier', '1');
+      }
+    });
 
     // Reset quotidien de la bourse aux emojis (minuit UTC)
     cron.schedule('0 0 * * *', () => this._resetBourse());
@@ -148,6 +153,7 @@ class CronService {
 
       const LLMService = require('./ai/LLMService');
       const text = await LLMService.generateOnce({
+        purpose: 'recap',
         system: 'Tu es Nexus. Rédige un mini-rapport mensuel de santé du serveur Discord en 5-6 phrases : tendances, points forts, alertes, 3 recommandations concrètes. Ton sarcastique mais utile.',
         prompt: `Période ${start} → ${end} (${days} jours). Données agrégées : ${JSON.stringify({ totals, moyennes: { actifsJour: Math.round(totals.active / days), vocalMinJour: Math.round(totals.voice / days), coutIA: totals.cost.toFixed(2) } })}`,
         allowFallback: true, tier: 'smart',
@@ -211,6 +217,7 @@ class CronService {
 
       const LLMService = require('./ai/LLMService');
       const text = await LLMService.generateOnce({
+        purpose: 'recap',
         system: 'Tu es Nexus. Rédige un récap hebdomadaire du serveur Discord en 6-8 phrases, ton sarcastique et courtois, sections : faits marquants, duos vocaux, territoires, tops XP. Données agrégées uniquement, jamais de contenu privé.',
         prompt: JSON.stringify(data),
         allowFallback: false,

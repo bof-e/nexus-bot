@@ -154,12 +154,31 @@ class XPService {
         await UserRepository.addCoins(discordId, r.mission.coins);
         newBadges.push({ emoji: '🎯', name: r.mission.name, desc: r.mission.desc });
       }
-      if (newStreak >= 7) await MissionRepository.progress(discordId, 'streak_7');
+      if (newStreak >= 7) await this.progressMission(discordId, username, 'streak_7');
     } catch (err) {
       logger.error(`[XPService] Erreur progression mission daily pour ${discordId} : ${err.message}`);
     }
 
     return { success: true, xp: xpResult.gained, streak: newStreak, newBadges, events: allEvents };
+  }
+
+  /**
+   * Progression de mission + paiement atomique (XP via addXP → niveaux, multiplicateurs,
+   * coins auto, XP clan ; coins bonus via addCoins). La complétion est atomique dans
+   * MissionRepository.progress : seul l'appel qui fait passer completed false→true paie.
+   * Retourne { completed: [{mission,xpEvents}], events }.
+   */
+  async progressMission(discordId, username, trigger, amount = 1, guild = null) {
+    const results = await MissionRepository.progress(discordId, trigger, amount);
+    const events = [];
+    const completed = [];
+    for (const r of results.filter(r => r.completed)) {
+      const mRes = await this.addXP(discordId, username, r.mission.xp, guild);
+      if (Array.isArray(mRes?.events)) events.push(...mRes.events);
+      if (r.mission.coins > 0) await UserRepository.addCoins(discordId, r.mission.coins);
+      completed.push({ mission: r.mission });
+    }
+    return { completed, events };
   }
 
   /** XP pour message (cooldown anti-spam). */
@@ -171,9 +190,12 @@ class XPService {
 
     if (now - lastMessageXP < cooldownMs) return null;
 
+    const prevMessageAt = lastMessageXP || null;
     await UserRepository.updateLastMessageXP(discordId, now);
-    await MissionRepository.progress(discordId, 'message');
-    return this.addXP(discordId, username, config.xp.firstMessageDay);
+    await this.progressMission(discordId, username, 'message');
+    const res = await this.addXP(discordId, username, config.xp.firstMessageDay);
+    res.prevMessageAt = prevMessageAt;
+    return res;
   }
 
   /** Vérifie et attribue les badges de temps de jeu. */

@@ -12,8 +12,12 @@ class SeasonRepository {
     return s ? parseInt(s.value, 10) : Date.now();
   }
 
-  /** Snapshot XP actuel de tous les users dans SeasonStat. */
-  async snapshot(season) {
+  _lastSnapshotAt = 0;
+
+  /** Snapshot XP actuel de tous les users dans SeasonStat. Throttle 10 min sauf force=true. */
+  async snapshot(season, force = false) {
+    if (!force && Date.now() - this._lastSnapshotAt < 10 * 60_000) return 0;
+    this._lastSnapshotAt = Date.now();
     const users = await User.find().lean();
     const ops = users.map(u => ({
       updateOne: {
@@ -29,7 +33,7 @@ class SeasonRepository {
   /** Archive + reset XP + incrément de saison. */
   async endSeason(season) {
     // 1. Snapshot final
-    await this.snapshot(season);
+    await this.snapshot(season, true);
     // 2. Attribuer rangs finaux
     const stats = await SeasonStat.find({ season }).sort({ xp: -1 });
     const ops = stats.map((s, i) => ({

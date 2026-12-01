@@ -39,8 +39,13 @@ async function extract({ guildId, discordId, userText, replyText }) {
   if (!memoryEnabled() || !discordId) return;
   try {
     if (!(await hasConsent(discordId))) return;
+    // Filtre bon marché : pas d'appel LLM pour les messages trop courts ou sans
+    // tournure à la première personne (rien d'extractible).
+    const t = String(userText || '').trim();
+    if (t.length < 25 || !/\b(je|j'|mon|ma|mes|moi|je suis|j'aime|je joue|je préfère)\b/i.test(t)) return;
     const json = await LLMService.generateJSON({
       system: EXTRACT_SYSTEM,
+      purpose: 'memory',
       prompt: `Message du membre : """\n${String(userText).slice(0, 1500)}\n"""\nRéponse de Nexus : """\n${String(replyText).slice(0, 1500)}\n"""`,
       schemaHint: '{ "faits": [{ "texte": "", "categorie": "" }] }',
       tier: 'smart',

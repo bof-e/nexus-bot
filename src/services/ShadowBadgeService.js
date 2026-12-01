@@ -77,9 +77,13 @@ class ShadowBadgeService {
     _ghost.set(discordId, Date.now());
   }
 
-  /** À appeler quand quelqu'un parle à l'IA après une longue absence. */
-  async onReturnAfterSilence(discordId) {
-    const last = _ghost.get(discordId);
+  /**
+   * À appeler quand quelqu'un parle à l'IA après une longue absence.
+   * prevMessageAt : lastMessageXP persisté d'avant ce message (survit aux redémarrages).
+   * Sans lui, repli sur la Map en mémoire.
+   */
+  async onReturnAfterSilence(discordId, prevMessageAt = null) {
+    const last = prevMessageAt || _ghost.get(discordId);
     if (last && Date.now() - last > 7 * 24 * 3600_000) {
       const awarded = await BadgeRepository.award(discordId, 'shadow_ghost');
       _ghost.set(discordId, Date.now());

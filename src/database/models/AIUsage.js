@@ -9,6 +9,8 @@ const aiUsageSchema = new mongoose.Schema({
   estimatedUsd:     { type: Number, default: 0 },
   embeddingCalls:   { type: Number, default: 0 },
   fallbackRequests: { type: Number, default: 0 },
+  // Ventilation par finalité : { chat: n, initiative: n, recap: n, memory: n… }
+  byPurpose:        { type: mongoose.Schema.Types.Mixed, default: {} },
 });
 
 module.exports = mongoose.model('AIUsage', aiUsageSchema);

@@ -7,41 +7,49 @@ const { QUIZ_JUDGE_PROMPT } = require('../../services/ai/prompts');
 const logger = require('../../utils/logger');
 const fs = require('fs');
 const path = require('path');
+const Setting = require('../../database/models/Setting');
 
 const quizDataPath = path.join(__dirname, '../../database/quizData.json');
-const quizHistoryPath = path.join(__dirname, '../../database/quizHistory.json');
 
 let QUESTIONS = [];
 try {
   QUESTIONS = JSON.parse(fs.readFileSync(quizDataPath, 'utf8'));
 } catch (err) {
-  console.error('[Quiz] Erreur chargement quizData.json:', err);
+  logger.error('[Quiz] Erreur chargement quizData.json:', err);
 }
 
-// Charger l'historique des questions déjà répondues
+// Historique des questions répondues — persisté en base (Setting), plus de fichier local.
 let QUIZ_HISTORY = {};
-try {
-  QUIZ_HISTORY = JSON.parse(fs.readFileSync(quizHistoryPath, 'utf8'));
-} catch (err) {
-  QUIZ_HISTORY = {};
-}
+let _historyLoaded = false;
 
-// Sauvegarder l'historique
-function saveQuizHistory() {
+async function ensureHistoryLoaded() {
+  if (_historyLoaded) return;
+  _historyLoaded = true;
   try {
-    fs.writeFileSync(quizHistoryPath, JSON.stringify(QUIZ_HISTORY, null, 2), 'utf8');
+    const doc = await Setting.findOne({ key: 'quiz_history' }).lean();
+    if (doc?.value) QUIZ_HISTORY = JSON.parse(doc.value);
   } catch (err) {
-    console.error('[Quiz] Erreur sauvegarde quizHistory.json:', err);
+    logger.warn('[Quiz] Historique illisible : ' + err.message);
   }
 }
 
+function saveQuizHistory() {
+  Setting.findOneAndUpdate(
+    { key: 'quiz_history' },
+    { value: JSON.stringify(QUIZ_HISTORY) },
+    { upsert: true }
+  ).catch(err => logger.warn('[Quiz] Sauvegarde historique : ' + err.message));
+}
+
 // Obtenir les questions déjà répondues par un utilisateur
-function getAnsweredQuestions(userId) {
+async function getAnsweredQuestions(userId) {
+  await ensureHistoryLoaded();
   return QUIZ_HISTORY[userId] || [];
 }
 
 // Marquer une question comme répondue par un utilisateur
-function markQuestionAsAnswered(userId, questionIndex) {
+async function markQuestionAsAnswered(userId, questionIndex) {
+  await ensureHistoryLoaded();
   if (!QUIZ_HISTORY[userId]) {
     QUIZ_HISTORY[userId] = [];
   }
@@ -140,7 +148,7 @@ module.exports = {
         embeds: [initialEmbed],
         components: [row1, row2],
         fetchReply: true
-      }).catch(err => console.error('[Quiz] Erreur reply initial:', err));
+      }).catch(err => logger.error('[Quiz] Erreur reply initial:', err));
 
       if (!response) return;
 
@@ -176,7 +184,7 @@ module.exports = {
     }
 
     // Mélanger les questions pour éviter les répétitions et exclure celles déjà répondues
-    const answeredQuestions = getAnsweredQuestions(interaction.user.id);
+    const answeredQuestions = await getAnsweredQuestions(interaction.user.id);
     const availableQuestions = filteredQuestions.filter((q, index) => {
       const globalIndex = QUESTIONS.indexOf(q);
       return !answeredQuestions.includes(globalIndex);
@@ -200,7 +208,7 @@ module.exports = {
       // Marquer la question comme répondue
       const globalIndex = QUESTIONS.indexOf(question);
       if (globalIndex !== -1) {
-        markQuestionAsAnswered(interaction.user.id, globalIndex);
+        await markQuestionAsAnswered(interaction.user.id, globalIndex);
       }
 
       const quizEmbed = embedBuilder.quiz(question, rarityColor, timeoutSec)
@@ -257,7 +265,7 @@ module.exports = {
             totalXP += question.xp;
             correctCount++;
 
-            await MissionRepository.progress(buttonInteraction.user.id, 'quiz_answered').catch(() => {});
+            await XPService.progressMission(buttonInteraction.user.id, nameToUse, 'quiz_answered', 1, interaction.guild).catch(() => {});
             await XPService.addXP(buttonInteraction.user.id, nameToUse, question.xp, interaction.guild).catch(() => {});
             
             await buttonInteraction.update({
@@ -305,7 +313,7 @@ module.exports = {
             totalXP += question.xp;
             correctCount++;
 
-            await MissionRepository.progress(msg.author.id, 'quiz_answered').catch(() => {});
+            await XPService.progressMission(msg.author.id, nameToUse, 'quiz_answered', 1, interaction.guild).catch(() => {});
             await XPService.addXP(msg.author.id, nameToUse, question.xp, interaction.guild).catch(() => {});
             
             await msg.reply({

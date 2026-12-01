@@ -106,8 +106,8 @@ module.exports = {
 
     // Toujours incrémenter duel_played (égalité ou pas)
     if (!winner) {
-      await MissionRepository.progress(challenger.id, 'duel_played');
-      await MissionRepository.progress(target.id, 'duel_played');
+      await XPService.progressMission(challenger.id, challenger.username, 'duel_played', 1, interaction.guild).catch(() => {});
+      await XPService.progressMission(target.id, target.username, 'duel_played', 1, interaction.guild).catch(() => {});
     }
     if (winner) {
       const xp = config.xp.winDuel;
@@ -119,14 +119,14 @@ module.exports = {
       // Win streak
       const streak = await UserRepository.recordDuelWin(winner.id);
       await UserRepository.resetDuelStreak(loser.id);
-      await MissionRepository.progress(winner.id, 'duel_won');
+      await XPService.progressMission(winner.id, winner.username, 'duel_won', 1, interaction.guild).catch(() => {});
 
       // Badge spécial : 5 victoires consécutives
       if (streak >= 5) {
         await BadgeRepository.award(winner.id, 'undefeated');
       }
-      await MissionRepository.progress(winner.id, 'duel_played');
-      await MissionRepository.progress(loser.id, 'duel_played');
+      await XPService.progressMission(winner.id, winner.username, 'duel_played', 1, interaction.guild).catch(() => {});
+      await XPService.progressMission(loser.id, loser.username, 'duel_played', 1, interaction.guild).catch(() => {});
       await ShadowBadgeService.onDuelLoss(loser.id);
       await BadgeRepository.award(winner.id, 'fighter');
       const updatedWinner = await UserRepository.incrementDuelWins(winner.id);
