@@ -160,6 +160,12 @@ class RandomEventService {
     try {
       await EventConfig.updateOne({ eventId }, { lastTriggeredAt: Date.now() });
       await this['_run_' + eventId](channel);
+      try {
+        require('./NexusBus').publish('event.finished', {
+          guildId: channel.guild?.id || null, channelId: channel.id,
+          data: { eventId },
+        });
+      } catch {}
       logger.info(`[Events] "${eventId}" déclenché dans #${channel.name}`);
     } catch (e) {
       logger.error(`[Events] Erreur lors de "${eventId}" : ${e.message}`);

@@ -104,6 +104,14 @@ module.exports = {
       loser = challenger;
     }
 
+    try {
+      require('../../services/NexusBus').publish('duel.finished', {
+        guildId: interaction.guild?.id || null,
+        actors: [challenger.id, target.id],
+        data: { winnerId: winner?.id || null, draw: !winner },
+      });
+    } catch {}
+
     // Toujours incrémenter duel_played (égalité ou pas)
     if (!winner) {
       await XPService.progressMission(challenger.id, challenger.username, 'duel_played', 1, interaction.guild).catch(() => {});

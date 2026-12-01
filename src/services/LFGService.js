@@ -16,6 +16,12 @@ class LFGService {
       return { error: 'existing', message: 'Ce membre a déjà un LFG ouvert.' };
     }
     const post = await LFGRepository.create(discordId, game, description, slots, durationH);
+    try {
+      require('./NexusBus').publish('lfg.created', {
+        guildId: channel.guild?.id || null, actors: [discordId], channelId: channel.id,
+        data: { game, slots },
+      });
+    } catch {}
 
     // Phase 4 : matchmaking — suggérer des coéquipiers compatibles (sans ping)
     let suggestions = '';

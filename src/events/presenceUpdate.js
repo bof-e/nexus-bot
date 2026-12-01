@@ -58,6 +58,7 @@ module.exports = {
 
         await UserRepository.findOrCreate(user.id, user.username);
         await GameRepository.startSession(user.id, newGame.name);
+        try { require('../services/NexusBus').publish('game.started', { guildId: guild?.id || null, actors: [user.id], data: { game: newGame.name } }); } catch {}
 
         const description = randomResponses.get('startPlaying', newGame.name, {
           user: user.username,
@@ -76,6 +77,7 @@ module.exports = {
         if (_isDuplicate(`${user.id}:stop:${oldGame.name}`)) return;
 
         const duration = await GameRepository.endSession(user.id, oldGame.name);
+        try { require('../services/NexusBus').publish('game.stopped', { guildId: guild?.id || null, actors: [user.id], data: { game: oldGame.name, duration } }); } catch {}
         const userStats = await GameRepository.getUserGameStats(user.id);
         const totalForGame = userStats[oldGame.name] || 0;
         const durationStr = _formatDuration(duration);
@@ -102,7 +104,6 @@ module.exports = {
         if (xpEarned > 0) {
           await XPService.progressMission(user.id, user.username, 'game_minutes', Math.floor(duration / 60), guild);
           const result = await XPService.addXP(user.id, user.username, xpEarned, guild);
-          await _handleXPEvents(result, user, channel);
         }
 
         const newBadges = await XPService.checkGameBadges(user.id, totalForGame);
@@ -124,6 +125,11 @@ module.exports = {
         // Terminer l'ancienne session ET calculer l'XP (même logique que stop)
         const switchDuration = await GameRepository.endSession(user.id, oldGame.name);
         await GameRepository.startSession(user.id, newGame.name);
+        try {
+          const NexusBus = require('../services/NexusBus');
+          NexusBus.publish('game.stopped', { guildId: guild?.id || null, actors: [user.id], data: { game: oldGame.name, duration: switchDuration } });
+          NexusBus.publish('game.started', { guildId: guild?.id || null, actors: [user.id], data: { game: newGame.name } });
+        } catch {}
 
         // XP pour la session de l'ancien jeu (même formule que stop)
         const switchRawXP    = Math.floor((switchDuration / 60) * config.xp.perMinutePlaying);
@@ -132,7 +138,6 @@ module.exports = {
         if (switchXP > 0) {
           await XPService.progressMission(user.id, user.username, 'game_minutes', Math.floor(switchDuration / 60), guild);
           const switchResult = await XPService.addXP(user.id, user.username, switchXP, guild);
-          await _handleXPEvents(switchResult, user, channel);
         }
 
         const description = randomResponses.get('switchGame', null, {
@@ -155,33 +160,9 @@ module.exports = {
   },
 };
 
-async function _handleXPEvents(result, user, channel) {
-  // BUG FIX: ne pas tenter d'envoyer si channel est null (notifications désactivées ou canal introuvable)
-  if (!channel) return;
-  for (const event of result.events) {
-    if (event.type === 'levelUp') {
-      const msg = randomResponses.get('levelUp', null, {
-        user: user.username,
-        level: event.level,
-        rank: event.rank,
-      });
-      const embed = new EmbedBuilder()
-        .setColor(0xEF9F27)
-        .setDescription(msg)
-        .setThumbnail(user.displayAvatarURL({ size: 64 }))
-        .setTimestamp();
-      await channel.send({ embeds: [embed] }).catch(err => logger.warn('[Presence] Envoi level-up impossible : ' + err.message));
-    }
-    if (event.type === 'badge') {
-      const embed = new EmbedBuilder()
-        .setColor(0xEF9F27)
-        .setDescription(`🏅 <@${user.id}> débloque le badge **${event.badge.emoji} ${event.badge.name}** ! *${event.badge.desc}*`)
-        .setThumbnail(user.displayAvatarURL({ size: 64 }))
-        .setTimestamp();
-      await channel.send({ embeds: [embed] }).catch(err => logger.warn('[Presence] Envoi badge XP impossible : ' + err.message));
-    }
-  }
-}
+// Les level-up et badges XP sont annoncés par l'Announcer via le bus
+// (level.up / badge.awarded publiés par XPService.addXP). Ici il ne reste
+// que les badges de temps de jeu, annoncés dans le bloc dédié.
 
 function _formatDuration(seconds) {
   if (seconds < 60) return `${seconds}s`;

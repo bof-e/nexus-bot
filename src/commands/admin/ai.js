@@ -151,6 +151,17 @@ module.exports = {
         memoryCount = String(await MemoryItem.countDocuments({ kind: 'user_fact' }));
       } catch { /* modèle pas encore créé */ }
 
+      // Pouls du serveur (phase 1 — capteur d'ambiance)
+      let pulseLine = '_Capteur indisponible_';
+      try {
+        const PulseService = require('../../services/PulseService');
+        const sit = await PulseService.situation(interaction.guildId);
+        const moodFr = { mort: '💀 mort', calme: '😴 calme', normal: '🙂 normal', chaud: '🔥 chaud', inconnu: '❔ inconnu' }[sit.mood] || sit.mood;
+        pulseLine = `${moodFr} · ~${sit.msgRate} msg/5min (base ${sit.baselineRate ?? '—'}) · ${sit.authors} auteurs · ${sit.voice} en vocal` +
+          (sit.playing.length ? `
+🎮 ${sit.playing.slice(0, 3).map(g => `${g.game} (${g.n})`).join(' · ')}` : '');
+      } catch {}
+
       const embed = embedBuilder.base(st.enabled ? 0x43B581 : 0xF04747)
         .setTitle('🤖 Statut du système IA')
         .addFields(
@@ -167,6 +178,7 @@ module.exports = {
           { name: 'Recherche web',       value: searchBackend, inline: false },
           { name: 'Salon IA dédié',      value: aiChannel, inline: false },
           { name: 'Faits mémorisés',     value: memoryCount, inline: true },
+          { name: 'Pouls du serveur',     value: pulseLine, inline: false },
         )
         .setFooter({ text: 'Nexus · /ai salon pour configurer le salon dédié' });
 

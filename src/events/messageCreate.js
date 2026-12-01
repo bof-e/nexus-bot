@@ -107,6 +107,9 @@ module.exports = {
       logger.debug(`[Message] XP erreur : ${e.message}`);
     }
 
+    // Capteur de rythme (O(1), mémoire) — tout message humain du serveur
+    try { require('../services/PulseService').recordMessage(message.guildId, message.channelId, message.author.id); } catch {}
+
     // ── Réponse IA ───────────────────────────────────────────────────
     if (!LLMService.enabled) return;
 

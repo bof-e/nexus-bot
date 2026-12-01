@@ -83,3 +83,13 @@ Pour activer les logs de modération et d'auto-mod :
 ---
 
 *Nexus v2.3 — "Ez game, ez life."*
+
+
+## Système nerveux (Phase 1 du plan d'évolution)
+
+- **NexusBus** (`src/services/NexusBus.js`) : bus d'événements observationnel. Les services publient des faits (`xp.gained`, `level.up`, `badge.awarded`, `mission.completed`, `duel.finished`, `quiz.answered`, `voice.joined/left`, `game.started/stopped`, `event.finished`, `lfg.*`, `territory.captured`). Aucun effet de bord ne remonte vers le producteur.
+- **Announcer** : voix unique des reconnaissances — fusionne niveau/badge/mission d'un membre sur 60 s, 1 message / 10 min, dans le salon gaming (respecte `notifications_enabled`). Les badges secrets ont une formulation dédiée.
+- **PulseService** : capteur de rythme — compteurs 5 min en mémoire, vocal via VoiceTracker, jeux via présences, baseline EWMA par (jour × heure de Cotonou) consolidée horairement dans `PulseBaseline`. `situation()` expose l'ambiance (mort/calme/normal/chaud) — visible dans `/ai statut` (section « Pouls »).
+- **ClanDailyXP** : XP de clan par jour, flush groupé 1/min (TTL 45 j) — base de la course des clans.
+- **Territoires** : le crédit XP de clan se fait par cron 1/min (avant : seulement lors d'événements vocaux) ; la capture est annoncée dans le salon gaming au lieu de renommer le salon du propriétaire.
+- **Toujours aucun comportement autonome** : aucune initiative spontanée (phase 2, mode `off` par défaut).

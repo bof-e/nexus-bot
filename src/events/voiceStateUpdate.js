@@ -16,6 +16,9 @@ const TERRITORY_XP_PER_MIN = 2;
 
 module.exports = {
   name: 'voiceStateUpdate',
+  // Exposé pour le cron de crédit territorial (1/min) — channelId → { clanId, startTs }
+  territoryTracking: _voiceTracking,
+  territoryXpPerMin: TERRITORY_XP_PER_MIN,
   async execute(oldState, newState, client) {
     // Suivi vocal (métadonnées) — EN PREMIER, avant le `return` anticipé plus bas.
     try {
@@ -25,6 +28,19 @@ module.exports = {
     }
 
     const guild = newState.guild || oldState.guild;
+
+    // Bus : faits vocaux (observationnels)
+    try {
+      const member = newState.member || oldState.member;
+      if (guild?.id && member && !member.user?.bot) {
+        const NexusBus = require('../services/NexusBus');
+        if (!oldState.channelId && newState.channelId) {
+          NexusBus.publish('voice.joined', { guildId: guild.id, actors: [member.id], channelId: newState.channelId });
+        } else if (oldState.channelId && !newState.channelId) {
+          NexusBus.publish('voice.left', { guildId: guild.id, actors: [member.id], channelId: oldState.channelId });
+        }
+      }
+    } catch {}
 
     // ── 1. Création automatique de salon temporaire (Hub) ─────────────────
     const hubChannelId = config.channels.voiceHub;
@@ -117,27 +133,7 @@ async function _updateTerritory(guild, channel, channelId) {
   const now = Date.now();
 
   if (prev && prev.clanId === dominant._id.toString()) {
-    // Même clan — calculer les minutes écoulées et donner XP
-    const minutesElapsed = Math.floor((now - prev.startTs) / 60_000);
-    if (minutesElapsed > 0) {
-      const xpGain = minutesElapsed * TERRITORY_XP_PER_MIN;
-      await ClanRepository.addXP(dominant._id, xpGain);
-      _voiceTracking.set(channelId, { clanId: dominant._id.toString(), startTs: now });
-
-      // Mettre à jour ou créer l'entrée de territoire
-      await VoiceTerritory.findOneAndUpdate(
-        { channelId },
-        {
-          clanId:   dominant._id.toString(),
-          clanName: dominant.name,
-          clanTag:  dominant.tag,
-          $inc: { minutesHeld: minutesElapsed },
-        },
-        { upsert: true }
-      );
-
-      logger.debug('[Voice] Territoire : [' + dominant.tag + '] tient ' + channelId + ' (+' + xpGain + ' XP clan)');
-    }
+    // Même clan — le crédit de minutes est assuré par le cron (1/min), pas ici.
   } else {
     // Nouveau clan dominant — capture !
     const previousTerritory = await VoiceTerritory.findOne({ channelId });
@@ -152,10 +148,23 @@ async function _updateTerritory(guild, channel, channelId) {
     );
 
     if (wasCaptured) {
-      // Renommer le salon pour afficher le clan capturant
+      logger.info('[Voice] 🏴 Territoire capturé par [' + dominant.tag + '] dans ' + channelId);
       try {
-        await channel.setName('[' + dominant.tag + '] Territoire', 'Capture de territoire');
-        logger.info('[Voice] 🏴 Territoire capturé par [' + dominant.tag + '] dans ' + channelId);
+        require('../services/NexusBus').publish('territory.captured', {
+          guildId: guild.id, clanIds: [dominant._id.toString()], channelId,
+          data: { tag: dominant.tag, name: dominant.name, clanName: dominant.name },
+        });
+        // Le salon appartient à son créateur : on annonce la capture dans le salon gaming
+        const gamingId = config.channels?.gaming;
+        const gaming = gamingId ? await guild.channels.fetch(gamingId).catch(() => null) : null;
+        if (gaming?.isTextBased()) {
+          const { EmbedBuilder } = require('discord.js');
+          await gaming.send({ embeds: [new EmbedBuilder()
+            .setColor(0x8E44AD)
+            .setTitle('🏴 Territoire capturé !')
+            .setDescription(`Le clan **[${dominant.tag}] ${dominant.name}** prend le contrôle d'un territoire vocal.`)
+            .setTimestamp()] }).catch(() => {});
+        }
       } catch {}
     }
   }

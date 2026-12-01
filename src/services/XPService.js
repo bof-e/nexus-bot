@@ -80,6 +80,20 @@ class XPService {
     const coinsEarned = Math.floor(finalAmount / 5);
     if (coinsEarned > 0) await UserRepository.addCoins(discordId, coinsEarned);
 
+    // Bus : faits observationnels (ne bloque jamais le producteur)
+    try {
+      const NexusBus = require('./NexusBus');
+      const gid = guild?.id || null;
+      NexusBus.publish('xp.gained', { guildId: gid, actors: [discordId], data: { gained: finalAmount, coinsEarned } });
+      for (const ev of events) {
+        if (ev.type === 'levelUp') {
+          NexusBus.publish('level.up', { guildId: gid, actors: [discordId], data: { level: ev.level, rank: ev.rank } });
+        } else if (ev.type === 'badge') {
+          NexusBus.publish('badge.awarded', { guildId: gid, actors: [discordId], data: { badge: ev.badge, secret: !!ev.badge?.shadow } });
+        }
+      }
+    } catch {}
+
     return { xp: newXP, level: newLevel, gained: finalAmount, coinsEarned, events };
   }
 
@@ -177,6 +191,12 @@ class XPService {
       if (Array.isArray(mRes?.events)) events.push(...mRes.events);
       if (r.mission.coins > 0) await UserRepository.addCoins(discordId, r.mission.coins);
       completed.push({ mission: r.mission });
+      try {
+        require('./NexusBus').publish('mission.completed', {
+          guildId: guild?.id || null, actors: [discordId],
+          data: { mission: { key: r.mission.key, name: r.mission.name, xp: r.mission.xp, coins: r.mission.coins } },
+        });
+      } catch {}
     }
     return { completed, events };
   }

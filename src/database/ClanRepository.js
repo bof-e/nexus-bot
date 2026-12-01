@@ -1,4 +1,13 @@
 const Clan = require('./models/Clan');
+const ClanDailyXP = require('./models/ClanDailyXP');
+const logger = require('../utils/logger');
+
+// XP clan par jour accumulée en mémoire, flushée par le cron (1 écriture/min max)
+const _dailyXP = new Map(); // `${clanId}:${day}` → xp
+function _dayKey() {
+  // Jour à Cotonou (UTC+1)
+  return new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+}
 
 class ClanRepository {
   async create(ownerId, name, tag, description) {
@@ -18,7 +27,37 @@ class ClanRepository {
     );
   }
   async addXP(clanId, amount) {
+    // Accumulateur journalier (course des clans) — flush groupé par le cron
+    try {
+      const key = `${clanId}:${_dayKey()}`;
+      _dailyXP.set(key, (_dailyXP.get(key) || 0) + amount);
+    } catch {}
     return Clan.findByIdAndUpdate(clanId, { $inc: { xpTotal: amount } }, { new: true });
+  }
+
+  /** Écrit les deltas du jour en base (appelé par le cron chaque minute). */
+  async flushDailyXP() {
+    if (!_dailyXP.size) return 0;
+    const entries = [..._dailyXP.entries()];
+    _dailyXP.clear();
+    const expiresAt = new Date(Date.now() + 45 * 24 * 3600_000);
+    const ops = entries.map(([key, xp]) => {
+      const [clanId, day] = key.split(':');
+      return {
+        updateOne: {
+          filter: { clanId, day },
+          update: { $inc: { xp }, $set: { expiresAt } },
+          upsert: true,
+        },
+      };
+    });
+    try {
+      await ClanDailyXP.bulkWrite(ops);
+      return entries.length;
+    } catch (e) {
+      logger.warn('[ClanRepo] flushDailyXP : ' + e.message);
+      return 0;
+    }
   }
   async top(limit = 10) {
     return Clan.find().sort({ xpTotal: -1 }).limit(limit);

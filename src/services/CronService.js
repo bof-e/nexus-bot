@@ -37,6 +37,24 @@ class CronService {
     // Nettoyage des sondages expirés toutes les 5 minutes
     cron.schedule('*/5 * * * *', () => this._closeExpiredPolls(client));
 
+    // Crédit territorial : 1/min pour chaque salon suivi (phase 1 — système nerveux)
+    cron.schedule('* * * * *', () => this._creditTerritories(client));
+
+    // Échantillonnage vocal pour la baseline du pouls (1/min)
+    cron.schedule('* * * * *', () => {
+      try { require('./PulseService').sampleVoiceAll(client); } catch {}
+    });
+
+    // Flush groupé de l'XP clan quotidienne (1/min max)
+    cron.schedule('* * * * *', () => {
+      try { require('../database/ClanRepository').flushDailyXP(); } catch {}
+    });
+
+    // Consolidation horaire de la baseline PulseService
+    cron.schedule('7 * * * *', () => {
+      try { require('./PulseService').consolidateHourly(client); } catch {}
+    });
+
     // Multiplicateur XP temporaire (reset à minuit, sauf XP Rush encore actif)
     cron.schedule('0 0 * * *', async () => {
       const rushUntil = parseInt(await UserRepository.getSetting('xp_rush_until') || '0', 10);
@@ -400,12 +418,52 @@ class CronService {
     }
   }
 
+  /**
+   * Crédit territorial : pour chaque salon temporaire suivi, XP de clan
+   * proportionnel aux minutes écoulées depuis le dernier crédit.
+   * Le clan dominant est (re)calculé par voiceStateUpdate à chaque mouvement.
+   */
+  async _creditTerritories(client) {
+    try {
+      const voiceEvent = require('../events/voiceStateUpdate');
+      const tracking = voiceEvent.territoryTracking;
+      if (!tracking || !tracking.size) return;
+      const ClanRepository = require('../database/ClanRepository');
+      const VoiceTerritory = require('../database/models/VoiceTerritory');
+      const now = Date.now();
+      for (const [channelId, info] of tracking) {
+        const channel = client.channels.cache.get(channelId);
+        if (!channel || channel.members.size === 0) continue;
+        const minutes = Math.floor((now - info.startTs) / 60_000);
+        if (minutes <= 0) continue;
+        info.startTs = now;
+        try {
+          await ClanRepository.addXP(info.clanId, minutes * (voiceEvent.territoryXpPerMin || 2));
+          await VoiceTerritory.updateOne({ channelId }, { $inc: { minutesHeld: minutes } });
+        } catch (e) {
+          logger.debug('[Cron] Crédit territoire ' + channelId + ' : ' + e.message);
+        }
+      }
+    } catch (e) {
+      logger.debug('[Cron] _creditTerritories : ' + e.message);
+    }
+  }
+
   async _closeExpiredLFG(client) {
     try {
       const expired = await LFGRepository.getExpired();
       if (!expired.length) return;
       const ids = expired.map(p => p._id);
       await LFGRepository.closeMany(ids);
+      try {
+        const NexusBus = require('./NexusBus');
+        for (const post of expired) {
+          NexusBus.publish('lfg.expired', {
+            guildId: null, channelId: post.channelId || null,
+            data: { game: post.game, creatorId: post.discordId },
+          });
+        }
+      } catch {}
       // Mettre à jour les messages Discord
       for (const post of expired) {
         if (!post.messageId || !post.channelId) continue;

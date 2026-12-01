@@ -266,6 +266,7 @@ module.exports = {
             correctCount++;
 
             await XPService.progressMission(buttonInteraction.user.id, nameToUse, 'quiz_answered', 1, interaction.guild).catch(() => {});
+            try { require('../../services/NexusBus').publish('quiz.answered', { guildId: interaction.guild?.id || null, actors: [buttonInteraction.user.id], data: { xp: question.xp } }); } catch {}
             await XPService.addXP(buttonInteraction.user.id, nameToUse, question.xp, interaction.guild).catch(() => {});
             
             await buttonInteraction.update({
@@ -314,6 +315,7 @@ module.exports = {
             correctCount++;
 
             await XPService.progressMission(msg.author.id, nameToUse, 'quiz_answered', 1, interaction.guild).catch(() => {});
+            try { require('../../services/NexusBus').publish('quiz.answered', { guildId: interaction.guild?.id || null, actors: [msg.author.id], data: { xp: question.xp } }); } catch {}
             await XPService.addXP(msg.author.id, nameToUse, question.xp, interaction.guild).catch(() => {});
             
             await msg.reply({

@@ -78,6 +78,10 @@ module.exports = {
       if (result?.error === 'full')       return interaction.editReply({ embeds: [embedBuilder.error('LFG', 'Le groupe est complet.')] });
       if (result?.error === 'closed')     return interaction.editReply({ embeds: [embedBuilder.error('LFG', 'Ce LFG est fermé.')] });
 
+      if (result.full) {
+        try { require('../../services/NexusBus').publish('lfg.filled', { guildId: interaction.guild?.id || null, actors: [interaction.user.id], channelId: interaction.channelId, data: { game: result.post.game } }); } catch {}
+      }
+
       // Mettre à jour le message original
       try {
         const embed = lfgEmbed(result.post);

@@ -84,6 +84,16 @@ module.exports = {
       logger.error('[Ready] Erreur init RandomEventService : ' + e.message);
     }
 
+    // Système nerveux : capteur de pouls + voix unique des reconnaissances (phase 1)
+    try {
+      const PulseService = require('../services/PulseService');
+      const Announcer = require('../services/Announcer');
+      PulseService.init(client);
+      Announcer.init(client);
+    } catch (e) {
+      logger.error('[Ready] Erreur init système nerveux : ' + e.message);
+    }
+
     // Restauration du salon IA depuis la DB (persistance entre redémarrages)
     try {
       const savedAiChannel = await UserRepository.getSetting('ai_channel');

@@ -4,6 +4,16 @@
  */
 const BadgeRepository = require('../database/BadgeRepository');
 const logger          = require('../utils/logger');
+const NexusBus        = require('./NexusBus');
+
+function _publishBadge(discordId, badge) {
+  try {
+    NexusBus.publish('badge.awarded', {
+      actors: [discordId],
+      data: { badge, secret: true },
+    });
+  } catch {}
+}
 
 // Tracking en mémoire (perd son état au redémarrage, c'est voulu pour le fun)
 const _duelLoss  = new Map(); // discordId → { count, firstTs }
@@ -31,6 +41,7 @@ class ShadowBadgeService {
       _duelLoss.delete(discordId);
       if (awarded) {
         logger.info('[Shadow] 💀 Skill Issue Certifié attribué à ' + discordId);
+        _publishBadge(discordId, BadgeRepository.getCatalogFull().shadow_loser);
         return { badge: BadgeRepository.getCatalogFull().shadow_loser };
       }
     }
@@ -53,6 +64,7 @@ class ShadowBadgeService {
         const awarded = await BadgeRepository.award(discordId, 'shadow_insomniac');
         if (awarded) {
           logger.info('[Shadow] 🌙 Insomniaque attribué à ' + discordId);
+          _publishBadge(discordId, BadgeRepository.getCatalogFull().shadow_insomniac);
           return { badge: BadgeRepository.getCatalogFull().shadow_insomniac };
         }
       }
@@ -66,6 +78,7 @@ class ShadowBadgeService {
       const awarded = await BadgeRepository.award(discordId, 'shadow_whale');
       if (awarded) {
         logger.info('[Shadow] 🐋 Baleine attribué à ' + discordId);
+        _publishBadge(discordId, BadgeRepository.getCatalogFull().shadow_whale);
         return { badge: BadgeRepository.getCatalogFull().shadow_whale };
       }
     }
@@ -89,6 +102,7 @@ class ShadowBadgeService {
       _ghost.set(discordId, Date.now());
       if (awarded) {
         logger.info('[Shadow] 👻 Le Fantôme attribué à ' + discordId);
+        _publishBadge(discordId, BadgeRepository.getCatalogFull().shadow_ghost);
         return { badge: BadgeRepository.getCatalogFull().shadow_ghost };
       }
     }
@@ -102,6 +116,7 @@ class ShadowBadgeService {
       const awarded = await BadgeRepository.award(discordId, 'shadow_contrarian');
       if (awarded) {
         logger.info('[Shadow] 🗿 Le Contre attribué à ' + discordId);
+        _publishBadge(discordId, BadgeRepository.getCatalogFull().shadow_contrarian);
         return { badge: BadgeRepository.getCatalogFull().shadow_contrarian };
       }
     }
