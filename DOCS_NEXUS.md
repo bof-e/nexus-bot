@@ -82,7 +82,7 @@ Pour activer les logs de modération et d'auto-mod :
 
 ---
 
-*Nexus v2.3 — "Ez game, ez life."*
+*Nexus v3.0 — "Ez game, ez life."*
 
 
 ## Système nerveux (Phase 1 du plan d'évolution)
@@ -92,4 +92,17 @@ Pour activer les logs de modération et d'auto-mod :
 - **PulseService** : capteur de rythme — compteurs 5 min en mémoire, vocal via VoiceTracker, jeux via présences, baseline EWMA par (jour × heure de Cotonou) consolidée horairement dans `PulseBaseline`. `situation()` expose l'ambiance (mort/calme/normal/chaud) — visible dans `/ai statut` (section « Pouls »).
 - **ClanDailyXP** : XP de clan par jour, flush groupé 1/min (TTL 45 j) — base de la course des clans.
 - **Territoires** : le crédit XP de clan se fait par cron 1/min (avant : seulement lors d'événements vocaux) ; la capture est annoncée dans le salon gaming au lieu de renommer le salon du propriétaire.
-- **Toujours aucun comportement autonome** : aucune initiative spontanée (phase 2, mode `off` par défaut).
+- **Toujours aucun comportement autonome par défaut** : le gouverneur est `off` tant que `/config ia initiatives true` + `mode:shadow|live` ne sont pas posés.
+
+## Gouverneur d'initiatives (Phases 2 à 5)
+
+- **`InitiativeGovernor`** (`src/services/initiative/`) : tick toutes les 2 min + sur faits du bus (anti-rebond 20 s). Pour chaque occasion : score = poids appris × pertinence × nouveauté × timing × (1−fatigue) face au seuil θ, puis réservation atomique (`InitiativeLog.dedupeKey` unique), planification 1–12 min, **revalidation** avant envoi. Modes `off` / `shadow` (« j'aurais dit… » dans les logs) / `live`. Plafonds : 6/jour, 2/h, écart 40 min, 90 min/salon, heures calmes 23h–8h Cotonou, ≤3 membres nommés, opt-out par membre (`initiativeOptOut` + bouton « Ne plus me cibler »).
+- **13 détecteurs** : milestone, comeback, silence, hot, riseOfActivity, gamersConverge, lfgOrphan, clanLag, territoryWar, patchDrop, seasonHomestretch, duelRematch, storyArc.
+- **10 actions** : say, cheer, revealShadow, callout, launchEvent, lfgNudge, rallyClan (contrat mercenaire sponsor Nexus ≤300 coins), patchQuiz, proposeDuel (boutons dans le salon), storyBeat.
+- **Voix** (`initiative/voice.js`) : 5 registres (hype, pique, fête, pince, nostalgique), ~30 gabarits par type d'occasion, `validateText` (mentions whitelistées, pas d'URL/rôle/@here), ~70 % gabarits / IA DeepSeek seulement si score > 0,75 et budget ≤ 25 % (`purpose:'initiative'`).
+- **Mesure & adaptation** : 30 min après envoi, réactions/réponses lues → `outcome` → `InitiativeStat` poids EWMA bornés [0,3–1,5], suspension < 0,4 pendant 14 j avec réexploration.
+- **`DuelService`** : logique de duel extraite de `/duel` — Nexus peut proposer une belle entre deux joueurs via boutons (choix en éphémère, fini le tirage au sort silencieux des MP fermés).
+- **`StoryArcService`** : arc narratif de 5 chapitres (~1/jour, 5 j de battement) — un boss nommé d'après le lore (`MemoryItem kind:'lore'`) qui « revient plus fort » chaque jour.
+- **Campagnes de clans** : objectifs bornés choisis par IA dans un catalogue fixe, bulletin du soir + lundi, bonus dimanche.
+- **LoreService** : faits publics structurés → `MemoryItem kind:'lore'` (TTL 90 j), ~1 initiative sur 3 en cite un.
+- **Console `/dashboard`** : stats communauté + journal des initiatives + configuration en un clic (fonctions, mode, détecteurs, salons) — `ADMIN_API_KEY`.

@@ -98,6 +98,20 @@ Personnalité de rival gaming — sarcastique, compétitif, toujours en personna
 - **Modération assistée** : détection liens suspects/phishing avec boutons modo — `/config ia mod_lien`. **Désactivé (défaut)** = comportement historique : tout lien hors liste blanche est supprimé. **Activé** = l'IA juge le lien (suppression auto si phishing/arnaque à haute confiance, signalement aux mods sinon).
 - **Secours en cascade** : DeepSeek → Gemini → OpenRouter (modèles `:free`) — chaque provider s'ajoute seulement si sa clé est configurée
 - `/recherche <requête>` — recherche web + résumé sourcé
+- **Gouverneur d'initiatives** : 13 détecteurs (silence, pic d'activité, convergence de joueurs, LFG orphelin, retard de clan, guerre de territoires, patch notes, belle de duel, arcs narratifs…) et 10 actions (message, encouragement, révélation de badge secret, contrat mercenaire, LFG, quiz, duel, événement, XP rush). Modes `off` / `shadow` / `live` via `/config ia initiatives` — voir la section dédiée ci-dessous.
+
+---
+
+### ✦ Gouverneur d'initiatives
+
+Nexus ne parle plus seulement quand on l'interpelle : un **gouverneur déterministe** observe le pouls du serveur (toutes les 2 min + à chaque événement du bus) et décide *quand* prendre la parole — et *quand se taire*.
+
+- **Score = poids appris × pertinence × nouveauté × timing × (1 − fatigue)**, seuil θ, plafonds (6/jour, 40 min d'écart, heures calmes 23h–8h Cotonou, salons whitelistés, max 3 membres nommés)
+- **Réservation atomique** par clé de déduplication + **revalidation** avant chaque envoi
+- **Mode shadow** : tout est journalisé (« j'aurais dit… ») sans rien poster — recommandé ~7 jours avant le passage en `live`
+- **Apprentissage** : chaque initiative est mesurée 30 min après envoi (réactions, réponses) et les poids par type s'adaptent (EWMA, bornés 0,3–1,5, suspension si < 0,4)
+- **Opt-out** : bouton « Ne plus me cibler » sous les messages qui nomment quelqu'un
+- **Console web** `/dashboard` : journal complet, poids adaptatifs, et configuration en un clic (fonctions, mode, détecteurs, salons)
 
 ---
 
@@ -142,6 +156,9 @@ Personnalité de rival gaming — sarcastique, compétitif, toujours en personna
 | Chaque lundi 3h30 | Nettoyage DB missions |
 | Minuit | Reset bourse aux emojis |
 | Dimanche 21h | Récap hebdomadaire narré (`/config ia recap_hebdo`) |
+| Toutes les 2 min + événements | Gouverneur d'initiatives (détection → décision → envoi planifié) |
+| 19h40 | Arc narratif du jour (un boss qui revient plus fort, nommé d'après le lore) |
+| 30 min après chaque initiative | Mesure des outcomes (réactions/réponses) → adaptation des poids |
 | En direct | Notifications gaming, level-up, badges |
 
 ---
@@ -198,6 +215,7 @@ GOOGLE_CSE_KEY=     # Meilleure recherche web
 SERP_API_KEY=       # Alternative recherche
 AI_CHANNEL_ID=      # Salon IA dédié
 VOICE_HUB_CHANNEL_ID= # Salon vocal Hub
+ADMIN_API_KEY=      # Clé de la console /dashboard (stats + config IA)
 ```
 
 ### 3. Déployer et lancer
@@ -208,9 +226,15 @@ npm start        # Lancer le bot
 
 ### Déploiement sur Render
 1. Connecter le repo GitHub
-2. **Build** : `npm install && npm run deploy`
+2. **Build** : `npm install`
 3. **Start** : `node src/index.js`
 4. Ajouter les variables d'env dans le dashboard
+5. **Health Check Path** : `/health`
+6. Une fois : `node deploy-commands.js` en local avec le `.env` pour enregistrer les slash commands (instantané si `GUILD_ID` est défini)
+
+### 🖥️ Console d'administration
+
+`https://<ton-service>.onrender.com/dashboard` — stats communauté (actifs, vocal, coût IA), journal des initiatives avec poids adaptatifs, et configuration en un clic (fonctions IA, mode du gouverneur off/shadow/live, détecteurs, salons autorisés). Accès protégé par `ADMIN_API_KEY`.
 
 ---
 
@@ -220,18 +244,25 @@ npm start        # Lancer le bot
 nexus-bot/
 ├── src/
 │   ├── commands/
-│   │   ├── admin/        (ai, autopost, event, notif, rappel, warn)
+│   │   ├── admin/        (ai, autopost, config, evenements, event, kb, mod, notif, rappel, reactionrole, verify, warn)
+│   │   ├── ai/           (memoire, vocal)
 │   │   ├── anime/        (aniboard, register)
-│   │   ├── economy/      (bourse)
+│   │   ├── context/      (ask-nexus, fact-check, resume, traduire)
+│   │   ├── economy/      (bourse, economie)
 │   │   ├── gamification/ (badges, boutique, daily, inventaire, missions, niveau, profil, saison, top)
-│   │   ├── misc/         (aide, recherche, stats)
+│   │   ├── misc/         (aide, ping, rattrapage, recherche, stats)
 │   │   ├── polls/        (sond)
-│   │   └── social/       (clan, coinflip, duel, lfg, mercenaire, quiz, rep, suggestion, tribunal)
+│   │   └── social/       (carte, clan, coinflip, duel, giveaway, lfg, mercenaire, quiz, rep, rivalite, suggestion, tickets, tournoi, tribunal)
 │   ├── database/
-│   │   ├── models/       (17 modèles Mongoose)
-│   │   └── *Repository   (14 repositories)
+│   │   ├── models/       (38 modèles Mongoose)
+│   │   └── *Repository   (17 repositories)
 │   ├── events/           (clientReady, guildMemberAdd, interactionCreate, messageCreate, presenceUpdate, voiceStateUpdate)
-│   ├── services/         (ai/, CooldownManager, CronService, NexusContextService, RSSService, ShadowBadgeService, WebSearchService, XPService)
+│   ├── services/
+│   │   ├── ai/           (agent, outils, mémoire, LLM)
+│   │   ├── initiative/   (Gouverneur + 13 détecteurs + 10 actions + voix)
+│   │   └── *Service      (Announcer, ClanCampaignService, CronService, DuelService, HallOfFameService, LoreService, LFGService, NexusBus, OnboardingService, PulseService, RandomEventService, RivalryService, RSSService, ShadowBadgeService, StoryArcService, VoiceTrackerService, WebSearchService, XPService)
+│   ├── server.js         (Express : /health, /dashboard, /api/*)
+│   └── server/dashboard.html (console admin)
 │   └── utils/            (embedBuilder, levelCalc, logger, randomResponses)
 ├── config/index.js
 ├── .env.example
@@ -246,4 +277,4 @@ Ce bot est un projet **privé**. Pour toute demande d'installation sur un serveu
 
 ---
 
-*Nexus v2.3.0 — Discord.js v14 · MongoDB Atlas · DeepSeek · Node.js 20+*
+*Nexus v3.0 — Discord.js v14 · MongoDB Atlas · DeepSeek · Node.js 20+*

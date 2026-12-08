@@ -669,7 +669,7 @@ Affiche tes contrats actifs en tant que mercenaire avec leur progression.
 
 `/ai reset tout-le-serveur` → Efface tous les historiques (à utiliser si le bot semble "perdre le fil").
 
-`/ai statut` → Affiche l'état du système : modèle DeepSeek actif, backend de recherche, salon IA configuré.
+`/ai statut` → Affiche l'état du système : modèle DeepSeek actif, backend de recherche, salon IA configuré. Inclut une section **Initiatives** : mode du gouverneur (off/shadow/live), compteurs du jour et les 3 derniers silences avec leur raison.
 
 ---
 
@@ -771,7 +771,7 @@ Bilan des rivalités automatiques (affrontements, victoires, série en cours). S
 Carte de joueur : niveau, XP, coins, réputation, clan, série daily et duo vocal préféré. L'embed est généré localement (pas d'API externe). Nécessite `/config ia carte_joueur true`.
 
 ### `/tournoi creer`
-Crée un tournoi : jeu, format (élimination simple/double), taille d'équipe, max joueurs, date. Inscriptions par boutons (S'inscrire / Se désinscrire / Lancer). L'organisateur déclare le vainqueur via `/tournoi resultat`. Nécessite `/config ia tournois true`.
+Crée un tournoi : jeu, format (élimination simple/double), taille d'équipe, max joueurs, date. Inscriptions par boutons (S'inscrire / Se désinscrire / Lancer). Le bracket est généré automatiquement (byes gérés, tableau de progression édité en direct) ; l'organisateur déclare chaque résultat via `/tournoi match <numéro> <@gagnant>` ou le vaincheur final via `/tournoi resultat`. Champion : +150 XP / +100 coins. Nécessite `/config ia tournois true`.
 
 **Ce que ça fait** : consentement + consultation des faits durables que Nexus retient sur toi (jeux, main, rang, plateforme, horaires). Rien n'est mémorisé sans `activer`. `tout-oublier` demande confirmation.
 
@@ -781,9 +781,21 @@ Crée un tournoi : jeu, format (élimination simple/double), taille d'équipe, m
 
 **Ce que ça fait** : base de connaissance du serveur (règles, FAQ). `/kb ajouter` ouvre un modal pour coller le texte ; Nexus le découpe, le vectorise et peut le retrouver via `searchServerKnowledge`. Les patch notes RSS y sont aussi indexés (TTL 90 j).
 
-### `/config ia <fonction> <actif>` *(Admin)*
+### `/config ia <fonction> <actif> [mode] [salon] [canaux] [detecteurs]` *(Admin)*
 
-Active/désactive les fonctions IA ambiantes (désactivées par défaut) : `vision`, `mod_lien`, `evenements_ia`, `recap_hebdo`, `matchmaking_lfg`, `vocal_proactif`.
+Active/désactive les fonctions IA ambiantes (désactivées par défaut). La même chose est faisable en un clic depuis la console web `/dashboard` (onglet Configuration).
+
+**Fonctions** (17) : `vision`, `mod_lien`, `evenements_ia`, `recap_hebdo`, `rapport_mensuel`, `matchmaking_lfg`, `vocal_proactif`, `accueil_ia`, `rattrapage`, `planificateur`, `rivalites`, `tickets_ia`, `carte_joueur`, `hall_of_fame`, `tournois`, `campagne_clans`, `initiatives`.
+
+**Options propres à `initiatives`** (le Gouverneur d'initiatives — voir section dédiée) :
+
+| Option | Effet |
+|---|---|
+| `mode:off` | Gouverneur silencieux (défaut) |
+| `mode:shadow` | Tourne pour de vrai mais journalise « j'aurais dit… » sans rien poster — à utiliser ~7 j avant le live |
+| `mode:live` | Les initiatives sont publiées dans Discord |
+| `salon:#x` + `canaux:remplacer` | Whitelist des salons autorisés (`ajouter`/`retirer`/`defaut`) |
+| `detecteurs:csv` | Sélectionne les détecteurs (`milestone,comeback,silence,hot,…` ; vide = tous) |
 
 > **`mod_lien` désactivé** = comportement historique : tout lien hors liste blanche est supprimé. Activé = l'IA juge le lien (suppression si phishing/arnaque à haute confiance, signalement aux mods sinon, faux positifs épargnés).
 
@@ -808,4 +820,4 @@ Active/désactive les fonctions IA ambiantes (désactivées par défaut) : `visi
 
 ---
 
-*Documentation générée pour Nexus v2.3 — Discord.js v14 · MongoDB Atlas · DeepSeek + Gemini (embeddings/secours)*
+*Documentation générée pour Nexus v3.0 — Discord.js v14 · MongoDB Atlas · DeepSeek + Gemini (embeddings/secours)*
