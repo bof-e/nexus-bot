@@ -22,6 +22,11 @@ function startServer(client) {
     });
   });
 
+  // Page dashboard HTML (les données restent derrière /api/dashboard + ADMIN_API_KEY)
+  app.get('/dashboard', (req, res) => {
+    res.sendFile(require('path').join(__dirname, 'server', 'dashboard.html'));
+  });
+
   // Dashboard public (leaderboard read-only)
   app.get('/leaderboard', async (req, res) => {
     try {
