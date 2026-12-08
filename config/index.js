@@ -4,7 +4,11 @@ const required = ['TOKEN', 'CLIENT_ID', 'MONGODB_URI'];
 const missing = required.filter(k => !process.env[k]);
 if (missing.length) {
   console.error(`[Config] Variables d'environnement manquantes : ${missing.join(', ')}`);
-  process.exit(1);
+  // En test (NODE_ENV=test) on avertit sans quitter : les tests unitaires
+  // n'ont pas besoin d'un vrai .env.
+  if (process.env.NODE_ENV !== 'test' && process.env.SKIP_ENV_CHECK !== '1') {
+    process.exit(1);
+  }
 }
 
 module.exports = {

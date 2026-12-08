@@ -23,6 +23,8 @@ jobs:
         run: |
           find src deploy-commands.js -name '*.js' -print0 | xargs -0 -n1 node --check
 
-      # Tests unitaires (bracket tournoi, etc.)
+      # Tests unitaires (bracket tournoi, etc.) — pas de .env en CI
       - name: Tests
+        env:
+          NODE_ENV: test
         run: npm test
