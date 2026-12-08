@@ -191,12 +191,13 @@ class InitiativeGovernor {
     const occasionType = params.occasionType || occasion.type;
     const facts = { ...(occasion.facts || {}), register: voice.FAMILY_REGISTER[occasion.family] || 'pince' };
 
-    // Noms des membres cités pour les gabarits
+    // Noms des membres cités pour les gabarits (bornés aux autorisés)
     if (namedUsers?.length) {
       const users = await User.find({ discordId: { $in: namedUsers } }).select('discordId username').lean();
       const byId = Object.fromEntries(users.map(u => [u.discordId, u.username]));
       facts.name = facts.name || byId[namedUsers[0]] || 'un membre';
       facts.userId = facts.userId || namedUsers[0];
+      facts.users = namedUsers; // les gabarits ne nomment que les autorisés
     }
 
     const recentTexts = await InitiativeRepository.recentSentTexts(occasion.guildId || '', 2).catch(() => []);
@@ -315,6 +316,11 @@ class InitiativeGovernor {
     }
     if (!content) return InitiativeRepository.markStatus(doc._id, 'skipped', { silenceReason: 'rédaction impossible' });
 
+    // Garde-fou final : les mentions du texte final doivent être exactement `named`
+    if (!voice.validateText(content.text, named)) {
+      return InitiativeRepository.markStatus(doc._id, 'skipped', { silenceReason: 'mentions non autorisées' });
+    }
+
     // Référence de lore dans ~1 initiative sur 3 (phase 4) — vérifiée avant envoi
     if (Math.random() < 0.33) {
       const lore = await require('../LoreService').recall(guild.id, occasion).catch(() => null);
@@ -353,13 +359,14 @@ class InitiativeGovernor {
       sentAt: Date.now(),
       namedUsers: named,
       treasury,
+      llm: { used: !!content.usedLlm },
       'facts._text': params.text || '',
     });
 
     // Transparence : une ligne dans le salon de logs
     LogService.log(guild, 'Initiative',
       `${doc.type} → #${channelId} (score ${score})`,
-      `"${params.text.slice(0, 200)}"${doc.llm?.used ? ' [IA]' : ' [gabarit]'}`,
+      `"${(params.text || '').slice(0, 200)}"${doc.llm?.used ? ' [IA]' : ' [gabarit]'}`,
       0x5865F2).catch(() => {});
   }
 
@@ -399,6 +406,10 @@ class InitiativeGovernor {
 
     const situation = await PulseService.situation(guild.id).catch(() => null);
     if (!situation) return;
+
+    // Pré-check : ne pas planifier une initiative vouée au refus « écart min »
+    const lastSent = await InitiativeRepository.lastSentAt(guild.id).catch(() => 0);
+    if (lastSent && Date.now() - lastSent < config.initiative.minGapMin * 60_000) return;
 
     const ctx = {
       guildId: guild.id, client, repo: InitiativeRepository,
@@ -527,7 +538,7 @@ class InitiativeGovernor {
         const reactions = message.reactions?.cache?.reduce((n, r) => n + (r.count || 0), 0) || 0;
         // Réponses : messages non-bot dans les 30 min suivant l'envoi
         const after = await channel.messages.fetch({ after: doc.messageId, limit: 50 }).catch(() => null);
-        const replies = after ? [...after.values()].filter(m => !m.author.bot && m.createdTimestamp < doc.sentAt + 30 * 60_000).length : 0;
+        const replies = after ? [...after.values()].filter(m => !m.author.bot && m.createdTimestamp < doc.sentAt + config.initiative.measurementDelayMin * 60_000).length : 0;
         const participants = after ? new Set([...after.values()].filter(m => !m.author.bot).map(m => m.author.id)).size : 0;
         const score = Math.min(1, reactions * 0.15 + replies * 0.1 + Math.min(participants, 3) * 0.1);
         await InitiativeRepository.saveOutcome(doc._id, {

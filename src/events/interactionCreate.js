@@ -65,6 +65,11 @@ module.exports = {
           return interaction.reply({ content: '❌ Impossible de créer le LFG.', flags: MessageFlags.Ephemeral }).catch(() => {});
         }
       }
+      if (id.startsWith('govduel:')) {
+        return require('../services/DuelService').handleButton(interaction).catch(e => {
+          logger.warn(`[govduel] ${e.message}`);
+        });
+      }
       if (id.startsWith('initiative_optout:')) {
         // « Ne plus me cibler » : le cliqueur se retire du ciblage nominatif
         const repo = require('../database/InitiativeRepository');

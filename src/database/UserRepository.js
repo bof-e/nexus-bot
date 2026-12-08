@@ -63,11 +63,13 @@ class UserRepository {
   }
 
   async updateLastMessageXP(discordId, timestamp) {
-    // Garde l'horodatage précédent : le détecteur « comeback » mesure le silence
+    // Garde l'horodatage précédent ; si le silence dépassait 7 j, on marque le retour
     const prev = await User.findOne({ discordId }).select('lastMessageXP').lean();
+    const gapDays = prev?.lastMessageXP ? (timestamp - prev.lastMessageXP) / 86400_000 : 0;
+    const returned = gapDays >= 7 ? { returnedAt: timestamp, returnedAfterDays: Math.round(gapDays) } : {};
     await User.updateOne(
       { discordId },
-      { lastMessageXP: timestamp, ...(prev?.lastMessageXP ? { lastMessageXPBefore: prev.lastMessageXP } : {}) }
+      { lastMessageXP: timestamp, ...(prev?.lastMessageXP ? { lastMessageXPBefore: prev.lastMessageXP } : {}), ...returned }
     );
   }
 

@@ -8,6 +8,8 @@ const userSchema = new mongoose.Schema({
   lastDaily: { type: Number, default: 0 },
   lastMessageXP: { type: Number, default: 0 },
   lastMessageXPBefore: { type: Number, default: 0 }, // message d'avant : détecte les longs retours
+  returnedAt:          { type: Number, default: 0 }, // 1er message après ≥7 j de silence
+  returnedAfterDays:   { type: Number, default: 0 }, // durée du silence (jours)
   voteCount: { type: Number, default: 0 },
   notifications: { type: Boolean, default: true },
   coins:         { type: Number, default: 0 },

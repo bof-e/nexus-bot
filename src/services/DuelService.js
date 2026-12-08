@@ -1,0 +1,182 @@
+/**
+ * DuelService — logique de duel partagée entre /duel et le Gouverneur.
+ * finish() = toute la résolution (XP, badges, missions, bus, rivalités).
+ * propose()/handleButton() = duel organisé par Nexus avec boutons dans le salon
+ * (plus de DM : le choix se fait en réponses éphémères).
+ */
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, EmbedBuilder } = require('discord.js');
+const XPService = require('./XPService');
+const BadgeRepository = require('../database/BadgeRepository');
+const UserRepository = require('../database/UserRepository');
+const embedBuilder = require('../utils/embedBuilder');
+const randomResponses = require('../utils/randomResponses');
+const ShadowBadgeService = require('./ShadowBadgeService');
+const Rivalry = require('../database/models/Rivalry');
+const config = require('../../config');
+const logger = require('../utils/logger');
+
+const CHOICES = ['🪨 Pierre', '📄 Feuille', '✂️ Ciseaux'];
+const WINS = { 0: 2, 1: 0, 2: 1 };
+const PICK_TTL = 90_000;
+const pending = new Map(); // `${a}:${b}` → { a?, b?, at, channelId, messageId }
+
+/** Boutons de choix (éphémère, dans le salon — pas de DM). */
+function choiceRow(a, b) {
+  return new ActionRowBuilder().addComponents(
+    CHOICES.map((label, i) =>
+      new ButtonBuilder().setCustomId(`govduel:pick:${a}:${b}:${i}`).setLabel(label).setStyle(ButtonStyle.Primary)
+    )
+  );
+}
+
+/**
+ * Propose un duel dans un salon. champion/target = utilisateurs Discord.
+ * @returns {Promise<{ok, message?, reason?}>}
+ */
+async function propose({ channel, challenger, target }) {
+  if (!channel?.isTextBased()) return { ok: false, reason: 'salon invalide' };
+  if (!challenger || !target || challenger.id === target.id || target.bot) {
+    return { ok: false, reason: 'cible invalide' };
+  }
+  const embed = embedBuilder.duelChallenge(challenger, target)
+    .setFooter({ text: 'Nexus organise la belle — 90 secondes pour accepter' });
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId(`govduel:ok:${challenger.id}:${target.id}`)
+      .setLabel(`Accepter (${target.username})`).setStyle(ButtonStyle.Success)
+  );
+  const message = await channel.send({ embeds: [embed], components: [row] });
+  return { ok: true, message };
+}
+
+/** Routeur des boutons govduel:* (interactionCreate). */
+async function handleButton(interaction) {
+  const id = interaction.customId;
+  const parts = id.split(':'); // govduel:ok:a:b | govduel:pick:a:b:i
+
+  if (parts[1] === 'ok') {
+    const [, , aId, bId] = parts;
+    if (interaction.user.id !== bId) {
+      return interaction.reply({ content: '❌ Ce défi ne t\'est pas adressé.', flags: MessageFlags.Ephemeral }).catch(() => {});
+    }
+    await interaction.update({
+      content: `⚔️ **Duel accepté** — ${aId === interaction.user.id ? '' : `<@${aId}> vs `}<@${bId}> : choisissez en réponses privées ci-dessous (90 s).`,
+      components: [],
+    }).catch(() => {});
+
+    // Chacun choisit en éphémère ; les deux choix déclenchent la résolution
+    for (const uid of [aId, bId]) {
+      const member = await interaction.guild?.members.fetch(uid).catch(() => null);
+      if (!member) continue;
+      await interaction.followUp({
+        content: `⚔️ **Duel ${aId} vs ${bId}** — ton choix :`,
+        components: [choiceRow(aId, bId)],
+        flags: MessageFlags.Ephemeral,
+      }).catch(() => {});
+    }
+    pending.set(`${aId}:${bId}`, { a: null, b: null, at: Date.now() });
+    setTimeout(() => pending.delete(`${aId}:${bId}`), PICK_TTL).unref?.();
+    return;
+  }
+
+  if (parts[1] === 'pick') {
+    const [, , aId, bId, idxStr] = parts;
+    const idx = parseInt(idxStr, 10);
+    const key = `${aId}:${bId}`;
+    const st = pending.get(key);
+    if (!st || Date.now() - st.at > PICK_TTL) {
+      return interaction.reply({ content: '⌛ Ce duel a expiré.', flags: MessageFlags.Ephemeral }).catch(() => {});
+    }
+    const uid = interaction.user.id;
+    if (uid !== aId && uid !== bId) {
+      return interaction.reply({ content: '❌ Pas ton duel.', flags: MessageFlags.Ephemeral }).catch(() => {});
+    }
+    const side = uid === aId ? 'a' : 'b';
+    if (st[side] != null) {
+      return interaction.reply({ content: '✅ Choix déjà enregistré.', flags: MessageFlags.Ephemeral }).catch(() => {});
+    }
+    st[side] = idx;
+    await interaction.update({ content: `✅ ${CHOICES[idx]} — en attente de l'adversaire…`, components: [] }).catch(() => {});
+
+    if (st.a == null || st.b == null) return;
+    pending.delete(key);
+
+    const guild = interaction.guild;
+    const challenger = await guild.members.fetch(aId).then(m => m.user).catch(() => null);
+    const target = await guild.members.fetch(bId).then(m => m.user).catch(() => null);
+    if (!challenger || !target) return;
+
+    const r = await finish(guild, challenger, target, st.a, st.b);
+    const channel = interaction.channel;
+    await channel.send({
+      content: r.content,
+      embeds: r.embed ? [r.embed] : [],
+    }).catch(() => {});
+    return;
+  }
+}
+
+/**
+ * Résolution complète d'un duel (extraite de duel.js).
+ * cIdx/tIdx = index du choix (0 Pierre, 1 Feuille, 2 Ciseaux) de chacun.
+ * @returns {Promise<{winner, loser, draw, embed, content}>}
+ */
+async function finish(guild, challenger, target, cIdx, tIdx) {
+  let winner = null, loser = null, resultText = '';
+  if (cIdx === tIdx) {
+    resultText = `🤝 Égalité ! Les deux joueurs ont choisi **${CHOICES[cIdx]}**. Personne ne gagne d'XP.`;
+  } else if (WINS[cIdx] === tIdx) {
+    winner = challenger; loser = target;
+  } else {
+    winner = target; loser = challenger;
+  }
+  const wChoice = winner ? (winner.id === challenger.id ? cIdx : tIdx) : null;
+  const lChoice = winner ? (winner.id === challenger.id ? tIdx : cIdx) : null;
+
+  try {
+    require('./NexusBus').publish('duel.finished', {
+      guildId: guild?.id || null,
+      actors: [challenger.id, target.id],
+      data: { winnerId: winner?.id || null, draw: !winner },
+    });
+  } catch {}
+
+  let rivalryHype = '';
+  try {
+    const Features = require('./ai/Features');
+    if (guild && await Features.isEnabled('rivalites')) {
+      const RivalryService = require('./RivalryService');
+      await RivalryService.recordMatch(guild.id, challenger.id, target.id, winner?.id || null, 'duel').catch(() => null);
+      if (winner) {
+        rivalryHype = await RivalryService.trashTalk(guild.id, winner.id, loser.id).catch(() => null) || '';
+      }
+    }
+  } catch {}
+
+  if (!winner) {
+    await XPService.progressMission(challenger.id, challenger.username, 'duel_played', 1, guild).catch(() => {});
+    await XPService.progressMission(target.id, target.username, 'duel_played', 1, guild).catch(() => {});
+    return { winner, loser, draw: true, embed: null, content: resultText };
+  }
+
+  const xp = config.xp.winDuel;
+  await XPService.addXP(winner.id, winner.username, xp, guild);
+  await XPService.addXP(loser.id, loser.username, Math.floor(xp / 3), guild);
+
+  const streak = await UserRepository.recordDuelWin(winner.id);
+  await UserRepository.resetDuelStreak(loser.id);
+  await XPService.progressMission(winner.id, winner.username, 'duel_won', 1, guild).catch(() => {});
+  if (streak >= 5) await BadgeRepository.award(winner.id, 'undefeated');
+  await XPService.progressMission(winner.id, winner.username, 'duel_played', 1, guild).catch(() => {});
+  await XPService.progressMission(loser.id, loser.username, 'duel_played', 1, guild).catch(() => {});
+  await ShadowBadgeService.onDuelLoss(loser.id);
+  await BadgeRepository.award(winner.id, 'fighter');
+  const updatedWinner = await UserRepository.incrementDuelWins(winner.id);
+  if ((updatedWinner?.duelWins || 0) >= 10) await BadgeRepository.award(winner.id, 'champion');
+
+  const embed = embedBuilder.duelResult(winner, loser, CHOICES[wChoice], CHOICES[lChoice], xp);
+  const content = (rivalryHype ? rivalryHype + '\n' : '') +
+    (randomResponses.get('duelWin', null, { winner: winner.username, loser: loser.username, xp }) || '');
+  return { winner, loser, draw: false, embed, content };
+}
+
+module.exports = { propose, handleButton, finish, CHOICES, pending };

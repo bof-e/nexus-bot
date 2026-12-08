@@ -3,8 +3,6 @@
  * Ambiance « chaud » (ratio ≥ 1.6 vs baseline). En phase 2 : journalise
  * seulement (actions candidates = say). La phase 3 y branchera launchEvent.
  */
-const dayBucket = (t = Date.now()) => new Date(t + 3600_000).toISOString().slice(0, 10);
-
 async function evaluate(situation, ctx) {
   if (situation.mood !== 'chaud' || situation.ratio == null) return [];
   const now = Date.now();

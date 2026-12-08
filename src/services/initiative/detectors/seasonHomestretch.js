@@ -12,8 +12,13 @@ const WINDOW = [25, 40]; // âge de saison où le détecteur s'active
 const PODIUM_GAP = 500;
 
 async function evaluate(situation, ctx) {
-  const start = parseInt(await UserRepository.getSetting('season_start').catch(() => '0'), 10);
-  if (!start) return [];
+  let start = parseInt(await UserRepository.getSetting('season_start').catch(() => '0'), 10);
+  if (!start) {
+    // Première initialisation : la saison court depuis maintenant
+    start = Date.now();
+    await UserRepository.setSetting('season_start', String(start)).catch(() => {});
+    return [];
+  }
   const ageDays = (Date.now() - start) / 86400_000;
   if (ageDays < WINDOW[0] || ageDays > WINDOW[1]) return [];
 

@@ -1,41 +1,38 @@
 /**
  * Détecteur « comeback » — famille Reconnaître.
- * Retour d'un membre absent > 7 jours, mesuré en base
- * (lastMessageXP récent + lastMessageXPBefore vieux de > 7 j) : survit aux
- * redémarrages. Max 1 occasion par passage, dédup 7 j par personne.
+ * Retour après ≥ 7 jours de silence, marqué en base à l'écriture
+ * (User.returnedAt / returnedAfterDays) : survit aux redémarrages et ne
+ * dépend plus d'une fenêtre de messages. Max 1 occasion par passage,
+ * dédup 7 j par personne via InitiativeLog.
  */
 const User = require('../../../database/models/User');
 const InitiativeLog = require('../../../database/models/InitiativeLog');
 
-const ABSENCE_MS = 7 * 86400_000;
-const FRESH_MS   = 12 * 3600_000; // dernier message il y a moins de 12 h
+const WINDOW_MS = 48 * 3600_000; // un retour reste « frais » 48 h
 
 async function evaluate(situation, ctx) {
   const now = Date.now();
   const users = await User.find({
-    lastMessageXP: { $gt: now - FRESH_MS, $lt: now - 3600_000 }, // message récent mais pas il y a <1h (bruit courant)
-    lastMessageXPBefore: { $gt: 0, $lt: now - ABSENCE_MS },
+    returnedAt: { $gt: now - WINDOW_MS },
     initiativeOptOut: { $ne: true },
-  }).sort({ lastMessageXP: -1 }).limit(3).select('discordId username lastMessageXP lastMessageXPBefore').lean()
+  }).sort({ returnedAt: -1 }).limit(3).select('discordId username returnedAt returnedAfterDays').lean()
     .catch(() => []);
 
   const occasions = [];
   for (const u of users) {
-    const day = new Date(now + 3600_000).toISOString().slice(0, 10);
+    const day = new Date(u.returnedAt + 3600_000).toISOString().slice(0, 10);
     const dedupeKey = `comeback:${u.discordId}:${day}`;
-    // Déjà annoncé dans les 7 derniers jours ?
-    const already = await InitiativeLog.findOne({ dedupeKey: { $regex: `^comeback:${u.discordId}:` }, status: { $in: ['sent', 'scheduled', 'shadow'] } })
-      .select('_id').lean().catch(() => null);
+    const already = await InitiativeLog.findOne({
+      dedupeKey: { $regex: `^comeback:${u.discordId}:` },
+      status: { $in: ['sent', 'scheduled', 'shadow'] },
+    }).select('_id').lean().catch(() => null);
     if (already) continue;
 
     occasions.push({
       type: 'comeback.say', family: 'reconnaitre', dedupeKey,
       relevance: 0.7, social: 0.7, timingFit: 0.6,
       targets: { users: [u.discordId] },
-      facts: {
-        userId: u.discordId, name: u.username,
-        days: Math.round((u.lastMessageXP - u.lastMessageXPBefore) / 86400_000),
-      },
+      facts: { userId: u.discordId, name: u.username, days: u.returnedAfterDays || 7 },
       candidateActions: [{ action: 'say', params: {} }],
       expiresAt: now + 30 * 60_000,
     });

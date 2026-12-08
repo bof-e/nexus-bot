@@ -21,6 +21,7 @@ const initiativeLogSchema = new mongoose.Schema({
   llm:            { type: mongoose.Schema.Types.Mixed, default: { used: false } },
   treasury:       { type: mongoose.Schema.Types.Mixed, default: { coins: 0, xp: 0 } },
   namedUsers:     { type: [String], default: [] }, // membres cités (plafonds nominatifs)
+  expiresAt:      { type: Date }, // TTL 60 jours (index expireAfterSeconds)
 }, { timestamps: true });
 
 initiativeLogSchema.index({ dedupeKey: 1 }, { unique: true });
