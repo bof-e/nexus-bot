@@ -273,7 +273,15 @@ nexus-bot/
 
 ## 🛒 Licence & Usage Commercial
 
-Ce bot est un projet **privé**. Pour toute demande d'installation sur un serveur tiers, de licence ou de revente, contacte le développeur directement.
+Nexus est sous **Business Source License 1.1 (BUSL-1.1)** — voir `LICENSE`.
+
+- **Cœur gratuit** : tu peux utiliser, modifier et auto-héberger Nexus pour **ta propre communauté** (y compris en production).
+- **Non autorisé sans licence commerciale** : revendre Nexus, le proposer en service hébergé/manuel/SaaS à des tiers, ou le white-labeler.
+- **Conversion** : le 31 décembre 2030, la licence bascule automatiquement vers **Apache-2.0** (voir `LICENSE`, paramètre *Change License*).
+- **Modules premium** : certains modules propriétaires (éventuels modules SaaS/enterprise) ne sont **pas** couverts par la BUSL — voir `NOTICE-PREMIUM.md`.
+- **Dépendances** : voir `THIRD-PARTY-NOTICES.md` pour la liste des composants tiers et leurs licences.
+
+Pour toute demande de licence commerciale, contacte le développeur directement.
 
 ---
 
