@@ -127,16 +127,22 @@ class CronService {
         // (User.lastMessageXP, timestamp ms) et des discordIds présents en vocal.
         // User n'a ni guildId ni updatedAt : on compte à l'échelle du bot
         // (serveur unique en pratique).
-        const day = new Date().toISOString().slice(0, 10);
-        const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+        // Agrège la journée ÉCOULÉE (hier) : à 00:10, « aujourd'hui » est vide.
+        const now = new Date();
+        const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+        const day = yesterday.toISOString().slice(0, 10);
+        const startOfDay = new Date(yesterday); startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date(startOfDay); endOfDay.setDate(endOfDay.getDate() + 1);
+        const dayRange = { $gte: startOfDay, $lt: endOfDay };
+        const dayMs = { $gte: startOfDay.getTime(), $lt: endOfDay.getTime() };
         const [msgActive, voiceUsers, newMembers, voiceSessions, aiDoc, sanctions] = await Promise.all([
-          User.find({ lastMessageXP: { $gte: startOfDay.getTime() } }).select('discordId').lean().catch(() => []),
-          VoiceSession.distinct('discordId', { guildId: gid, joinedAt: { $gte: startOfDay.getTime() } }).catch(() => []),
-          guild.members.cache.filter(m => m.joinedTimestamp && m.joinedTimestamp >= startOfDay.getTime()).size,
-          VoiceSession.find({ guildId: gid, leftAt: { $gte: startOfDay.getTime() } }).select('durationSec joinedAt').lean().catch(() => []),
+          User.find({ lastMessageXP: dayMs }).select('discordId').lean().catch(() => []),
+          VoiceSession.distinct('discordId', { guildId: gid, joinedAt: dayRange }).catch(() => []),
+          guild.members.cache.filter(m => m.joinedTimestamp && m.joinedTimestamp >= startOfDay.getTime() && m.joinedTimestamp < endOfDay.getTime()).size,
+          VoiceSession.find({ guildId: gid, leftAt: dayRange }).select('durationSec joinedAt').lean().catch(() => []),
           // AIUsage est indexé par `date` ('YYYY-MM-DD'), sans timestamps Mongoose
           AIUsage.findOne({ date: day }).lean().catch(() => null),
-          Warning.countDocuments({ guildId: gid, createdAt: { $gte: startOfDay } }).catch(() => 0),
+          Warning.countDocuments({ guildId: gid, createdAt: dayRange }).catch(() => 0),
         ]);
         const active = new Set([...(msgActive || []).map(u => u.discordId), ...(voiceUsers || [])]).size;
         const aiAgg = aiDoc ? [{ req: aiDoc.requests || 0, cost: aiDoc.estimatedUsd || 0 }] : [];
@@ -159,7 +165,7 @@ class CronService {
           { upsert: true }
         ).catch(() => {});
       }
-      logger.info(`[Cron] DailyStats agrégées (${day})`);
+      logger.info('[Cron] DailyStats agrégées');
     } catch (e) {
       logger.warn(`[Cron] DailyStats : ${e.message}`);
     }

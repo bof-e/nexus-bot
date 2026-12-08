@@ -3,216 +3,548 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nexus — Tableau de bord</title>
+<title>Nexus — Console d'administration</title>
 <style>
   :root {
-    --bg: #0d1117; --card: #161b22; --border: #30363d;
-    --text: #e6edf3; --muted: #8b949e; --accent: #5865f2;
-    --green: #3fb950; --orange: #d29922; --red: #f85149; --purple: #bc8cff;
+    --bg: #0b0e14; --bg2: #10141d; --card: #151a24; --card2: #1a2130;
+    --border: #262e3d; --border2: #2e3a4f;
+    --text: #e8ecf4; --muted: #8a94a8; --faint: #5b6577;
+    --accent: #5865f2; --accent2: #4752c4;
+    --green: #3fb950; --orange: #d29922; --red: #f85149; --purple: #bc8cff; --cyan: #39c5cf;
+    --radius: 12px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; padding: 24px; }
-  .wrap { max-width: 1100px; margin: 0 auto; }
-  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
-  h1 { font-size: 22px; font-weight: 700; }
-  h1 span { color: var(--accent); }
-  .status { font-size: 13px; color: var(--muted); display: flex; gap: 14px; align-items: center; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+
+  /* ── Layout ─────────────────────────────────────────── */
+  .layout { display: flex; min-height: 100vh; }
+  aside {
+    width: 230px; flex-shrink: 0; background: var(--bg2);
+    border-right: 1px solid var(--border); padding: 20px 14px;
+    position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+  }
+  .brand { font-size: 17px; font-weight: 800; padding: 4px 10px 20px; letter-spacing: .5px; }
+  .brand span { color: var(--accent); }
+  .brand small { display: block; font-size: 10px; color: var(--faint); font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+  nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  nav button {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    background: none; border: none; color: var(--muted); padding: 10px 12px;
+    border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    text-align: left; transition: all .15s;
+  }
+  nav button:hover { background: var(--card); color: var(--text); }
+  nav button.active { background: var(--accent); color: #fff; }
+  nav button .ico { width: 18px; text-align: center; }
+  aside footer { padding: 12px 10px 0; border-top: 1px solid var(--border); font-size: 11px; color: var(--faint); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .dot.on { background: var(--green); box-shadow: 0 0 6px var(--green); }
   .dot.off { background: var(--red); }
-  .controls { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
-  input[type=password], select {
-    background: var(--card); border: 1px solid var(--border); color: var(--text);
-    padding: 9px 12px; border-radius: 8px; font-size: 14px;
+
+  main { flex: 1; padding: 28px 32px; max-width: 1200px; min-width: 0; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+  .topbar h1 { font-size: 20px; font-weight: 700; }
+  .topbar .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .topbar-right { display: flex; gap: 10px; align-items: center; }
+  select, input[type=text], input[type=password] {
+    background: var(--card); border: 1px solid var(--border2); color: var(--text);
+    padding: 8px 12px; border-radius: 8px; font-size: 13px;
   }
-  input[type=password] { width: 280px; }
-  input[type=password]:focus, select:focus { outline: none; border-color: var(--accent); }
-  button {
-    background: var(--accent); border: none; color: #fff; padding: 9px 18px;
-    border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
-  }
-  button:hover { filter: brightness(1.15); }
-  button.ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px; }
-  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-  .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-  .kpi .value { font-size: 26px; font-weight: 700; margin-top: 6px; }
-  .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
-  .panel h2 { font-size: 15px; margin-bottom: 16px; color: var(--muted); font-weight: 600; }
-  .bars { display: flex; align-items: flex-end; gap: 6px; height: 160px; }
-  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-  .bar { width: 100%; max-width: 42px; background: linear-gradient(180deg, var(--accent), #3a45b8); border-radius: 6px 6px 0 0; min-height: 3px; position: relative; }
-  .bar.voice { background: linear-gradient(180deg, var(--purple), #6b4fb8); }
-  .bar-col .num { font-size: 10px; color: var(--muted); }
-  .bar-col .day { font-size: 10px; color: var(--muted); transform: rotate(-45deg); transform-origin: top left; margin-top: 6px; white-space: nowrap; }
+  select:focus, input:focus { outline: none; border-color: var(--accent); }
+
+  /* ── Composants ─────────────────────────────────────── */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
+  .kpi .value { font-size: 27px; font-weight: 800; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 12px; color: var(--faint); margin-top: 4px; }
+  .kpi.accent .value { color: var(--accent); }
+  .kpi.green .value { color: var(--green); }
+  .kpi.orange .value { color: var(--orange); }
+  .kpi.red .value { color: var(--red); }
+  .kpi.purple .value { color: var(--purple); }
+
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 20px; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .panel-head h2 { font-size: 14px; font-weight: 700; }
+  .panel-head .hint { font-size: 12px; color: var(--faint); }
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .cols-2 { grid-template-columns: 1fr; } aside { width: 64px; } aside .brand small, nav button span.txt, aside footer span.txt { display: none; } }
+
+  /* Statuts */
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.off { background: rgba(248,81,73,.12); color: var(--red); }
+  .pill.shadow { background: rgba(210,153,34,.14); color: var(--orange); }
+  .pill.live { background: rgba(63,185,80,.14); color: var(--green); }
+  .pill.ok { background: rgba(63,185,80,.14); color: var(--green); }
+  .pill.warn { background: rgba(210,153,34,.14); color: var(--orange); }
+  .pill.bad { background: rgba(248,81,73,.12); color: var(--red); }
+  .pill.info { background: rgba(88,101,242,.15); color: #9aa5ff; }
+  .pill.muted { background: var(--card2); color: var(--muted); }
+
+  /* Tableaux */
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-  td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
-  tr:hover td { background: rgba(88,101,242,.06); }
+  th { text-align: left; color: var(--faint); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: .7px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:hover td { background: rgba(88,101,242,.05); }
+  tr:last-child td { border-bottom: none; }
   .num-c { text-align: right; font-variant-numeric: tabular-nums; }
   th.num-c { text-align: right; }
-  #login { max-width: 420px; margin: 80px auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 32px; text-align: center; }
-  #login h2 { margin-bottom: 8px; }
-  #login p { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
-  #login input { width: 100%; margin-bottom: 14px; }
+  .scroll { max-height: 380px; overflow-y: auto; }
+  .scroll::-webkit-scrollbar { width: 8px; } .scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  /* Barres */
+  .bars { display: flex; align-items: flex-end; gap: 5px; height: 150px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+  .bar { width: 100%; max-width: 40px; border-radius: 5px 5px 0 0; min-height: 3px; }
+  .bar.a { background: linear-gradient(180deg, var(--accent), #3940b8); }
+  .bar.v { background: linear-gradient(180deg, var(--purple), #5d3fa8); }
+  .bar.c { background: linear-gradient(180deg, var(--cyan), #1f8f96); }
+  .bar-col .num { font-size: 9.5px; color: var(--faint); margin-top: 5px; white-space: nowrap; }
+  .bar-col .day { font-size: 9.5px; color: var(--faint); }
+
+  /* Listes de types */
+  .typelist { display: flex; flex-direction: column; gap: 7px; }
+  .type-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .type-row .tname { width: 190px; font-family: 'Cascadia Code', Consolas, monospace; font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .type-row .track { flex: 1; height: 8px; background: var(--card2); border-radius: 4px; overflow: hidden; }
+  .type-row .fill { height: 100%; background: var(--accent); border-radius: 4px; }
+  .type-row .cnt { width: 34px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Toggles */
+  .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .sl { position: absolute; inset: 0; background: var(--card2); border: 1px solid var(--border2); border-radius: 99px; cursor: pointer; transition: .2s; }
+  .switch .sl::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: var(--muted); border-radius: 50%; transition: .2s; }
+  .switch input:checked + .sl { background: var(--accent); border-color: var(--accent); }
+  .switch input:checked + .sl::before { transform: translateX(18px); background: #fff; }
+
+  .feat { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .feat:last-child { border-bottom: none; }
+  .feat .fname { font-weight: 600; font-size: 13.5px; }
+  .feat .fkey { font-family: Consolas, monospace; font-size: 11px; color: var(--faint); margin-top: 2px; }
+  .feat .fdesc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  /* Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+    background: var(--card2); border: 1px solid var(--border2); color: var(--muted); cursor: pointer; user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  .chip.on { background: rgba(88,101,242,.18); border-color: var(--accent); color: #c3c9ff; }
+
+  /* Segmented */
+  .seg { display: inline-flex; background: var(--card2); border: 1px solid var(--border2); border-radius: 10px; overflow: hidden; }
+  .seg button { background: none; border: none; color: var(--muted); padding: 9px 18px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .seg button.on.off { background: rgba(248,81,73,.18); color: var(--red); }
+  .seg button.on.shadow { background: rgba(210,153,34,.18); color: var(--orange); }
+  .seg button.on.live { background: rgba(63,185,80,.18); color: var(--green); }
+
+  button.btn { background: var(--accent); border: none; color: #fff; padding: 9px 20px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  button.btn:hover { background: var(--accent2); }
+  button.btn.ghost { background: var(--card2); border: 1px solid var(--border2); color: var(--muted); }
+  button.btn:disabled { opacity: .5; cursor: default; }
+
+  /* Toast */
+  #toasts { position: fixed; top: 18px; right: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 99; }
+  .toast { background: var(--card2); border: 1px solid var(--border2); border-left: 3px solid var(--green); padding: 12px 18px; border-radius: 10px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: slide .25s ease; max-width: 340px; }
+  .toast.err { border-left-color: var(--red); }
+  @keyframes slide { from { transform: translateX(30px); opacity: 0; } }
+
+  /* Login */
+  #login { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  #login .box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 36px; width: 420px; text-align: center; }
+  #login h2 { margin-bottom: 6px; } #login p { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  #login input { width: 100%; margin-bottom: 14px; padding: 11px 14px; }
   #err { color: var(--red); font-size: 13px; margin-top: 10px; min-height: 18px; }
   .hidden { display: none !important; }
-  .skeleton { color: var(--muted); text-align: center; padding: 40px; }
+  .loading { color: var(--faint); text-align: center; padding: 50px; font-size: 13px; }
+  .mono { font-family: 'Cascadia Code', Consolas, monospace; font-size: 12px; }
+  .kv { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; font-size: 13px; }
+  .kv dt { color: var(--faint); } .kv dd { font-variant-numeric: tabular-nums; }
+  .empty { color: var(--faint); text-align: center; padding: 30px; font-size: 13px; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>NEXUS <span>//</span> Tableau de bord</h1>
-    <div class="status">
-      <span><span class="dot off" id="botDot"></span><span id="botState">bot…</span></span>
-      <span id="updated"></span>
-    </div>
-  </header>
+<div id="toasts"></div>
 
-  <div id="login">
+<div id="login" class="hidden">
+  <div class="box">
+    <div class="brand" style="padding:0 0 14px">NEXUS <span>//</span> Console</div>
     <h2>Accès administrateur</h2>
-    <p>Entre ta clé <code>ADMIN_API_KEY</code> (elle est conservée uniquement dans ce navigateur).</p>
+    <p>Entre ta clé <code>ADMIN_API_KEY</code>. Elle reste dans ce navigateur.</p>
     <input type="password" id="keyInput" placeholder="Clé API…" autocomplete="off">
-    <button onclick="saveKey()">Se connecter</button>
+    <button class="btn" style="width:100%" onclick="saveKey()">Se connecter</button>
     <div id="err"></div>
   </div>
+</div>
 
-  <div id="app" class="hidden">
-    <div class="controls">
-      <select id="days">
-        <option value="7">7 derniers jours</option>
-        <option value="30" selected>30 derniers jours</option>
-      </select>
-      <button class="ghost" onclick="logout()">Changer de clé</button>
-      <span style="flex:1"></span>
-      <span style="color:var(--muted);font-size:13px" id="range"></span>
+<div class="layout hidden" id="app">
+  <aside>
+    <div class="brand">NEXUS<span>//</span> Console<small>admin</small></div>
+    <nav>
+      <button data-tab="overview" class="active"><span class="ico">◈</span><span class="txt">Vue d'ensemble</span></button>
+      <button data-tab="activity"><span class="ico">◔</span><span class="txt">Activité</span></button>
+      <button data-tab="initiatives"><span class="ico">✦</span><span class="txt">Initiatives</span></button>
+      <button data-tab="config"><span class="ico">⚙</span><span class="txt">Configuration</span></button>
+      <button data-tab="system"><span class="ico">⬡</span><span class="txt">Système</span></button>
+    </nav>
+    <footer><span class="dot off" id="sideDot"></span> <span class="txt" id="sideState">…</span></footer>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Vue d'ensemble</h1>
+        <div class="sub" id="pageSub"></div>
+      </div>
+      <div class="topbar-right">
+        <select id="days">
+          <option value="7">7 jours</option>
+          <option value="30" selected>30 jours</option>
+        </select>
+        <button class="btn ghost" onclick="logout()">Déconnexion</button>
+      </div>
     </div>
-
-    <div class="grid" id="kpis"></div>
-
-    <div class="panel">
-      <h2>Membres actifs par jour</h2>
-      <div class="bars" id="barsActifs"></div>
-    </div>
-
-    <div class="panel">
-      <h2>Minutes vocales par jour</h2>
-      <div class="bars" id="barsVoice"></div>
-    </div>
-
-    <div class="panel">
-      <h2>Détail quotidien</h2>
-      <table>
-        <thead><tr>
-          <th>Date</th><th class="num-c">Actifs</th><th class="num-c">Nouveaux</th>
-          <th class="num-c">Min. vocal</th><th class="num-c">Requêtes IA</th>
-          <th class="num-c">Coût IA</th><th class="num-c">Sanctions</th>
-        </tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-  </div>
+    <div id="content"><div class="loading">Chargement…</div></div>
+  </main>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => (n ?? 0).toLocaleString('fr-FR');
 const fmtUsd = n => '$' + (n ?? 0).toFixed(4);
+const fmtTime = ms => ms ? new Date(ms).toLocaleString('fr-FR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+const fmtUptime = s => { s=Math.floor(s); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60); return (d?d+'j ':'')+(h?h+'h ':'')+m+'min'; };
+
 let KEY = localStorage.getItem('nexus_dash_key') || '';
+let TAB = 'overview';
+let D = { dash:null, init:null, feats:null, settings:null, health:null };
+let DET_SEL = new Set(), CH_SEL = new Set();
+
+/* ── Utilitaires réseau ─────────────────────────────── */
+function toast(msg, err) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (err ? ' err' : '');
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+async function api(path, opts) {
+  const r = await fetch(path, { ...opts, headers: { 'Authorization': KEY, ...(opts?.body ? {'Content-Type':'application/json'} : {}) } });
+  if (r.status === 401) { logout(); throw new Error('Session expirée'); }
+  if (!r.ok) { const j = await r.json().catch(()=>({})); throw new Error(j.error || ('HTTP ' + r.status)); }
+  return r.status === 204 ? null : r.json();
+}
+const putSetting = (key, value) => api('/api/settings/' + encodeURIComponent(key), { method:'PUT', body: JSON.stringify({ value: String(value) }) });
 
 function saveKey() {
   KEY = $('keyInput').value.trim();
   if (!KEY) return;
   localStorage.setItem('nexus_dash_key', KEY);
   $('err').textContent = '';
-  load();
+  boot();
 }
 function logout() { localStorage.removeItem('nexus_dash_key'); location.reload(); }
 
-async function api(path) {
-  const r = await fetch(path, { headers: { 'Authorization': KEY } });
-  if (r.status === 401) throw new Error('Clé invalide ou manquante.');
-  if (!r.ok) throw new Error('Erreur serveur (' + r.status + ').');
-  return r.json();
-}
-
-async function health() {
+/* ── Santé bot (partout) ────────────────────────────── */
+async function refreshHealth() {
   try {
     const h = await (await fetch('/health')).json();
-    $('botDot').className = 'dot ' + (h.botReady ? 'on' : 'off');
-    $('botState').textContent = h.botReady ? 'bot en ligne' : 'bot hors ligne';
-  } catch { $('botState').textContent = 'serveur injoignable'; }
+    D.health = h;
+    const ok = h.botReady;
+    $('sideDot').className = 'dot ' + (ok ? 'on' : 'off');
+    $('sideState').textContent = ok ? 'bot en ligne · ' + fmtUptime(h.uptime) : 'bot hors ligne';
+  } catch { $('sideState').textContent = 'serveur injoignable'; }
 }
 
-function kpi(label, value, sub, color) {
-  return `<div class="kpi"><div class="label">${label}</div>
-    <div class="value" ${color ? `style="color:${color}"` : ''}>${value}</div>
-    <div class="sub">${sub || ''}</div></div>`;
-}
+/* ── Chargement par onglet ──────────────────────────── */
+const TITLES = {
+  overview:   ['Vue d\'ensemble', 'Santé de la communauté sur la période choisie'],
+  activity:   ['Activité', 'Membres, vocal et consommation IA jour par jour'],
+  initiatives:['Initiatives Nexus', 'Ce que le gouverneur a décidé — et ce qu\'il aurait dit'],
+  config:     ['Configuration', 'Fonctionnalités IA et réglages du gouverneur — appliqués immédiatement'],
+  system:     ['Système', 'État du serveur et réglages bruts'],
+};
 
-function bars(el, rows, field, colorCls) {
-  const max = Math.max(1, ...rows.map(r => r[field] || 0));
-  el.innerHTML = rows.slice().reverse().map(r => {
-    const v = r[field] || 0;
-    const h = Math.max(3, Math.round(v / max * 140));
-    return `<div class="bar-col" title="${r.date} : ${fmt(v)}">
-      <div class="bar ${colorCls}" style="height:${h}px"></div>
-      <div class="num">${v >= 1000 ? (v/1000).toFixed(1)+'k' : v}</div>
-      <div class="day">${r.date.slice(5)}</div></div>`;
-  }).join('');
-}
-
-async function load() {
-  $('err').textContent = '';
+async function loadTab() {
+  const days = $('days').value;
+  $('content').innerHTML = '<div class="loading">Chargement…</div>';
   try {
-    const days = $('days').value;
-    const [dash, healthJson] = await Promise.all([
-      api(`/api/dashboard?days=${days}`),
-      (async () => { try { return await (await fetch('/health')).json(); } catch { return null; } })(),
-    ]);
-    const t = dash.totals;
-    $('kpis').innerHTML =
-      kpi('Membres actifs', fmt(t.activeMembers), `${dash.days} j de données`) +
-      kpi('Nouveaux', fmt(t.newMembers), 'sur la période', 'var(--green)') +
-      kpi('Minutes vocales', fmt(t.voiceMinutes), (t.voiceMinutes/60).toFixed(1) + ' h au total', 'var(--purple)') +
-      kpi('Requêtes IA', fmt(t.aiRequests), 'appels LLM', 'var(--orange)') +
-      kpi('Coût IA', fmtUsd(t.aiCostUsd), 'estimation', t.aiCostUsd > 1 ? 'var(--red)' : 'var(--green)') +
-      kpi('Sanctions', fmt(t.sanctions), 'warn/mute/ban', t.sanctions ? 'var(--red)' : undefined);
-
-    const rows = dash.daily.slice().reverse(); // chronologique
-    bars($('barsActifs'), rows, 'activeMembers', '');
-    bars($('barsVoice'), rows, 'voiceMinutes', 'voice');
-
-    $('rows').innerHTML = rows.map(r => `<tr>
-      <td>${r.date}</td>
-      <td class="num-c">${fmt(r.activeMembers)}</td>
-      <td class="num-c">${fmt(r.newMembers)}</td>
-      <td class="num-c">${fmt(r.voiceMinutes)}</td>
-      <td class="num-c">${fmt(r.aiRequests)}</td>
-      <td class="num-c">${fmtUsd(r.aiCostUsd)}</td>
-      <td class="num-c">${fmt(r.sanctions)}</td>
-    </tr>`).join('');
-
-    $('range').textContent = `${dash.days} jour(s) — maj ${new Date().toLocaleTimeString('fr-FR')}`;
-    $('updated').textContent = '';
-    $('app').classList.remove('hidden');
-    $('login').classList.add('hidden');
-    if (healthJson) {
-      $('botDot').className = 'dot ' + (healthJson.botReady ? 'on' : 'off');
-      $('botState').textContent = healthJson.botReady ? 'bot en ligne' : 'bot hors ligne';
+    if (TAB === 'overview' || TAB === 'activity') {
+      D.dash = await api(`/api/dashboard?days=${days}`);
     }
+    if (TAB === 'initiatives' || TAB === 'config') {
+      D.init = await api(`/api/initiatives?days=${TAB==='initiatives'?7:30}`);
+      DET_SEL = new Set(D.init.selectedDetectors.length ? D.init.selectedDetectors : D.init.detectors);
+      CH_SEL = new Set(D.init.selectedChannels);
+    }
+    if (TAB === 'config') D.feats = await api('/api/features');
+    if (TAB === 'system') D.settings = await api('/api/settings');
+    render();
   } catch (e) {
-    $('err').textContent = e.message;
-    if (e.message.includes('Clé')) { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
+    $('content').innerHTML = `<div class="panel"><div class="empty">⚠ ${esc(e.message)}</div></div>`;
   }
 }
 
-$('days').addEventListener('change', load);
-$('keyInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveKey(); });
-health();
-if (KEY) { $('keyInput').value = KEY; load(); } else { $('app').classList.add('hidden'); }
+function render() {
+  const [t, s] = TITLES[TAB];
+  $('pageTitle').textContent = t; $('pageSub').textContent = s;
+  ({ overview: vOverview, activity: vActivity, initiatives: vInitiatives, config: vConfig, system: vSystem })[TAB]();
+}
+
+/* ═══ VUE D'ENSEMBLE ═══ */
+function vOverview() {
+  const d = D.dash; if (!d) return;
+  const t = d.totals, rows = d.daily.slice().reverse();
+  const maxA = Math.max(1, ...rows.map(r => r.activeMembers || 0));
+  const spark = rows.slice(-14).map(r => Math.max(4, Math.round((r.activeMembers||0)/maxA*100)));
+  $('content').innerHTML = `
+    <div class="grid">
+      <div class="kpi accent"><div class="label">Membres actifs</div><div class="value">${fmt(t.activeMembers)}</div><div class="sub">${d.days} j de données</div></div>
+      <div class="kpi green"><div class="label">Nouveaux</div><div class="value">${fmt(t.newMembers)}</div><div class="sub">arrivées sur la période</div></div>
+      <div class="kpi purple"><div class="label">Vocal</div><div class="value">${(t.voiceMinutes/60).toFixed(1)}<span style="font-size:15px;color:var(--muted)"> h</span></div><div class="sub">${fmt(t.voiceMinutes)} minutes</div></div>
+      <div class="kpi orange"><div class="label">Requêtes IA</div><div class="value">${fmt(t.aiRequests)}</div><div class="sub">appels LLM</div></div>
+      <div class="kpi ${t.aiCostUsd>1?'red':''}"><div class="label">Coût IA</div><div class="value">${fmtUsd(t.aiCostUsd)}</div><div class="sub">estimation ${d.days} j</div></div>
+      <div class="kpi ${t.sanctions?'red':''}"><div class="label">Sanctions</div><div class="value">${fmt(t.sanctions)}</div><div class="sub">warn / mute / ban</div></div>
+    </div>
+    <div class="cols-2">
+      <div class="panel">
+        <div class="panel-head"><h2>Tendance — membres actifs</h2><span class="hint">14 derniers jours</span></div>
+        <div class="bars">${spark.map(h=>`<div class="bar-col"><div class="bar a" style="height:${h}%"></div></div>`).join('')}</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Gouverneur d'initiatives</h2><span class="hint">mode : ${D.init?.mode ?? '…'}</span></div>
+        ${D.init ? initSummary() : '<div class="empty">Données initiatives indisponibles</div>'}
+      </div>
+    </div>`;
+}
+function initSummary() {
+  const i = D.init, bs = i.byStatus || {};
+  const tot = Object.values(bs).reduce((a,b)=>a+b,0);
+  const pct = s => tot ? Math.round(100*bs[s]/tot) : 0;
+  return `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <span class="pill ${i.mode}">${i.mode}</span>
+      <span class="pill info">${i.detectors.length} détecteurs</span>
+      <span class="pill info">${i.actions.length} actions</span>
+      ${i.avgScore!=null?`<span class="pill muted">score moyen ${i.avgScore}</span>`:''}
+    </div>
+    <div class="typelist">
+      ${['sent','shadow','skipped','scheduled','considered'].map(s=>`
+        <div class="type-row"><span class="tname">${s}</span>
+        <div class="track"><div class="fill" style="width:${pct(s)}%;background:${s==='sent'?'var(--green)':s==='shadow'?'var(--orange)':s==='skipped'?'var(--red)':'var(--accent)'}"></div></div>
+        <span class="cnt">${bs[s]||0}</span></div>`).join('')}
+    </div>
+    <div style="margin-top:14px"><button class="btn ghost" onclick="go('initiatives')">Voir le journal →</button></div>`;
+}
+
+/* ═══ ACTIVITÉ ═══ */
+function vActivity() {
+  const d = D.dash; if (!d) return;
+  const rows = d.daily.slice().reverse();
+  const barChart = (field, cls) => {
+    const max = Math.max(1, ...rows.map(r => r[field] || 0));
+    return `<div class="bars">${rows.map(r => {
+      const v = r[field] || 0, h = Math.max(3, Math.round(v/max*135));
+      return `<div class="bar-col" title="${r.date} — ${fmt(v)}"><div class="bar ${cls}" style="height:${h}px"></div><div class="num">${v>=1000?(v/1000).toFixed(1)+'k':v}</div><div class="day">${r.date.slice(5)}</div></div>`;
+    }).join('')}</div>`;
+  };
+  $('content').innerHTML = `
+    <div class="panel"><div class="panel-head"><h2>Membres actifs par jour</h2><span class="hint">union messages XP + sessions vocales</span></div>${barChart('activeMembers','a')}</div>
+    <div class="panel"><div class="panel-head"><h2>Minutes vocales par jour</h2></div>${barChart('voiceMinutes','v')}</div>
+    <div class="panel"><div class="panel-head"><h2>Requêtes IA & coût par jour</h2></div>${barChart('aiRequests','c')}</div>
+    <div class="panel"><div class="panel-head"><h2>Détail quotidien</h2></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Date</th><th class="num-c">Actifs</th><th class="num-c">Nouveaux</th><th class="num-c">Min. vocal</th><th class="num-c">Requêtes IA</th><th class="num-c">Coût IA</th><th class="num-c">Sanctions</th></tr></thead>
+        <tbody>${rows.map(r=>`<tr><td class="mono">${r.date}</td><td class="num-c">${fmt(r.activeMembers)}</td><td class="num-c">${fmt(r.newMembers)}</td><td class="num-c">${fmt(r.voiceMinutes)}</td><td class="num-c">${fmt(r.aiRequests)}</td><td class="num-c">${fmtUsd(r.aiCostUsd)}</td><td class="num-c">${fmt(r.sanctions)}</td></tr>`).join('')}</tbody>
+      </table></div></div>`;
+}
+
+/* ═══ INITIATIVES ═══ */
+function vInitiatives() {
+  const i = D.init; if (!i) return;
+  const bs = i.byStatus || {}, bt = i.byType || {};
+  const tot = Object.values(bs).reduce((a,b)=>a+b,0);
+  const topTypes = Object.entries(bt).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const maxT = Math.max(1, ...topTypes.map(x=>x[1]));
+  const statusPill = { sent:'ok', shadow:'warn', skipped:'bad', scheduled:'info', considered:'muted' };
+  const outPill = o => o==null?'muted':o>=0.5?'ok':o>=0.25?'warn':'bad';
+
+  $('content').innerHTML = `
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+      ${Object.entries({sent:'Envoyées',shadow:'Ombre',skipped:'Sautées',scheduled:'Planifiées',considered:'Considérées'}).map(([k,l])=>`
+        <div class="kpi ${k==='sent'?'green':k==='shadow'?'orange':k==='skipped'?'red':''}"><div class="label">${l}</div><div class="value">${bs[k]||0}</div><div class="sub">${tot?Math.round(100*(bs[k]||0)/tot):0}% des ${i.days} j</div></div>`).join('')}
+    </div>
+
+    <div class="cols-2">
+      <div class="panel">
+        <div class="panel-head"><h2>Types d'occasions</h2><span class="pill ${i.mode}">${i.mode}</span></div>
+        <div class="typelist">${topTypes.map(([t,c])=>`
+          <div class="type-row"><span class="tname" title="${esc(t)}">${esc(t)}</span>
+          <div class="track"><div class="fill" style="width:${Math.round(100*c/maxT)}%"></div></div>
+          <span class="cnt">${c}</span></div>`).join('') || '<div class="empty">Aucune initiative sur la période</div>'}</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Poids adaptatifs (apprentissage)</h2><span class="hint">EWMA des outcomes — suspendus si &lt; 0,4</span></div>
+        <div class="scroll" style="max-height:280px"><table>
+          <thead><tr><th>Type</th><th class="num-c">Poids</th><th class="num-c">Mesures</th><th class="num-c">Outcome</th><th>État</th></tr></thead>
+          <tbody>${(i.stats||[]).sort((a,b)=>a.weight-b.weight).map(s=>`
+            <tr><td class="mono">${esc(s.key.replace('type:',''))}</td>
+            <td class="num-c">${s.weight.toFixed(2)}</td><td class="num-c">${s.n}</td>
+            <td class="num-c">${(s.ewmaOutcome??0).toFixed(2)}</td>
+            <td>${s.suspended?'<span class="pill bad">suspendu</span>':'<span class="pill ok">actif</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Pas encore de mesures</td></tr>'}</tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Journal récent</h2><span class="hint">40 dernières entratives — texte = « j'aurais dit » en mode ombre</span></div>
+      <div class="scroll" style="max-height:420px"><table>
+        <thead><tr><th>Quand</th><th>Type</th><th>Action</th><th>Statut</th><th>Score</th><th>Outcome</th><th>Texte / raison</th></tr></thead>
+        <tbody>${(i.recent||[]).map(r=>`
+          <tr><td class="mono" style="white-space:nowrap">${fmtTime(r.at)}</td>
+          <td class="mono" style="font-size:11.5px">${esc(r.type)}</td>
+          <td class="mono" style="font-size:11.5px;color:var(--muted)">${esc(r.action)}</td>
+          <td><span class="pill ${statusPill[r.status]||'muted'}">${r.status}</span></td>
+          <td class="num-c">${r.score?.toFixed(2) ?? '—'}</td>
+          <td class="num-c">${r.outcome!=null?`<span class="pill ${outPill(r.outcome)}">${r.outcome.toFixed(2)}</span>`:'—'}</td>
+          <td style="font-size:12px;color:var(--muted);max-width:340px"><span title="${esc(r.text)}">${esc(r.text)||'—'}</span></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Journal vide — le gouverneur n\'a encore rien considéré</td></tr>'}</tbody>
+      </table></div>
+    </div>`;
+}
+
+/* ═══ CONFIGURATION ═══ */
+function vConfig() {
+  const f = D.feats, i = D.init;
+  if (!f || !i) return;
+  const feats = Object.entries(f.features).map(([k,label])=>`
+    <div class="feat">
+      <div><div class="fname">${esc(label)}</div><div class="fkey">ai_feature_${esc(k)}</div></div>
+      <label class="switch"><input type="checkbox" ${f.enabled[k]?'checked':''} onchange="toggleFeature('${k}',this.checked)"><span class="sl"></span></label>
+    </div>`).join('');
+
+  $('content').innerHTML = `
+    <div class="cols-2">
+      <div>
+        <div class="panel">
+          <div class="panel-head"><h2>Fonctionnalités IA</h2><span class="hint">${Object.keys(f.features).length} fonctions — appliquées immédiatement</span></div>
+          <div class="scroll" style="max-height:520px">${feats}</div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="panel-head"><h2>Gouverneur — mode</h2></div>
+          <div style="margin-bottom:8px;color:var(--muted);font-size:12.5px">
+            <b style="color:var(--text)">off</b> = silencieux ·
+            <b style="color:var(--orange)">shadow</b> = journalise « j'aurais dit… » ·
+            <b style="color:var(--green)">live</b> = publie vraiment
+          </div>
+          <div class="seg" id="modeSeg">
+            ${['off','shadow','live'].map(m=>`<button class="${i.mode===m?'on '+m:''}" onclick="setMode('${m}')">${m.toUpperCase()}</button>`).join('')}
+          </div>
+          <div style="margin-top:10px;font-size:12px;color:var(--faint)">Actuel : <span class="pill ${i.mode}">${i.mode}</span></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Détecteurs actifs</h2><span class="hint">${DET_SEL.size}/${i.detectors.length} — vide = tous</span></div>
+          <div class="chips">${i.detectors.map(d=>`<span class="chip ${DET_SEL.has(d)?'on':''}" onclick="toggleChip(this,'det','${d}')">${esc(d)}</span>`).join('')}</div>
+          <div style="margin-top:14px;display:flex;gap:10px">
+            <button class="btn" onclick="saveDetectors()">Enregistrer</button>
+            <button class="btn ghost" onclick="resetDetectors()">Tous</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Salons autorisés</h2><span class="hint">${CH_SEL.size} sélectionné(s) — vide = salon gaming par défaut</span></div>
+          <div class="chips">${(i.channels||[]).map(c=>`<span class="chip ${CH_SEL.has(c.id)?'on':''}" onclick="toggleChip(this,'ch','${c.id}')">#${esc(c.name)}</span>`).join('') || '<span style="color:var(--faint);font-size:13px">Aucun salon textuel trouvé</span>'}</div>
+          <div style="margin-top:14px;display:flex;gap:10px">
+            <button class="btn" onclick="saveChannels()">Enregistrer</button>
+            <button class="btn ghost" onclick="resetChannels()">Défaut</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function toggleFeature(name, on) {
+  try { await putSetting('ai_feature_' + name, on ? '1' : '0'); toast(`${name} ${on?'activée':'désactivée'}`); }
+  catch(e) { toast(e.message, true); }
+}
+async function setMode(m) {
+  try {
+    await putSetting('initiative_mode', m);
+    D.init.mode = m;
+    document.querySelectorAll('#modeSeg button').forEach(b => {
+      b.className = b.textContent.trim().toLowerCase() === m ? 'on ' + m : '';
+    });
+    render();
+    toast(`Mode gouverneur → ${m}`);
+  } catch(e) { toast(e.message, true); }
+}
+function toggleChip(el, kind, val) {
+  const set = kind === 'det' ? DET_SEL : CH_SEL;
+  el.classList.toggle('on');
+  el.classList.contains('on') ? set.add(val) : set.delete(val);
+}
+async function saveDetectors() {
+  try {
+    await putSetting('initiative_detectors', [...DET_SEL].join(','));
+    toast(`Détecteurs enregistrés (${DET_SEL.size || 'tous'})`);
+  } catch(e) { toast(e.message, true); }
+}
+async function resetDetectors() { DET_SEL = new Set(D.init.detectors); vConfig(); await saveDetectors(); }
+async function saveChannels() {
+  try {
+    await putSetting('initiative_channels', [...CH_SEL].join(','));
+    toast(`Salons enregistrés (${CH_SEL.size || 'défaut'})`);
+  } catch(e) { toast(e.message, true); }
+}
+async function resetChannels() { CH_SEL = new Set(); vConfig(); await saveChannels(); }
+
+/* ═══ SYSTÈME ═══ */
+function vSystem() {
+  const h = D.health, s = D.settings || [];
+  $('content').innerHTML = `
+    <div class="cols-2">
+      <div class="panel">
+        <div class="panel-head"><h2>Serveur</h2></div>
+        <dl class="kv">
+          <dt>Bot Discord</dt><dd>${h ? (h.botReady ? '<span class="pill ok">en ligne</span>' : '<span class="pill bad">hors ligne</span>') : '—'}</dd>
+          <dt>Uptime</dt><dd>${h ? fmtUptime(h.uptime) : '—'}</dd>
+          <dt>Timestamp</dt><dd class="mono">${h ? esc(h.timestamp) : '—'}</dd>
+          <dt>Mode gouverneur</dt><dd><span class="pill ${D.init?.mode||'off'}">${D.init?.mode ?? '…'}</span></dd>
+          <dt>Détecteurs / actions</dt><dd>${D.init ? D.init.detectors.length + ' / ' + D.init.actions.length : '…'}</dd>
+        </dl>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Réglages bruts</h2><span class="hint">${s.length} clés — lecture seule</span></div>
+        <div class="scroll" style="max-height:300px"><table>
+          <thead><tr><th>Clé</th><th>Valeur</th></tr></thead>
+          <tbody>${s.map(r=>`<tr><td class="mono" style="font-size:11.5px">${esc(r.key)}</td><td class="mono" style="font-size:11.5px;color:var(--muted)">${esc(String(r.value).slice(0,120))}</td></tr>`).join('')}</tbody>
+        </table></div>
+      </div>
+    </div>`;
+}
+
+/* ── Navigation ─────────────────────────────────────── */
+function go(tab) { TAB = tab; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab)); loadTab(); }
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
+$('days').addEventListener('change', () => { if (TAB==='overview'||TAB==='activity') loadTab(); });
+$('keyInput').addEventListener('keydown', e => { if (e.key==='Enter') saveKey(); });
+setInterval(refreshHealth, 60000);
+
+async function boot() {
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  await refreshHealth();
+  // précharge initiatives pour la carte résumé de l'overview
+  try { D.init = await api('/api/initiatives?days=7'); } catch {}
+  loadTab();
+}
+if (KEY) boot(); else $('login').classList.remove('hidden');
 </script>
 </body>
 </html>

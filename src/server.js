@@ -8,6 +8,12 @@ const logger = require('./utils/logger');
 
 function startServer(client) {
   const app = express();
+  app.use(express.json({ limit: '100kb' }));
+
+  const adminOk = (req) => {
+    const expected = process.env.ADMIN_API_KEY || config.adminApiKey;
+    return !!expected && req.headers['authorization'] === expected;
+  };
 
   app.get('/', (req, res) => {
     res.status(200).send('Nexus Bot is alive!');
@@ -149,6 +155,103 @@ function startServer(client) {
       const Setting = require('./database/models/Setting');
       const all = await Setting.find({});
       res.json(all);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Fonctionnalités IA : libellés + état courant (pour la page /dashboard)
+  app.get('/api/features', async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const Features = require('./services/ai/Features');
+      res.json({ features: Features.FEATURES, enabled: await Features.status() });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Mise à jour d'un Setting — whitelist : features IA + réglages initiatives
+  app.put('/api/settings/:key', async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
+    const key = String(req.params.key || '');
+    if (!/^(ai_feature_[a-z_]+|initiative_(mode|detectors|channels))$/.test(key)) {
+      return res.status(403).json({ error: 'Clé non modifiable via le dashboard' });
+    }
+    try {
+      const value = String(req.body?.value ?? '');
+      if (key === 'initiative_mode' && !['off', 'shadow', 'live'].includes(value)) {
+        return res.status(400).json({ error: 'mode invalide (off|shadow|live)' });
+      }
+      const Setting = require('./database/models/Setting');
+      await Setting.findOneAndUpdate({ key }, { value }, { upsert: true });
+      // Invalide le cache 30 s du mode gouverneur pour application immédiate
+      try { require('./services/initiative/InitiativeGovernor')._modeCache = { at: 0, value: 'off' }; } catch {}
+      res.json({ ok: true, key, value });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Journal des initiatives : compteurs, types, poids adaptatifs, réglages
+  app.get('/api/initiatives', async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const InitiativeLog = require('./database/models/InitiativeLog');
+      const InitiativeStat = require('./database/models/InitiativeStat');
+      const Governor = require('./services/initiative/InitiativeGovernor');
+      const UserRepository = require('./database/UserRepository');
+
+      const days = [7, 30, 90].includes(parseInt(req.query.days, 10)) ? parseInt(req.query.days, 10) : 7;
+      const since = Date.now() - days * 86400_000;
+      const sinceDate = new Date(since);
+      const logs = await InitiativeLog.find({
+        $or: [
+          { sentAt: { $gte: since } },
+          { scheduledFor: { $gte: since } },
+          { createdAt: { $gte: sinceDate } },
+        ],
+      }).sort({ createdAt: -1 }).limit(500).lean();
+
+      const byStatus = {}, byType = {};
+      let scoreSum = 0, scoreN = 0;
+      for (const l of logs) {
+        byStatus[l.status] = (byStatus[l.status] || 0) + 1;
+        byType[l.type] = (byType[l.type] || 0) + 1;
+        if (l.status === 'sent' && l.score) { scoreSum += l.score; scoreN++; }
+      }
+
+      const recent = logs.slice(0, 40).map(l => ({
+        type: l.type, status: l.status, score: l.score,
+        text: ((l.facts && l.facts._text) || '').slice(0, 160) || l.silenceReason || '',
+        outcome: l.outcome?.score ?? null,
+        at: l.sentAt || l.scheduledFor || +new Date(l.createdAt),
+        action: l.action, named: (l.namedUsers || []).length,
+      }));
+
+      const stats = await InitiativeStat.find({ key: /^type:/ }).lean();
+      const [detRaw, chRaw] = await Promise.all([
+        UserRepository.getSetting('initiative_detectors').catch(() => ''),
+        UserRepository.getSetting('initiative_channels').catch(() => ''),
+      ]);
+      const guild = client.guilds.cache.first();
+      const channels = guild
+        ? [...guild.channels.cache.values()]
+            .filter(c => c.isTextBased() && !c.isThread())
+            .map(c => ({ id: c.id, name: c.name }))
+        : [];
+
+      res.json({
+        days, mode: await Governor.mode(),
+        byStatus, byType,
+        avgScore: scoreN ? +(scoreSum / scoreN).toFixed(3) : null,
+        recent, stats,
+        detectors: [...Governor.detectors.keys()],
+        actions: [...Governor.actions.keys()],
+        selectedDetectors: detRaw ? detRaw.split(',').filter(Boolean) : [],
+        channels,
+        selectedChannels: chRaw ? chRaw.split(',').filter(Boolean) : [],
+      });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
