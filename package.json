@@ -1,13 +1,13 @@
 {
   "name": "nexus-bot",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "description": "Bot Discord gaming communautaire — Nexus",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "deploy": "node deploy-commands.js",
-    "test": "node --test test/**/*.test.js"
+    "test": "node --test \"test/**/*.test.js\""
   },
   "keywords": [],
   "author": "alloganelie",

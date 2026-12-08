@@ -8,10 +8,10 @@
 [![Node.js](https://img.shields.io/badge/node.js-20%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![MongoDB](https://img.shields.io/badge/mongodb-atlas-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://mongodb.com)
 [![DeepSeek](https://img.shields.io/badge/deepseek-flash-4D6BFE?style=flat-square)](https://platform.deepseek.com)
-[![Version](https://img.shields.io/badge/version-2.2.0-brightgreen?style=flat-square)]()
-[![Commandes](https://img.shields.io/badge/commandes-31-blue?style=flat-square)]()
+[![Version](https://img.shields.io/badge/version-3.0.0-brightgreen?style=flat-square)]()
+[![Commandes](https://img.shields.io/badge/commandes-51-blue?style=flat-square)]()
 
-[**Démo**](#) · [**Documentation**](./COMMANDES.md) · [**Installation**](#installation)
+[**Documentation**](./COMMANDES.md) · [**Installation**](#installation)
 
 </div>
 
@@ -21,7 +21,7 @@
 
 Nexus est un bot Discord **clé en main** conçu pour les serveurs gaming. Il transforme une communauté passive en un écosystème vivant : chaque message, chaque partie, chaque interaction crée de la valeur pour les membres.
 
-**31 commandes slash. 17 modèles de données. Une IA intégrée. Zéro configuration complexe.**
+**51 commandes slash. 38 modèles de données. Une IA intégrée. Zéro configuration complexe.**
 
 ---
 
@@ -89,7 +89,7 @@ Personnalité de rival gaming — sarcastique, compétitif, toujours en personna
 
 - **Mention** `@Nexus` n'importe où — réponse rapide via DeepSeek (`deepseek-flash`)
 - **Répondre à un de ses messages** ou **salon IA dédié** (`/ai salon`)
-- **16 outils** : profil, classements, missions, vocal, aide commandes, recherche web, résumé de salon
+- **17 outils** : profil, classements, missions, vocal, aide commandes, recherche web, résumé de salon
 - **Actions confirmées** : LFG, sondages, rappels, événements, giveaways, warns — toujours via boutons Confirmer/Annuler
 - **Mémoire** : faits durables par membre (embeddings Gemini) — `/memoire activer|voir|oublier`
 - **Base de connaissance** : règles/FAQ interrogeables — `/kb` (admin)
@@ -206,9 +206,8 @@ TOKEN=              # Token bot Discord
 CLIENT_ID=          # ID application Discord
 MONGODB_URI=        # URI MongoDB Atlas
 DEEPSEEK_API_KEY=   # Clé DeepSeek (obligatoire pour le chat IA)
-GEMINI_API_KEY=     # Clé Gemini (embeddings mémoire + secours optionnel)
+GEMINI_API_KEY=     # Clé Gemini (embeddings mémoire + secours IA)
 OPENROUTER_API_KEY= # Optionnel : secours gratuit (modèles :free)
-GEMINI_API_KEY=     # Optionnel : secours IA + embeddings (gratuit)
 
 # Optionnel
 GOOGLE_CSE_KEY=     # Meilleure recherche web
