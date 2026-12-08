@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema({
   dailyStreak: { type: Number, default: 0 },
   lastDaily: { type: Number, default: 0 },
   lastMessageXP: { type: Number, default: 0 },
+  lastMessageXPBefore: { type: Number, default: 0 }, // message d'avant : détecte les longs retours
   voteCount: { type: Number, default: 0 },
   notifications: { type: Boolean, default: true },
   coins:         { type: Number, default: 0 },
@@ -16,11 +17,13 @@ const userSchema = new mongoose.Schema({
   mutedUntil:    { type: Number, default: 0 },
   reputation:    { type: Number, default: 0 },
   voiceTrackingOptOut: { type: Boolean, default: false },
+  initiativeOptOut:   { type: Boolean, default: false }, // « ne plus me cibler » (gouverneur)
   memoryConsent:   { type: Boolean, default: false },
   memoryAsked:     { type: Boolean, default: false }, // proposition unique de consentement
   createdAt:     { type: Number, default: () => Date.now() }
 });
 
 userSchema.index({ xp: -1 });
+userSchema.index({ lastMessageXP: -1 }); // détecteur comeback (requêtes 2 min)
 
 module.exports = mongoose.model('User', userSchema);

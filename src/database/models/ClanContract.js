@@ -12,6 +12,7 @@ const clanContractSchema = new mongoose.Schema({
   mercenaries:  { type: [String], default: [] },       // discordIds engagés
   completed:    { type: Boolean, default: false },
   cancelled:    { type: Boolean, default: false },
+  sponsor:      { type: String, default: null },        // 'nexus' = contrat subventionné (phase 3)
   createdAt:    { type: Date, default: Date.now },
 });
 

@@ -44,11 +44,50 @@ module.exports = {
               { name: 'Modération liens',             value: 'mod_lien' },
               { name: 'Événements IA',                value: 'evenements_ia' },
               { name: 'Récap hebdomadaire',           value: 'recap_hebdo' },
+              { name: 'Rapport mensuel staff',         value: 'rapport_mensuel' },
               { name: 'Matchmaking LFG',              value: 'matchmaking_lfg' },
               { name: 'Annonce vocale proactive',     value: 'vocal_proactif' },
+              { name: 'Accueil IA nouveaux membres',  value: 'accueil_ia' },
+              { name: 'Rattrapage (/rattrapage)',     value: 'rattrapage' },
+              { name: 'Planificateur de sessions',    value: 'planificateur' },
+              { name: 'Rivalités automatiques',       value: 'rivalites' },
+              { name: 'Tickets assistés IA',          value: 'tickets_ia' },
+              { name: 'Carte de joueur (/carte)',     value: 'carte_joueur' },
+              { name: 'Hall of fame',                 value: 'hall_of_fame' },
+              { name: 'Tournois',                     value: 'tournois' },
+              { name: 'Campagne de clans',            value: 'campagne_clans' },
+              { name: 'Gouverneur d\'initiatives',    value: 'initiatives' },
             )
         )
         .addBooleanOption(opt => opt.setName('actif').setDescription('Activer ?').setRequired(true))
+        .addStringOption(opt =>
+          opt.setName('mode')
+            .setDescription('Mode initiatives (off/shadow/live) — avec fonction=initiatives')
+            .addChoices(
+              { name: 'Off',    value: 'off' },
+              { name: 'Ombre',  value: 'shadow' },
+              { name: 'Live',   value: 'live' },
+            )
+        )
+        .addChannelOption(opt =>
+          opt.setName('salon')
+            .setDescription('Salon pour les initiatives (avec canaux=…)')
+            .addChannelTypes(0) // GuildText
+        )
+        .addStringOption(opt =>
+          opt.setName('canaux')
+            .setDescription('Gestion des salons autorisés (fonction=initiatives)')
+            .addChoices(
+              { name: 'Remplacer par salon', value: 'remplacer' },
+              { name: 'Ajouter salon',       value: 'ajouter' },
+              { name: 'Retirer salon',       value: 'retirer' },
+              { name: 'Remettre le défaut',  value: 'defaut' },
+            )
+        )
+        .addStringOption(opt =>
+          opt.setName('detecteurs')
+            .setDescription('Détecteurs actifs, CSV (vide = tous)')
+        )
     ),
 
   async execute(interaction) {
@@ -97,9 +136,43 @@ module.exports = {
       const fonction = interaction.options.getString('fonction');
       const actif = interaction.options.getBoolean('actif');
       await Features.set(fonction, actif);
+
+      const notes = [];
+      if (fonction === 'initiatives') {
+        const mode = interaction.options.getString('mode');
+        if (mode) {
+          await UserRepository.setSetting('initiative_mode', mode);
+          notes.push(`mode **${mode}** (off / shadow / live)`);
+        }
+        // Salons autorisés : whitelist initiative_channels
+        const salon = interaction.options.getChannel('salon');
+        const canaux = interaction.options.getString('canaux') || 'remplacer';
+        if (salon) {
+          const cur = (await UserRepository.getSetting('initiative_channels') || '')
+            .split(',').map(s => s.trim()).filter(Boolean);
+          let next;
+          if (canaux === 'ajouter') next = [...new Set([...cur, salon.id])];
+          else if (canaux === 'retirer') next = cur.filter(id => id !== salon.id);
+          else next = [salon.id];
+          await UserRepository.setSetting('initiative_channels', next.join(','));
+          notes.push(`salons autorisés : ${next.length ? next.map(id => `<#${id}>`).join(', ') : '_aucun (config par défaut)_'}`);
+        } else if (canaux === 'defaut') {
+          await UserRepository.setSetting('initiative_channels', '');
+          notes.push('salons autorisés : _défaut (salon gaming)_');
+        }
+        // Sélection des détecteurs (CSV ; vide = tous)
+        const detecteurs = interaction.options.getString('detecteurs');
+        if (detecteurs !== null) {
+          const ids = detecteurs.split(',').map(s => s.trim()).filter(Boolean);
+          await UserRepository.setSetting('initiative_detectors', ids.join(','));
+          notes.push(`détecteurs : ${ids.length ? ids.join(', ') : '_tous_'}`);
+        }
+      }
+
       const label = Features.FEATURES[fonction] || fonction;
       return interaction.editReply({
-        embeds: [embedBuilder.success('Fonction IA', `**${label}** ${actif ? 'activée' : 'désactivée'}.`)],
+        embeds: [embedBuilder.success('Fonction IA',
+          `**${label}** ${actif ? 'activée' : 'désactivée'}.` + (notes.length ? `\n${notes.join('\n')}` : ''))],
       });
     }
   },

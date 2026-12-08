@@ -112,6 +112,20 @@ module.exports = {
       });
     } catch {}
 
+    // Rivalités automatiques : le duel alimente l'historique des confrontations
+    // et peut déclencher un trash-talk personnalisé (opt-out respecté).
+    let rivalryHype = '';
+    try {
+      const Features = require('../../services/ai/Features');
+      if (interaction.guild && await Features.isEnabled('rivalites')) {
+        const RivalryService = require('../../services/RivalryService');
+        await RivalryService.recordMatch(interaction.guild.id, challenger.id, target.id, winner?.id || null, 'duel').catch(() => null);
+        if (winner) {
+          rivalryHype = await RivalryService.trashTalk(interaction.guild.id, winner.id, loser.id).catch(() => null) || '';
+        }
+      }
+    } catch {}
+
     // Toujours incrémenter duel_played (égalité ou pas)
     if (!winner) {
       await XPService.progressMission(challenger.id, challenger.username, 'duel_played', 1, interaction.guild).catch(() => {});
@@ -142,7 +156,7 @@ module.exports = {
       if (duelWins >= 10) await BadgeRepository.award(winner.id, 'champion');
 
       const resultEmbed = embedBuilder.duelResult(winner, loser, CHOICES[winner.id === challenger.id ? cChoice : tChoice], CHOICES[winner.id === challenger.id ? tChoice : cChoice], xp);
-      const winText = randomResponses.get('duelWin', null, { winner: winner.username, loser: loser.username, xp });
+      const winText = (rivalryHype ? rivalryHype + '\n' : '') + (randomResponses.get('duelWin', null, { winner: winner.username, loser: loser.username, xp }) || '');
       await interaction.editReply({ content: winText, embeds: [resultEmbed] });
     } else {
       await interaction.editReply({ content: resultText, embeds: [] });

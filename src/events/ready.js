@@ -90,6 +90,8 @@ module.exports = {
       const Announcer = require('../services/Announcer');
       PulseService.init(client);
       Announcer.init(client);
+      require('../services/initiative/InitiativeGovernor').init(client);
+      require('../services/LoreService').init(client);
     } catch (e) {
       logger.error('[Ready] Erreur init système nerveux : ' + e.message);
     }

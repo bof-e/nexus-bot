@@ -7,6 +7,10 @@
 const { EventEmitter } = require('events');
 const logger = require('../utils/logger');
 
+// Historique court des derniers faits (pour PulseService.situation / lastFacts)
+const RECENT_MAX = 30;
+const recentEvents = [];
+
 const TYPES = new Set([
   'xp.gained', 'level.up', 'badge.awarded', 'mission.completed',
   'duel.finished', 'quiz.answered', 'clan.xp', 'territory.captured',
@@ -35,6 +39,8 @@ class NexusBus extends EventEmitter {
       channelId: payload.channelId || null,
       data: payload.data || {},
     };
+    recentEvents.push(evt);
+    if (recentEvents.length > RECENT_MAX) recentEvents.splice(0, recentEvents.length - RECENT_MAX);
     const subs = [...this.listeners(type), ...this.listeners('any')];
     for (const fn of subs) {
       try {
@@ -44,6 +50,11 @@ class NexusBus extends EventEmitter {
         logger.warn(`[Bus] abonné ${type} en erreur : ${e.message}`);
       }
     }
+  }
+
+  /** Les N derniers faits publiés (plus récent en dernier). */
+  recent(limit = 10) {
+    return recentEvents.slice(-limit);
   }
 }
 

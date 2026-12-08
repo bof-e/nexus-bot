@@ -16,6 +16,8 @@ class ClanRepository {
   async findByMember(discordId) { return Clan.findOne({ members: discordId }); }
   async findByName(name) { return Clan.findOne({ name: new RegExp(`^${name}$`, 'i') }); }
   async findByTag(tag) { return Clan.findOne({ tag: tag.toUpperCase() }); }
+  async findById(clanId) { return Clan.findById(clanId); }
+  async findAll() { return Clan.find(); }
   async join(clanId, discordId) {
     return Clan.findByIdAndUpdate(
       clanId, { $addToSet: { members: discordId } }, { new: true }
@@ -32,8 +34,17 @@ class ClanRepository {
       const key = `${clanId}:${_dayKey()}`;
       _dailyXP.set(key, (_dailyXP.get(key) || 0) + amount);
     } catch {}
-    return Clan.findByIdAndUpdate(clanId, { $inc: { xpTotal: amount } }, { new: true });
+    const updated = await Clan.findByIdAndUpdate(clanId, { $inc: { xpTotal: amount } }, { new: true });
+    try {
+      require('../services/NexusBus').publish('clan.xp', {
+        clanIds: [String(clanId)], data: { amount, xpTotal: updated?.xpTotal ?? null },
+      });
+    } catch {}
+    return updated;
   }
+
+  /** Alias camelCase utilisé par la campagne de clans. */
+  async addXp(clanId, amount) { return this.addXP(clanId, amount); }
 
   /** Écrit les deltas du jour en base (appelé par le cron chaque minute). */
   async flushDailyXP() {

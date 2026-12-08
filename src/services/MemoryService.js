@@ -49,6 +49,7 @@ async function extract({ guildId, discordId, userText, replyText }) {
       prompt: `Message du membre : """\n${String(userText).slice(0, 1500)}\n"""\nRéponse de Nexus : """\n${String(replyText).slice(0, 1500)}\n"""`,
       schemaHint: '{ "faits": [{ "texte": "", "categorie": "" }] }',
       tier: 'smart',
+      allowFallback: false, // données personnelles : jamais chez un provider de secours
     });
     const faits = Array.isArray(json?.faits) ? json.faits.slice(0, 3) : [];
     for (const f of faits) {

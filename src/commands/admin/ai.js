@@ -179,8 +179,23 @@ module.exports = {
           { name: 'Salon IA dédié',      value: aiChannel, inline: false },
           { name: 'Faits mémorisés',     value: memoryCount, inline: true },
           { name: 'Pouls du serveur',     value: pulseLine, inline: false },
-        )
-        .setFooter({ text: 'Nexus · /ai salon pour configurer le salon dédié' });
+        );
+
+      // Gouverneur d'initiatives (phases 2-4)
+      try {
+        const Governor = require('../../services/initiative/InitiativeGovernor');
+        const st2 = await Governor.status(interaction.guildId);
+        const silences = (st2.lastSilences || []).slice(0, 3)
+          .map(s => `• ${s.type || '?'} : ${s.silenceReason || 'silence'}`).join('\n') || '_Aucun silence récent_';
+        embed.addFields({
+          name: 'Initiatives',
+          value: `Mode **${st2.mode}** · feature ${st2.enabled ? 'ON' : 'OFF'}\n` +
+            `Aujourd'hui : **${st2.sentToday ?? 0}** envoyées · ${st2.shadowToday ?? 0} en ombre\n` +
+            `Derniers silences :\n${silences}`,
+          inline: false,
+        });
+      } catch {}
+      embed.setFooter({ text: 'Nexus · /ai salon pour configurer le salon dédié' });
 
       return interaction.editReply({ embeds: [embed] });
     }

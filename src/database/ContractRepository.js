@@ -1,12 +1,13 @@
 const ClanContract = require('./models/ClanContract');
 
 class ContractRepository {
-  async create(clanId, clanName, clanTag, reward, xpTarget, durationH) {
+  async create(clanId, clanName, clanTag, reward, xpTarget, durationH, sponsor = null) {
     return ClanContract.create({
       clanId, clanName, clanTag,
       reward, xpTarget,
       duration:  durationH * 3600_000,
       expiresAt: Date.now() + durationH * 3600_000,
+      sponsor,
     });
   }
 

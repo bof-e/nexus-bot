@@ -197,6 +197,7 @@ module.exports = {
 
     let totalXP = 0;
     let correctCount = 0;
+    const scores = new Map(); // discordId -> XP de bonnes réponses (rivalités)
 
     for (let i = 0; i < questionsToAsk.length; i++) {
       const question = questionsToAsk[i];
@@ -264,6 +265,7 @@ module.exports = {
             const nameToUse = buttonInteraction.member?.displayName || buttonInteraction.user.displayName || buttonInteraction.user.username;
             totalXP += question.xp;
             correctCount++;
+            scores.set(buttonInteraction.user.id, (scores.get(buttonInteraction.user.id) || 0) + question.xp);
 
             await XPService.progressMission(buttonInteraction.user.id, nameToUse, 'quiz_answered', 1, interaction.guild).catch(() => {});
             try { require('../../services/NexusBus').publish('quiz.answered', { guildId: interaction.guild?.id || null, actors: [buttonInteraction.user.id], data: { xp: question.xp } }); } catch {}
@@ -313,6 +315,7 @@ module.exports = {
             const nameToUse = msg.member?.displayName || msg.author.displayName || msg.author.username;
             totalXP += question.xp;
             correctCount++;
+            scores.set(msg.author.id, (scores.get(msg.author.id) || 0) + question.xp);
 
             await XPService.progressMission(msg.author.id, nameToUse, 'quiz_answered', 1, interaction.guild).catch(() => {});
             try { require('../../services/NexusBus').publish('quiz.answered', { guildId: interaction.guild?.id || null, actors: [msg.author.id], data: { xp: question.xp } }); } catch {}
@@ -349,6 +352,18 @@ module.exports = {
         await new Promise(r => setTimeout(r, 2000));
       }
     }
+
+    // Rivalités automatiques : les deux meilleurs joueurs du quiz s'affrontent
+    try {
+      const Features = require('../../services/ai/Features');
+      if (interaction.guild && scores.size >= 2 && await Features.isEnabled('rivalites')) {
+        const top = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
+        const winnerId = top[0][1] > top[1][1] ? top[0][0] : null; // ex æquo = pas de vainqueur
+        await require('../../services/RivalryService')
+          .recordMatch(interaction.guild.id, top[0][0], top[1][0], winnerId, 'quiz')
+          .catch(() => null);
+      }
+    } catch {}
 
     // Récapitulatif final
     if (questionsToAsk.length > 1) {

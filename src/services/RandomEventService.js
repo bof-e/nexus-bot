@@ -71,7 +71,13 @@ class RandomEventService {
   constructor() {
     this._timers = {}; // eventId → setTimeout handle
     this._client = null;
+    this._activeUntil = 0; // verrou « un événement à la fois » (gouverneur, phase 3)
   }
+
+  // Durée estimée d'un événement lancé par le gouverneur (minutes)
+  static ACTIVE_MINUTES = {
+    xp_rush: 30, pluie_de_coins: 3, quiz_flash: 2, boss_raid: 20, coffre_mystere: 5,
+  };
 
   // ── Initialisation au démarrage ────────────────────────────────────────────
   async init(client) {
@@ -219,6 +225,50 @@ class RandomEventService {
 
   getAllEvents() { return EVENTS; }
 
+  /** Vrai si un événement lancé par le gouverneur est en cours. */
+  isActive() { return Date.now() < this._activeUntil; }
+
+  /**
+   * Lancement public pour le Gouverneur d'initiatives (phase 3).
+   * Contraintes : événement connu et activé dans EventConfig, minIntervalH
+   * traité comme écart minimal depuis le dernier déclenchement, un seul
+   * événement actif à la fois. Les minuteurs restent le filet de sécurité.
+   * @returns {Promise<{ok:boolean, reason?:string}>}
+   */
+  async launch(eventId, channelRef, params = {}) {
+    if (!EVENTS[eventId]) return { ok: false, reason: 'événement inconnu' };
+    if (this.isActive()) return { ok: false, reason: 'un événement est déjà en cours' };
+
+    const cfg = await EventConfig.findOne({ eventId }).catch(() => null);
+    if (!cfg?.enabled) return { ok: false, reason: 'événement désactivé (/evenements)' };
+    if (cfg.lastTriggeredAt && Date.now() - cfg.lastTriggeredAt < (cfg.minIntervalH || 0) * 3_600_000) {
+      return { ok: false, reason: `intervalle min ${cfg.minIntervalH}h non écoulé` };
+    }
+
+    const channel = typeof channelRef === 'object' && channelRef?.isTextBased
+      ? channelRef
+      : await this._client.channels.fetch(channelRef).catch(() => null);
+    if (!channel?.isTextBased()) return { ok: false, reason: 'salon introuvable' };
+
+    try {
+      await EventConfig.updateOne({ eventId }, { lastTriggeredAt: Date.now() });
+      await this['_run_' + eventId](channel);
+      try {
+        require('./NexusBus').publish('event.finished', {
+          guildId: channel.guild?.id || null, channelId: channel.id,
+          data: { eventId, byGovernor: true },
+        });
+      } catch {}
+      const mins = RandomEventService.ACTIVE_MINUTES[eventId] || 10;
+      this._activeUntil = Date.now() + mins * 60_000;
+      logger.info(`[Events] "${eventId}" lancé par le gouverneur dans #${channel.name}`);
+      return { ok: true };
+    } catch (e) {
+      logger.error(`[Events] launch "${eventId}" : ${e.message}`);
+      return { ok: false, reason: e.message };
+    }
+  }
+
   _budgetAlertedDay = null;
   async _alertBudgetOnce() {
     const today = new Date().toISOString().slice(0, 10);
@@ -245,7 +295,6 @@ class RandomEventService {
     await UserRepository.setSetting('xp_rush_until', String(rushUntil));
 
     await channel.send({
-      content: '@here',
       embeds: [
         embedBuilder.base(0xFFD700)
           .setTitle('⚡ ÉVÉNEMENT — XP Rush !')
@@ -287,7 +336,6 @@ class RandomEventService {
     );
 
     const msg = await channel.send({
-      content: '@here',
       embeds: [
         embedBuilder.base(0xFFD700)
           .setTitle('💰 ÉVÉNEMENT — Pluie de Coins !')
@@ -362,7 +410,6 @@ class RandomEventService {
     const quizIntro = await require('./VariantService').get('quiz_intro').catch(() => null);
 
     const msg = await channel.send({
-      content: '@here',
       embeds: [
         embedBuilder.base(RARITY_COLORS[question.rarity] ?? 0x3498DB)
           .setTitle(`🧠 QUIZ FLASH — ${question.category}`)
@@ -494,7 +541,6 @@ class RandomEventService {
     );
 
     const msg = await channel.send({
-      content: '@here',
       embeds: [buildEmbed(currentHp)],
       components: [btn],
     });
@@ -593,7 +639,6 @@ class RandomEventService {
     );
 
     const msg = await channel.send({
-      content: '@here',
       embeds: [
         embedBuilder.base(0x9B59B6)
           .setTitle('🎁 ÉVÉNEMENT — Coffre Mystère !')

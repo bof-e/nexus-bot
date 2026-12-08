@@ -46,6 +46,7 @@ async function classify(url, messageContent) {
     prompt: `Message : """${String(messageContent).slice(0, 800)}"""\nLien analysé (domaine : ${domain}) : ${url}`,
     schemaHint: '{ "categorie": "ok", "confiance": 0, "raison": "" }',
     tier: 'smart',
+    allowFallback: false, // modération : jamais chez un provider de secours
   });
   // Un échec d'analyse (null/invalide) n'est JAMAIS mis en cache
   if (!json?.categorie) return null;

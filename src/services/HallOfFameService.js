@@ -20,9 +20,12 @@ async function handleReaction(reaction, user, client) {
     const total = [...message.reactions.cache.values()].reduce((s, r) => s + r.count, 0);
     if (total < THRESHOLD) return;
 
-    // Dédup : une seule entrée par message source
+    // Dédup : une seule entrée par message source (kind 'lore' actuel,
+    // 'kb_chunk' pour les entrées créées avant le typage lore)
     const tag = `hof:${message.guildId}:${message.id}`;
-    const exists = await MemoryItem.exists({ guildId: message.guildId, kind: 'kb_chunk', source: tag }).catch(() => null);
+    const exists = await MemoryItem.exists({
+      guildId: message.guildId, source: tag, kind: { $in: ['lore', 'kb_chunk'] },
+    }).catch(() => null);
     if (exists) return;
 
     const channelId = await UserRepository.getSetting('hall_of_fame_channel_id');
@@ -48,18 +51,22 @@ async function handleReaction(reaction, user, client) {
     const sent = await channel.send({
       content: `🏆 **Message culte** — <@${message.author.id}> · [lien](${message.url})`,
       embeds: [embedBuilder.base(0xF1C40F)
-        .setDescription((message.cleanContent || message.content || '').slice(0, 1000) || '*[embed/média]*')
+        .setDescription(
+          ((message.cleanContent || message.content || '').slice(0, 1000) || '*[embed/média]*') +
+          (loreText ? `\n\n> *Nexus : ${loreText}*` : '')
+        )
         .setFooter({ text: `${total} réactions` })],
       components: [row],
       allowedMentions: { parse: [] },
     }).catch(() => null);
     if (!sent) return;
 
-    // Enregistre le lore + la copie
+    // Enregistre le lore (anecdote générée, plus jetée) + la copie source
     await MemoryItem.create({
-      guildId: message.guildId, kind: 'kb_chunk',
-      category: 'autre', text: `Lore serveur : message culte de ${message.author.username} — "${(message.cleanContent || message.content || '').slice(0, 250)}"`,
-      source: tag, status: 'ready',
+      guildId: message.guildId, kind: 'lore',
+      category: 'autre',
+      text: `Lore serveur : message culte de ${message.author.username} — "${(message.cleanContent || message.content || '').slice(0, 200)}"${loreText ? ` Anecdote : ${loreText}` : ''}`,
+      source: tag, status: 'pending',
     }).catch(() => {});
     await UserRepository.setSetting(`hof_msg_${message.id}`, sent.id).catch(() => {});
     logger.info(`[HallOfFame] Message ${message.id} intégré (${total} réactions)`);
@@ -83,7 +90,7 @@ async function handleRemove(interaction) {
     return interaction.reply({ content: 'Seul l\'auteur du message original ou un modo peut le retirer.', flags: MessageFlags.Ephemeral });
   }
   if (hallMsg) await hallMsg.delete().catch(() => {});
-  await MemoryItem.deleteMany({ guildId, kind: 'kb_chunk', source: `hof:${guildId}:${messageId}` }).catch(() => {});
+  await MemoryItem.deleteMany({ guildId, source: `hof:${guildId}:${messageId}`, kind: { $in: ['lore', 'kb_chunk'] } }).catch(() => {});
   await interaction.reply({ content: 'Retiré du hall of fame.', flags: MessageFlags.Ephemeral });
 }
 

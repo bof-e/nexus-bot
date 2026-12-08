@@ -47,6 +47,35 @@ module.exports = {
       if (id.startsWith('tour_')) {
         return require('../commands/social/tournoi').handleButton(interaction);
       }
+      if (id.startsWith('ilfg:')) {
+        // Bouton « Créer le LFG » d'une initiative : le cliqueur devient propriétaire
+        try {
+          const game = Buffer.from(id.slice(5), 'base64url').toString('utf8');
+          const LFGService = require('../services/LFGService');
+          const result = await LFGService.createPost({
+            channel: interaction.channel, discordId: interaction.user.id,
+            game, description: 'LFG proposé par une initiative Nexus', slots: 4, durationH: 3,
+          });
+          if (result.error) {
+            return interaction.reply({ content: `❌ ${result.message || 'LFG impossible.'}`, flags: MessageFlags.Ephemeral }).catch(() => {});
+          }
+          return interaction.reply({ content: `✅ LFG **${game}** créé — bonne session !`, flags: MessageFlags.Ephemeral }).catch(() => {});
+        } catch (e) {
+          logger.warn(`[ilfg] ${e.message}`);
+          return interaction.reply({ content: '❌ Impossible de créer le LFG.', flags: MessageFlags.Ephemeral }).catch(() => {});
+        }
+      }
+      if (id.startsWith('initiative_optout:')) {
+        // « Ne plus me cibler » : le cliqueur se retire du ciblage nominatif
+        const repo = require('../database/InitiativeRepository');
+        const nowOff = await repo.toggleOptOut(interaction.user.id);
+        return interaction.reply({
+          content: nowOff
+            ? '✅ Tu ne seras plus cité nommément par mes initiatives. Tu restes visible dans les stats agrégées.'
+            : '♻️ Tu es de nouveau éligible au ciblage nominatif.',
+          flags: MessageFlags.Ephemeral,
+        }).catch(() => {});
+      }
       return;
     }
 

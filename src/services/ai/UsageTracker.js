@@ -71,10 +71,26 @@ class UsageTracker {
     return AIUsage.findOne({ date: todayKey() }).lean();
   }
 
-  /** Vrai si le budget quotidien DeepSeek est dépassé. */
+  // Budget mis en cache 60 s : le gouverneur appelle isOverBudget() toutes les 2 min.
   async isOverBudget() {
+    const now = Date.now();
+    if (this._budgetCache && now - this._budgetCache.at < 60_000) {
+      return this._budgetCache.value;
+    }
     const doc = await this.getToday();
-    return (doc?.estimatedUsd ?? 0) >= config.ai.dailyBudgetUsd;
+    const value = (doc?.estimatedUsd ?? 0) >= config.ai.dailyBudgetUsd;
+    this._budgetCache = { at: now, value };
+    return value;
+  }
+
+  /** Part du budget déjà consommée par les initiatives aujourd'hui (0..1). */
+  async initiativeShare() {
+    const doc = await this.getToday();
+    const spent = (doc?.byPurpose?.initiative ?? 0);
+    const budget = config.ai.dailyBudgetUsd || 1;
+    // byPurpose compte des requêtes ; on estime le coût par la moyenne du jour.
+    const avg = doc?.requests ? (doc.estimatedUsd / doc.requests) : 0.0004;
+    return Math.min(1, (spent * avg) / budget);
   }
 }
 

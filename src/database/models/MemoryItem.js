@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 const memoryItemSchema = new mongoose.Schema({
   guildId:         { type: String, required: true },
-  kind:            { type: String, enum: ['user_fact', 'kb_chunk'], required: true },
+  kind:            { type: String, enum: ['user_fact', 'kb_chunk', 'lore'], required: true },
   discordId:       { type: String, default: null }, // null pour kb_chunk
   category:        { type: String, enum: ['jeu', 'rang', 'plateforme', 'preference', 'horaire', 'autre'], default: 'autre' },
   text:            { type: String, required: true, maxlength: 1000 }, // user_fact ≤300 côté code, kb_chunk jusqu'à ~1000

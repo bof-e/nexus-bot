@@ -6,6 +6,7 @@
  * consolidée toutes les heures dans PulseBaseline.
  */
 const PulseBaseline = require('../database/models/PulseBaseline');
+const InitiativeLog = require('../database/models/InitiativeLog');
 const VoiceTrackerService = require('./VoiceTrackerService');
 const NexusBus = require('./NexusBus');
 const logger = require('../utils/logger');
@@ -124,14 +125,34 @@ async function situation(guildId) {
     mood = 'normal';
   }
 
+  // Course des clans du jour (heure de Cotonou) : top 3 par XP quotidienne
+  let clanRace = null;
+  try {
+    const ClanDailyXP = require('../database/models/ClanDailyXP');
+    const Clan = require('../database/models/Clan');
+    const day = new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
+    const rows = await ClanDailyXP.find({ day, xp: { $gt: 0 } }).sort({ xp: -1 }).limit(3).lean();
+    if (rows.length) {
+      const clans = await Clan.find({ _id: { $in: rows.map(r => r.clanId) } }).select('name tag').lean();
+      const byId = Object.fromEntries(clans.map(c => [String(c._id), c]));
+      clanRace = rows.map(r => ({
+        clanId: r.clanId,
+        tag: byId[r.clanId]?.tag || '???',
+        name: byId[r.clanId]?.name || 'inconnu',
+        xp: r.xp,
+      }));
+    }
+  } catch {}
+
   return {
     hourLocal: hour, dow, mood,
     msgRate: Math.round(msgRate * 10) / 10,
     baselineRate: baseline ? Math.round(baseline.msgEwma * 10) / 10 : null,
     ratio: ratio ? Math.round(ratio * 100) / 100 : null,
     authors, voice, playing,
-    clanRace: null,       // alimenté en phase campagne (ClanDailyXP)
-    lastInitiativeAt: null, // phase 2
+    clanRace,
+    lastInitiativeAt: await InitiativeLog.findOne({ guildId, status: 'sent' }).sort({ sentAt: -1 }).select('sentAt').lean().then(d => d?.sentAt || null).catch(() => null),
+    lastFacts: NexusBus.recent(5).map(e => ({ type: e.type, at: e.at, actors: e.actors.length })),
   };
 }
 

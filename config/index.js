@@ -99,6 +99,26 @@ module.exports = {
     'Wuthering Waves': 'https://wutheringwaves.gg/news/notice/feed/',
   },
 
+  // Gouverneur d'initiatives (phases 2-4 du plan d'évolution)
+  initiative: {
+    thetaDefault:     Number(process.env.INITIATIVE_THETA || 0.55),
+    bootGraceMin:     Number(process.env.INITIATIVE_BOOT_GRACE_MIN || 10),
+    quietStartHour:   Number(process.env.INITIATIVE_QUIET_START || 23), // Cotonou
+    quietEndHour:     Number(process.env.INITIATIVE_QUIET_END   || 8),
+    timezone:         'Africa/Porto-Novo',
+    maxPerDay:        Number(process.env.INITIATIVE_MAX_PER_DAY    || 6),
+    maxPerHour:       Number(process.env.INITIATIVE_MAX_PER_HOUR   || 2),
+    minGapMin:        Number(process.env.INITIATIVE_MIN_GAP_MIN    || 40),
+    channelCooldownMin: Number(process.env.INITIATIVE_CHANNEL_CD_MIN || 90),
+    treasuryCoinsPerDay: Number(process.env.INITIATIVE_TREASURY_COINS || 400),
+    treasuryXpPerDay:    Number(process.env.INITIATIVE_TREASURY_XP    || 400),
+    llmShare:         Number(process.env.INITIATIVE_LLM_SHARE || 0.25), // part max du budget IA
+    measurementDelayMin: Number(process.env.INITIATIVE_MEASURE_MIN || 30),
+    maxNamedPerInitiative: 3,
+    namedPerDay:      1,
+    namedPerWeek:     4,
+  },
+
   // Cooldowns (secondes)
   cooldowns: {
     daily:   79200, // 22h en secondes — cohérent avec le NexusContextService ('toutes les 22h')

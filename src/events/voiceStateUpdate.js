@@ -8,6 +8,12 @@ const logger              = require('../utils/logger');
 // Map des salons temporaires : channelId → { ownerId, clanId? }
 const tempChannels = new Map();
 
+// Annonce proactive des clans en vocal (fonction 'vocal_proactif')
+const _clanVoiceCache = new Map();      // discordId -> { clanId, at } (TTL 10 min)
+const _clanVoiceAnnounced = new Map();  // channelId -> timestamp (cooldown 2 h)
+const CLAN_VOICE_MIN = 3;               // membres du même clan requis
+const CLAN_VOICE_CD = 2 * 3600_000;
+
 // Suivi du temps vocal par clan : channelId → { clanId, startTs, memberCount }
 const _voiceTracking = new Map();
 
@@ -85,7 +91,16 @@ module.exports = {
       }
     }
 
-    // ── 3. Capture de territoire — suivi du clan dominant ─────────────────
+    // ── 3. Annonce proactive des clans en vocal (vocal_proactif) ──────────
+    if (oldState.channelId !== newState.channelId) {
+      try {
+        await _maybeAnnounceClanVoice(guild, newState.channelId || oldState.channelId);
+      } catch (e) {
+        logger.debug('[Voice] vocal_proactif : ' + e.message);
+      }
+    }
+
+    // ── 4. Capture de territoire — suivi du clan dominant ─────────────────
     const channelId = newState.channelId || oldState.channelId;
     const channel   = newState.channel || oldState.channel;
     if (!channel || !tempChannels.has(channelId)) return;
@@ -97,6 +112,58 @@ module.exports = {
     }
   },
 };
+
+/** Clan d'un membre, avec cache 10 min (findByMember fait un scan d'index). */
+async function _memberClanId(discordId) {
+  const hit = _clanVoiceCache.get(discordId);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.clanId;
+  const clan = await ClanRepository.findByMember(discordId).catch(() => null);
+  const clanId = clan?._id?.toString() || null;
+  _clanVoiceCache.set(discordId, { clanId, at: Date.now() });
+  return clanId;
+}
+
+/**
+ * Si ≥ CLAN_VOICE_MIN membres du même clan sont réunis dans un salon vocal,
+ * Nexus l'annonce une fois par salon toutes les 2 h (fonction vocal_proactif).
+ */
+async function _maybeAnnounceClanVoice(guild, channelId) {
+  if (!guild?.id || !channelId) return;
+  const Features = require('../services/ai/Features');
+  if (!(await Features.isEnabled('vocal_proactif'))) return;
+
+  const channel = guild.channels.cache.get(channelId);
+  if (!channel || channel.type !== ChannelType.GuildVoice || channel.members.size < CLAN_VOICE_MIN) return;
+  if (Date.now() - (_clanVoiceAnnounced.get(channelId) || 0) < CLAN_VOICE_CD) return;
+
+  const counts = new Map(); // clanId -> nb membres
+  for (const [, m] of channel.members) {
+    if (m.user?.bot) continue;
+    const clanId = await _memberClanId(m.id);
+    if (clanId) counts.set(clanId, (counts.get(clanId) || 0) + 1);
+  }
+  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!top || top[1] < CLAN_VOICE_MIN) return;
+
+  const clan = await ClanRepository.findById(top[0]).catch(() => null);
+  if (!clan) return;
+  _clanVoiceAnnounced.set(channelId, Date.now());
+
+  const UserRepository = require('../database/UserRepository');
+  const targetId = await UserRepository.getSetting('clans_channel_id') || config.channels.gaming;
+  const target = targetId ? await guild.channels.fetch(targetId).catch(() => null) : null;
+  if (!target?.isTextBased()) return;
+
+  const { EmbedBuilder } = require('discord.js');
+  await target.send({
+    embeds: [new EmbedBuilder()
+      .setColor(0x9B59B6)
+      .setTitle('🎙️ Clan rassemblé en vocal')
+      .setDescription(`Le clan **[${clan.tag}] ${clan.name}** est réuni dans <#${channelId}> — ${top[1]} membres connectés.`)
+      .setTimestamp()],
+    allowedMentions: { parse: [] },
+  }).catch(() => {});
+}
 
 async function _updateTerritory(guild, channel, channelId) {
   // Compter les membres par clan dans le salon

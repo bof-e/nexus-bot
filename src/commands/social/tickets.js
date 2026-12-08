@@ -83,25 +83,41 @@ module.exports = {
           new ButtonBuilder().setCustomId('ticket_close').setLabel('Fermer').setStyle(ButtonStyle.Danger).setEmoji('🔒')
         );
 
-        await ticketChannel.send({ content: '@here', embeds: [embed], components: [row] });
+        await ticketChannel.send({ embeds: [embed], components: [row], allowedMentions: { parse: [] } });
 
-        // Tickets assistés : suggestion KB depuis la base de connaissance
+        // Tickets assistés : au premier message du membre, la KB propose une
+        // réponse adaptée au contenu réel du ticket (pas une requête générique).
         try {
           const Features = require('../../services/ai/Features');
           if (await Features.isEnabled('tickets_ia')) {
-            const MemoryService = require('../../services/MemoryService');
-            const hits = MemoryService.memoryEnabled()
-              ? await MemoryService.search({ guildId: guild.id, kind: 'kb_chunk', query: 'aide problème ticket', requesterId: user.id }).catch(() => [])
-              : [];
-            if (hits?.length) {
-              const sug = hits.slice(0, 2).map(h => `• ${h.text}${h.source ? ` _(${h.source})_` : ''}`).join('\n');
-              await ticketChannel.send({
-                embeds: [embedBuilder.base(0x95A5A6)
-                  .setTitle('🤖 Suggestion Nexus')
-                  .setDescription(`Avant d'attendre un modo, voici ce que la base de connaissance propose :\n\n${sug}\n\n_Ça ne remplace pas un humain — si ça ne répond pas, un modo arrive._`)],
-                allowedMentions: { parse: [] },
-              }).catch(() => {});
-            }
+            (async () => {
+              try {
+                const first = await ticketChannel.awaitMessages({
+                  filter: m => m.author.id === user.id && !m.author.bot,
+                  max: 1, time: 15 * 60_000, errors: ['ignore'],
+                });
+                const problem = first.first();
+                if (!problem) return;
+                const query = (problem.cleanContent || problem.content || '').slice(0, 300) || 'aide';
+                const MemoryService = require('../../services/MemoryService');
+                const hits = MemoryService.memoryEnabled()
+                  ? await MemoryService.search({ guildId: guild.id, kind: 'kb_chunk', query, requesterId: user.id }).catch(() => [])
+                  : [];
+                if (!hits?.length) return;
+                const sug = hits.slice(0, 2).map(h => `• ${h.text}${h.source ? ` _(${h.source})_` : ''}`).join('\n');
+                const kbRow = new ActionRowBuilder().addComponents(
+                  new ButtonBuilder().setCustomId('ticket_kb_ok').setLabel('Ça répond à ma question').setStyle(ButtonStyle.Success).setEmoji('✅'),
+                  new ButtonBuilder().setCustomId('ticket_kb_human').setLabel('Parler à un humain').setStyle(ButtonStyle.Primary).setEmoji('🙋'),
+                );
+                await ticketChannel.send({
+                  embeds: [embedBuilder.base(0x95A5A6)
+                    .setTitle('🤖 Suggestion Nexus')
+                    .setDescription(`Voici ce que la base de connaissance propose :\n\n${sug}\n\n_Ça ne remplace pas un humain — si ça ne répond pas, un modo arrive._`)],
+                  components: [kbRow],
+                  allowedMentions: { parse: [] },
+                }).catch(() => {});
+              } catch {}
+            })();
           }
         } catch {}
 
@@ -136,6 +152,33 @@ module.exports = {
       return channel.send({ content: `✋ <@${user.id}> a pris en charge ce ticket.` });
     }
 
+    // ── Suggestion KB : résolue par l'auteur ou escalade humaine ──────────
+    if (customId === 'ticket_kb_ok' || customId === 'ticket_kb_human') {
+      const ticket = await TicketRepository.findByChannel(channel.id);
+      if (!ticket || ticket.userId !== user.id) {
+        return interaction.reply({ content: 'Réservé au créateur du ticket.', flags: MessageFlags.Ephemeral });
+      }
+      if (customId === 'ticket_kb_ok') {
+        return interaction.update({
+          content: '✅ Parfait — content que la suggestion ait suffi. Un modo peut clôturer le ticket.',
+          embeds: [], components: [],
+        }).catch(() => {});
+      }
+      // ticket_kb_human : remonte la demande dans le salon + les logs
+      await channel.send(`🙋 <@${user.id}> demande à parler à un humain — un modo va passer.`).catch(() => {});
+      try {
+        const logChannelId = await UserRepository.getSetting('log_channel');
+        const logChannel = logChannelId ? await guild.channels.fetch(logChannelId).catch(() => null) : null;
+        if (logChannel?.isTextBased()) {
+          await logChannel.send({
+            content: `🙋 **Escalade ticket** : <@${user.id}> dans <#${channel.id}> demande un humain.`,
+            allowedMentions: { parse: [] },
+          }).catch(() => {});
+        }
+      } catch {}
+      return interaction.reply({ content: 'Un modo a été notifié.', flags: MessageFlags.Ephemeral });
+    }
+
     // ── Fermer le ticket ───────────────────────────────────────────────────
     if (customId === 'ticket_close') {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -155,7 +198,7 @@ module.exports = {
           if (logChannel?.isTextBased()) {
             const attachment = { attachment: Buffer.from(transcript, 'utf-8'), name: `transcript-${channel.name}.txt` };
             await logChannel.send({
-              content: `🔒 **Ticket Fermé** : ${channel.name}\n👤 **Ouvert par** : <@${ticket.userId}>\n✋ **Pris en charge par** : <@${ticket.claimedBy || 'Personne'}>`,
+              content: `🔒 **Ticket Fermé** : ${channel.name}\n👤 **Ouvert par** : <@${ticket?.userId || 'inconnu'}>\n✋ **Pris en charge par** : <@${ticket?.claimedBy || 'Personne'}>`,
               files: [attachment]
             });
           }
@@ -164,7 +207,7 @@ module.exports = {
         }
       }
 
-      // Résumé de fermeture (3 lignes) dans les logs
+      // Résumé de fermeture (3 lignes) → logs fichier ET salon de logs Discord
       try {
         const LLMService = require('../../services/ai/LLMService');
         const summary = await LLMService.generateOnce({
@@ -172,7 +215,18 @@ module.exports = {
           prompt: `<transcript>\n${transcript.slice(-8000)}\n</transcript>`,
           tier: 'chat', allowFallback: true,
         }).catch(() => null);
-        if (summary) logger.info(`[Ticket] Résumé fermeture ${channel.name} : ${summary.replace(/\n/g, ' | ')}`);
+        if (summary) {
+          const clean = summary.replace(/\n/g, ' | ').slice(0, 1500);
+          logger.info(`[Ticket] Résumé fermeture ${channel.name} : ${clean}`);
+          const logChannelId2 = await UserRepository.getSetting('log_channel');
+          const logChannel2 = logChannelId2 ? await guild.channels.fetch(logChannelId2).catch(() => null) : null;
+          if (logChannel2?.isTextBased()) {
+            await logChannel2.send({
+              content: `📝 **Résumé ticket** ${channel.name} :\n${clean}`,
+              allowedMentions: { parse: [] },
+            }).catch(() => {});
+          }
+        }
       } catch {}
 
       await channel.send('🔒 Fermeture du ticket dans 5 secondes...');

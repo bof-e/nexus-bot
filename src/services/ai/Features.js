@@ -6,6 +6,7 @@ const FEATURES = {
   mod_lien:        'Modération assistée des liens',
   evenements_ia:   'Événements générés par IA (quiz patch notes…)',
   recap_hebdo:     'Récap hebdomadaire narré',
+  rapport_mensuel: 'Rapport mensuel de santé (staff)',
   matchmaking_lfg: 'Suggestions de coéquipiers dans les LFG',
   vocal_proactif:  'Annonce vocale proactive (clans en vocal)',
   accueil_ia:      'Accueil IA des nouveaux membres (DM + rôles + suggestions)',
@@ -17,6 +18,7 @@ const FEATURES = {
   hall_of_fame:    'Hall of fame (messages cultes + lore)',
   tournois:        'Tournois auto-organisés (/tournoi)',
   campagne_clans:  'Campagne de clans hebdomadaire',
+  initiatives:     'Gouverneur d\'initiatives (mode ombre/live)',
 };
 
 const key = (name) => `ai_feature_${name}`;

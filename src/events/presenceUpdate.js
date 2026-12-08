@@ -27,6 +27,39 @@ const GAME_COLORS = {
 };
 const DEFAULT_COLOR = 0x534AB7;
 
+// Regroupement des annonces de jeu : au-delà de 3 messages par (jeu, type)
+// sur une fenêtre de 10 min, on n'envoie plus d'embed unitaire mais un
+// seul récap groupé — sinon un jeu populaire noie le salon.
+const _gameFeed = new Map(); // `${guildId}:${kind}:${game}` -> { start, count, grouped }
+const GAME_FEED_WINDOW = 10 * 60_000;
+const GAME_FEED_MAX    = 3;
+
+async function _announceGame(channel, kind, game, embed) {
+  if (!channel?.isTextBased()) return;
+  const key = `${channel.guildId || 'g'}:${kind}:${game}`;
+  const now = Date.now();
+  let s = _gameFeed.get(key);
+  if (!s || now - s.start > GAME_FEED_WINDOW) {
+    s = { start: now, count: 0, grouped: false };
+    _gameFeed.set(key, s);
+  }
+  s.count++;
+  if (s.count <= GAME_FEED_MAX) {
+    await channel.send({ embeds: [embed] }).catch(() => {});
+  } else if (!s.grouped) {
+    s.grouped = true;
+    const verb = kind === 'start' ? 'arrivée(s)' : kind === 'stop' ? 'départ(s)' : 'changement(s)';
+    await channel.send({ embeds: [new EmbedBuilder()
+      .setColor(0x778899)
+      .setDescription(`📣 **${game}** : activité intense — les ${s.count - GAME_FEED_MAX} ${verb} suivante(s) seront regroupées ici.`)
+      .setTimestamp()] }).catch(() => {});
+  }
+  // Élagage ponctuel des fenêtres expirées
+  if (_gameFeed.size > 200) {
+    for (const [k, v] of _gameFeed) if (now - v.start > GAME_FEED_WINDOW * 6) _gameFeed.delete(k);
+  }
+}
+
 module.exports = {
   name: 'presenceUpdate',
   async execute(oldPresence, newPresence, client) {
@@ -71,7 +104,7 @@ module.exports = {
           .setThumbnail(user.displayAvatarURL({ size: 64 }))
           .setTimestamp();
 
-        if (notificationsEnabled && channel) await channel.send({ embeds: [embed] });
+        if (notificationsEnabled) await _announceGame(channel, 'start', newGame.name, embed);
 
       } else if (oldGame && !newGame) {
         if (_isDuplicate(`${user.id}:stop:${oldGame.name}`)) return;
@@ -94,7 +127,7 @@ module.exports = {
           .setThumbnail(user.displayAvatarURL({ size: 64 }))
           .setTimestamp();
 
-        if (notificationsEnabled && channel) await channel.send({ embeds: [embed] });
+        if (notificationsEnabled) await _announceGame(channel, 'stop', oldGame.name, embed);
 
         // XP proportionnel : cap = maxPerHourPlaying × nombre d'heures (au plafond)
         // Ex : session 2h → max 120 XP, session 10min → max 60 XP
@@ -152,7 +185,7 @@ module.exports = {
           .setThumbnail(user.displayAvatarURL({ size: 64 }))
           .setTimestamp();
 
-        if (notificationsEnabled && channel) await channel.send({ embeds: [embed] });
+        if (notificationsEnabled) await _announceGame(channel, 'switch', newGame.name, embed);
       }
     } catch (e) {
       logger.error(`[Presence] Erreur : ${e.message}`);

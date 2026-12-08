@@ -117,7 +117,8 @@ function startServer(client) {
     if (!expected || auth !== expected) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const DailyStats = require('./database/models/DailyStats');
-      const since = new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
+      const days = [7, 30].includes(parseInt(req.query.days, 10)) ? parseInt(req.query.days, 10) : 30;
+      const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
       const rows = await DailyStats.find({ date: { $gte: since } }).sort({ date: -1 }).lean();
       const totals = rows.reduce((a, r) => ({
         activeMembers: a.activeMembers + r.activeMembers,
@@ -127,7 +128,7 @@ function startServer(client) {
         aiCostUsd: a.aiCostUsd + r.aiCostUsd,
         sanctions: a.sanctions + r.sanctions,
       }), { activeMembers: 0, newMembers: 0, voiceMinutes: 0, aiRequests: 0, aiCostUsd: 0, sanctions: 0 });
-      res.json({ days: rows.length, totals, daily: rows });
+      res.json({ days: rows.length, windowDays: days, totals, daily: rows });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }

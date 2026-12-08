@@ -52,6 +52,28 @@ async function optOut(guildId, userId, otherId, value) {
   return r;
 }
 
+/**
+ * Trash-talk contextualisé pour les annonces de victoire.
+ * Retourne une phrase personnalisée d'après l'historique de la rivalité,
+ * ou null si pas assez d'historique ou opt-out d'un des deux côtés.
+ */
+async function trashTalk(guildId, winnerId, loserId) {
+  const r = await getRivalry(guildId, winnerId, loserId).catch(() => null);
+  if (!r || r.encounters < 3) return null;
+  if (r.optOut.includes(winnerId) || r.optOut.includes(loserId)) return null;
+
+  const iAmA = r.userA === winnerId;
+  const meWins = iAmA ? r.winsA : r.winsB;
+  const themWins = iAmA ? r.winsB : r.winsA;
+  const seriesMine = !!r.series && r.series === (iAmA ? 'A' : 'B');
+
+  const parts = [`⚔️ **Rivalité** — ${r.encounters} affrontements : toi ${meWins}, lui ${themWins}.`];
+  if (seriesMine && r.seriesCount >= 2) parts.push(`Série de ${r.seriesCount} victoire(s) en cours.`);
+  else if (!seriesMine && r.series && r.seriesCount >= 2) parts.push(`Il mène une série de ${r.seriesCount} — le prochain sera le bon.`);
+  parts.push(`La prochaine fois sera peut-être différente, <@${loserId}>.`);
+  return parts.join(' ');
+}
+
 /** rivalités actives d'un membre (ni lui ni le rival n'a opt-out) */
 async function listFor(guildId, userId) {
   const docs = await Rivalry.find({
@@ -63,4 +85,4 @@ async function listFor(guildId, userId) {
     .slice(0, 10);
 }
 
-module.exports = { recordMatch, getRivalry, optOut, listFor };
+module.exports = { recordMatch, getRivalry, optOut, listFor, trashTalk };

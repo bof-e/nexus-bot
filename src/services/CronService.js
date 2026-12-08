@@ -97,9 +97,15 @@ class CronService {
     cron.schedule('10 0 * * *', () => this._aggregateDailyStats(client));
     cron.schedule('0 9 1 * *', () => this._sendMonthlyReport(client));
 
-    // Campagne de clans : lancement lundi 18h, bilan dimanche 20h
+    // Campagne de clans : lancement lundi 18h, bilan dimanche 20h, bulletin chaque soir 20h (lun–sam)
     cron.schedule('0 18 * * 1', () => require('./ClanCampaignService').startWeek(client).catch(() => {}));
     cron.schedule('0 20 * * 0', () => require('./ClanCampaignService').finishWeek(client).catch(() => {}));
+    cron.schedule('0 20 * * 1-6', () => require('./ClanCampaignService').bulletin(client).catch(() => {}));
+
+    // Gouverneur d'initiatives : passage toutes les 2 min (mode ombre/live)
+    cron.schedule('*/2 * * * *', () => {
+      try { require('./initiative/InitiativeGovernor').tick(client); } catch {}
+    });
 
     logger.info('[Cron] Toutes les tâches planifiées ont démarré');
   }
@@ -112,19 +118,25 @@ class CronService {
       const AIUsage = require('../database/models/AIUsage');
       const Warning = require('../database/models/Warning');
       const User = require('../database/models/User');
-      const day = new Date().toISOString().slice(0, 10);
-      const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-
       for (const guild of client.guilds.cache.values()) {
         const gid = guild.id;
-        // Membres actifs : utilisateurs avec xp/messages aujourd'hui (proxy : User mis à jour récemment)
-        const [active, newMembers, voiceSessions, aiAgg, sanctions] = await Promise.all([
-          User.countDocuments({ guildId: gid, updatedAt: { $gte: startOfDay } }).catch(() => 0),
+        // Membres actifs : union des users ayant gagné de l'XP message aujourd'hui
+        // (User.lastMessageXP, timestamp ms) et des discordIds présents en vocal.
+        // User n'a ni guildId ni updatedAt : on compte à l'échelle du bot
+        // (serveur unique en pratique).
+        const day = new Date().toISOString().slice(0, 10);
+        const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+        const [msgActive, voiceUsers, newMembers, voiceSessions, aiDoc, sanctions] = await Promise.all([
+          User.find({ lastMessageXP: { $gte: startOfDay.getTime() } }).select('discordId').lean().catch(() => []),
+          VoiceSession.distinct('discordId', { guildId: gid, joinedAt: { $gte: startOfDay.getTime() } }).catch(() => []),
           guild.members.cache.filter(m => m.joinedTimestamp && m.joinedTimestamp >= startOfDay.getTime()).size,
           VoiceSession.find({ guildId: gid, leftAt: { $gte: startOfDay.getTime() } }).select('durationSec joinedAt').lean().catch(() => []),
-          AIUsage.aggregate([{ $match: { createdAt: { $gte: startOfDay } } }, { $group: { _id: null, req: { $sum: '$requests' }, cost: { $sum: '$estimatedUsd' } } }]).catch(() => []),
+          // AIUsage est indexé par `date` ('YYYY-MM-DD'), sans timestamps Mongoose
+          AIUsage.findOne({ date: day }).lean().catch(() => null),
           Warning.countDocuments({ guildId: gid, createdAt: { $gte: startOfDay } }).catch(() => 0),
         ]);
+        const active = new Set([...(msgActive || []).map(u => u.discordId), ...(voiceUsers || [])]).size;
+        const aiAgg = aiDoc ? [{ req: aiDoc.requests || 0, cost: aiDoc.estimatedUsd || 0 }] : [];
         // Heure de pointe vocale en heure de Cotonou
         const byHour = {};
         for (const s of voiceSessions) {
@@ -154,7 +166,7 @@ class CronService {
   async _sendMonthlyReport(client) {
     try {
       const Features = require('./ai/Features');
-      if (!(await Features.isEnabled('recap_hebdo'))) return; // réutilise le flag ambiant
+      if (!(await Features.isEnabled('rapport_mensuel'))) return;
       const DailyStats = require('../database/models/DailyStats');
       const month = new Date(); month.setDate(0); // dernier jour du mois précédent
       const start = new Date(month.getFullYear(), month.getMonth() - 1, 1).toISOString().slice(0, 10);
@@ -224,6 +236,28 @@ class CronService {
         UserRepository.topByXP(5).catch(() => []),
       ]);
 
+      // Ce que le Gouverneur a fait cette semaine (agrégats, phase 4)
+      let initiativesLine = '';
+      try {
+        const InitiativeLog = require('../database/models/InitiativeLog');
+        const sinceTs = new Date(since);
+        const [sent, outcomes, topTypes] = await Promise.all([
+          InitiativeLog.countDocuments({ status: 'sent', sentAt: { $gte: sinceTs } }),
+          InitiativeLog.aggregate([
+            { $match: { status: 'sent', 'outcome.score': { $exists: true }, sentAt: { $gte: sinceTs } } },
+            { $group: { _id: null, avg: { $avg: '$outcome.score' }, n: { $sum: 1 } } },
+          ]).catch(() => []),
+          InitiativeLog.aggregate([
+            { $match: { status: 'sent', sentAt: { $gte: sinceTs } } },
+            { $group: { _id: '$type', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 3 },
+          ]).catch(() => []),
+        ]);
+        const o = outcomes[0];
+        initiativesLine = `\n🎛️ **Initiatives Nexus** : ${sent} envoyée(s)` +
+          (o?.n ? `, score moyen ${(o.avg * 100).toFixed(0)} % sur ${o.n} mesurée(s)` : '') +
+          (topTypes.length ? ` — types : ${topTypes.map(t => `${t._id}×${t.n}`).join(', ')}` : '');
+      } catch {}
+
       const guild = channel.guild;
       const nameOf = (id) => guild?.members?.cache?.get(id)?.displayName || `<@${id}>`;
       const data = {
@@ -244,7 +278,7 @@ class CronService {
         const recapIntro = await require('./VariantService').get('recap_intro').catch(() => null);
         await channel.send({ embeds: [embedBuilder.base(0x9B59B6)
           .setTitle('📅 Récap de la semaine')
-          .setDescription(((recapIntro ? recapIntro + '\n\n' : '') + text).slice(0, 4000))
+          .setDescription(((recapIntro ? recapIntro + '\n\n' : '') + text + initiativesLine).slice(0, 4000))
           .setTimestamp()] });
         logger.info('[Cron] Récap hebdomadaire envoyé');
       }
@@ -402,7 +436,7 @@ class CronService {
         await ContractRepository.cancel(c._id);
         // BUG FIX: rembourser le clan commanditaire (pas seulement le 1er mercenaire)
         // Le reward appartient au clan qui a posté le contrat, pas aux mercenaires
-        if (!c.completed) {
+        if (!c.completed && c.sponsor !== 'nexus') { // contrats Nexus : remboursement nul (trésorerie)
           // Rembourser le chef du clan (clanId est un ObjectId MongoDB, pas un discordId)
           const clan = await Clan.findById(c.clanId).catch(() => null);
           if (clan?.ownerId) {

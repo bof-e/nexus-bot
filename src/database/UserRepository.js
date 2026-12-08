@@ -63,9 +63,11 @@ class UserRepository {
   }
 
   async updateLastMessageXP(discordId, timestamp) {
+    // Garde l'horodatage précédent : le détecteur « comeback » mesure le silence
+    const prev = await User.findOne({ discordId }).select('lastMessageXP').lean();
     await User.updateOne(
       { discordId },
-      { lastMessageXP: timestamp }
+      { lastMessageXP: timestamp, ...(prev?.lastMessageXP ? { lastMessageXPBefore: prev.lastMessageXP } : {}) }
     );
   }
 
