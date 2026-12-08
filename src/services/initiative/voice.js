@@ -23,6 +23,7 @@ const FAMILY_REGISTER = {
   saisonnier:  'hype',
   actualite:   'pince',
   memoire:     'nostalgique',
+  raconter:    'hype',
 };
 
 // Gabarits par type d'occasion. f = facts de l'occasion.
@@ -96,6 +97,19 @@ const TEMPLATES = {
   // ── Saisonnier ───────────────────────────────────────────────
   'season.homestretch': [
     f => ({ text: `Plus que **${f.hours} h** de saison et **${f.gap} XP** séparent le podium. Chaque message compte maintenant.`, title: '🏆 Dernière ligne droite' }),
+  ],
+  // ── Arc narratif (phase 5) ────────────────────────────────────
+  'story.intro': [
+    f => ({ text: `Chapitre 1/${f.total} — **${f.name}**, ${f.epithet || 'une entité qui rôde'}, a posé ses valises à ${f.guildName}. ${f.total} jours. On verra qui des deux restants en tête.`, title: '📖 Le chapitre s\'ouvre' }),
+    f => ({ text: `On commence une nouvelle épopée : **${f.name}** (${f.epithet || 'inclassable'}) menace ${f.guildName}. ${f.total} chapitres, un par jour. Le serveur a été prévenu.`, title: '📖 Prologue' }),
+  ],
+  'story.beat': [
+    f => ({ text: `Chapitre ${f.day}/${f.total} : **${f.name}** est de retour, plus fort qu'hier. Les statistiques de dégâts montent, l'ambiance descend.`, title: '📖 Chapitre en cours' }),
+    f => ({ text: `Il est ${f.day}h du matin et **${f.name}** rôde encore. Chapitre ${f.day}/${f.total}. La prochaine étape approche — ou pas.`, title: '📖 Chapitre en cours' }),
+  ],
+  'story.finale': [
+    f => ({ text: `Dernier chapitre : **${f.name}** tombe… ou fait semblant. Le serveur a tenu ${f.total} jours. Verdict au prochain récap — et au classement.`, title: '📖 Épilogue' }),
+    f => ({ text: `Fin de l'arc : ${f.name} quitte la scène après ${f.total} chapitres. ${f.guildName} respire. Ou croit respirer.`, title: '📖 Épilogue' }),
   ],
   // ── Actualité ────────────────────────────────────────────────
   'patch.quiz': [

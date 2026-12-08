@@ -93,6 +93,9 @@ class CronService {
     // Variantes de formulations IA (anti-répétition) — le 1er de chaque mois à 4h
     cron.schedule('0 4 1 * *', () => require('./VariantService').generateMonthly().catch(() => {}));
 
+    // Arcs narratifs (phase 5) : crée l'arc du jour pour chaque guilde à 19h40
+    cron.schedule('40 19 * * *', () => require('./StoryArcService').dailyTick(client).catch(() => {}));
+
     // Tableau de bord santé : agrégation quotidienne à 00:10 + rapport mensuel le 1er à 9h
     cron.schedule('10 0 * * *', () => this._aggregateDailyStats(client));
     cron.schedule('0 9 1 * *', () => this._sendMonthlyReport(client));
