@@ -1,6 +1,7 @@
 const LLMService             = require('./LLMService');
 const ToolRegistry           = require('./ToolRegistry');
 const PendingActions         = require('./PendingActions');
+const UsageTracker           = require('./UsageTracker');
 const AIConversationRepository = require('../../database/AIConversationRepository');
 const MemoryService            = require('../MemoryService');
 const { SYSTEM_PROMPT }      = require('./prompts');
@@ -14,6 +15,9 @@ const logger                 = require('../../utils/logger');
  * avec boutons Confirmer/Annuler (jamais exécutés sans accord).
  */
 async function respond({ channelId, userText, context = {}, discordId = null, author = null, ctx = {} }) {
+  if (await UsageTracker.isOverBudget().catch(() => false)) {
+    return 'Mon budget IA du jour est atteint. Reviens demain — même sarcasme, facture plus légère.';
+  }
   const history = await AIConversationRepository.getHistory(channelId);
   const prefix  = buildContextPrefix(context);
   const userContent = prefix ? prefix + '\n' + userText : userText;

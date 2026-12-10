@@ -166,6 +166,11 @@ async function complete(params, { allowFallback = true, tier = 'chat' } = {}) {
 }
 
 async function chatCompletion({ messages, tools, maxTokens = 800, temperature = 0.85, topP = 0.95, responseFormat = null, allowFallback = true, tier = 'chat', purpose = 'chat' }) {
+  // Garde centrale : aucune commande ne doit contourner le budget quotidien.
+  // Les appels en cours peuvent finir, mais les nouveaux sont bloqués ici.
+  if (await UsageTracker.isOverBudget()) {
+    throw Object.assign(new Error('Budget IA quotidien atteint'), { kind: 'budget' });
+  }
   const params = { messages, max_tokens: maxTokens, temperature, top_p: topP };
   if (tools?.length) params.tools = tools;
   if (responseFormat) params.response_format = responseFormat;
