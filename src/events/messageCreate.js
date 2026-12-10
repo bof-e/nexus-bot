@@ -6,6 +6,7 @@ const { sendSafeReply } = require('../utils/messageSplit');
 const config     = require('../../config');
 const logger             = require('../utils/logger');
 const ShadowBadgeService    = require('../services/ShadowBadgeService');
+const MemoryService         = require('../services/MemoryService');
 const EmojiStockRepository  = require('../database/EmojiStockRepository');
 const LogService            = require('../services/LogService');
 const UserRepository        = require('../database/UserRepository');
@@ -221,17 +222,20 @@ module.exports = {
       await sendSafeReply(message, reply)
         .catch(err => logger.warn(`[AI] Envoi impossible : ${err.message}`));
 
-      // Proposition unique de consentement mémoire (phase 3)
-      try {
-        const User = require('../database/models/User');
-        const u = await User.findOne({ discordId: message.author.id }).select('memoryAsked memoryConsent').lean();
-        if (u && !u.memoryAsked && !u.memoryConsent) {
-          await User.updateOne({ discordId: message.author.id }, { $set: { memoryAsked: true } });
-          await message.channel.send(
-            `🧠 Tu veux que je me souvienne de toi ? Active la mémoire avec \`/memoire activer\` — tu pourras tout effacer à tout moment.`
-          ).catch(() => {});
-        }
-      } catch {}
+      // Proposition unique de consentement mémoire (phase 3). Ne jamais la
+      // proposer si cette fonctionnalité est désactivée pour ce bot.
+      if (MemoryService.memoryEnabled()) {
+        try {
+          const User = require('../database/models/User');
+          const u = await User.findOne({ discordId: message.author.id }).select('memoryAsked memoryConsent').lean();
+          if (u && !u.memoryAsked && !u.memoryConsent) {
+            await User.updateOne({ discordId: message.author.id }, { $set: { memoryAsked: true } });
+            await message.channel.send(
+              `🧠 Tu veux que je me souvienne de toi ? Active la mémoire avec \`/memoire activer\` — tu pourras tout effacer à tout moment.`
+            ).catch(() => {});
+          }
+        } catch {}
+      }
     } catch (err) {
       logger.error(`[AI] Génération échouée : ${err.message}`);
       if (LLMService.isHardDown(err)) {

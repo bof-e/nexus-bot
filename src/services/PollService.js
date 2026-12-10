@@ -36,12 +36,48 @@ class PollService {
       .catch(e => logger.warn(`[Poll] XP créateur : ${e.message}`));
 
     // ── Collecteur de votes ──────────────────────────────────────────
-    const collector = message.createReactionCollector({
-      time: durationH * 3600_000,
-      filter: (reaction, user) => !user.bot,
-    });
+    await this._attachCollector(message, { options, endTime, multiple });
+    return { message };
+  }
+
+  async restoreActive(client) {
+    const polls = await PollRepository.getActive();
+    let restored = 0;
+    for (const poll of polls) {
+      try {
+        const channel = await client.channels.fetch(poll.channelId).catch(() => null);
+        const message = channel?.isTextBased()
+          ? await channel.messages.fetch(poll.messageId).catch(() => null)
+          : null;
+        if (!message) {
+          await PollRepository.delete(poll.messageId);
+          continue;
+        }
+        if (await this._attachCollector(message, poll)) restored++;
+      } catch (e) {
+        logger.warn(`[Poll] Restauration ${poll.messageId} : ${e.message}`);
+      }
+    }
+    if (restored) logger.info(`[Poll] ${restored} sondage(s) actif(s) restauré(s)`);
+    return restored;
+  }
+
+  async _attachCollector(message, poll) {
+    const { options, multiple, endTime } = poll;
+    const remaining = endTime - Date.now();
+    if (remaining <= 0) return false;
 
     const xpAwarded = new Set();
+    for (let i = 0; i < options.length; i++) {
+      const reaction = message.reactions.cache.find(r => r.emoji.name === embedBuilder.numberEmoji(i));
+      const users = reaction ? await reaction.users.fetch().catch(() => null) : null;
+      users?.forEach(user => { if (!user.bot) xpAwarded.add(user.id); });
+    }
+
+    const collector = message.createReactionCollector({
+      time: remaining,
+      filter: (reaction, user) => !user.bot,
+    });
 
     collector.on('collect', async (reaction, user) => {
       const idx = options.findIndex((_, i) => embedBuilder.numberEmoji(i) === reaction.emoji.name);
@@ -62,7 +98,7 @@ class PollService {
       xpAwarded.add(user.id);
 
       await UserRepository.findOrCreate(user.id, user.username);
-      await XPService.addXP(user.id, user.username, config.xp.voteInPoll, channel.guild);
+      await XPService.addXP(user.id, user.username, config.xp.voteInPoll, message.guild);
 
       const dbUser    = await UserRepository.incrementVoteCount(user.id);
       const voteCount = dbUser?.voteCount || 0;
@@ -70,7 +106,7 @@ class PollService {
       if (voteCount >= 50) await BadgeRepository.award(user.id, 'democrat');
     });
 
-    return { message };
+    return true;
   }
 }
 

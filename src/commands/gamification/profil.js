@@ -87,8 +87,7 @@ module.exports = {
 
       // Badges
       if (badges.length) {
-        const catalog = BadgeRepository.getCatalogFull();
-        const badgeStr = badges.slice(0, 10).map(b => catalog[b.badgeKey]?.emoji ?? '🏅').join(' ');
+        const badgeStr = badges.slice(0, 10).map(b => b.emoji ?? '🏅').join(' ');
         embed.addFields({ name: `🎖 Badges (${badges.length})`, value: badgeStr, inline: false });
       }
 

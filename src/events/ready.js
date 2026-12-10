@@ -48,6 +48,12 @@ module.exports = {
       logger.error(`[Ready] Erreur récupération sondages expirés : ${e.message}`);
     }
 
+    try {
+      await require('../services/PollService').restoreActive(client);
+    } catch (e) {
+      logger.error(`[Ready] Erreur restauration sondages actifs : ${e.message}`);
+    }
+
     // Statut du bot
     client.user.setPresence({
       activities: [{ name: '/aide | Nexus v2', type: 2 }],

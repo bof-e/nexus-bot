@@ -192,9 +192,15 @@ class CronService {
       const Features = require('./ai/Features');
       if (!(await Features.isEnabled('rapport_mensuel'))) return;
       const DailyStats = require('../database/models/DailyStats');
-      const month = new Date(); month.setDate(0); // dernier jour du mois précédent
-      const start = new Date(month.getFullYear(), month.getMonth() - 1, 1).toISOString().slice(0, 10);
-      const end = month.toISOString().slice(0, 10);
+      // La tâche tourne le 1er : produire exactement le mois civil terminé,
+      // dans le même fuseau que les agrégats quotidiens.
+      const today = portoNovoDateParts();
+      const previousMonth = today.month === 1 ? 12 : today.month - 1;
+      const previousYear = today.month === 1 ? today.year - 1 : today.year;
+      const lastDay = new Date(Date.UTC(previousYear, previousMonth, 0)).getUTCDate();
+      const monthPart = String(previousMonth).padStart(2, '0');
+      const start = `${previousYear}-${monthPart}-01`;
+      const end = `${previousYear}-${monthPart}-${String(lastDay).padStart(2, '0')}`;
       const rows = await DailyStats.find({ date: { $gte: start, $lte: end } }).sort({ date: 1 }).lean();
       if (!rows.length) return;
 
