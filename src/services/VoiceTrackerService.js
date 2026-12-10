@@ -131,6 +131,28 @@ async function setOptOut(discordId, value) {
   }
 }
 
+/** Ferme les sessions mémorisées avant l'arrêt du processus. */
+async function shutdown() {
+  const sessions = [...live.entries()];
+  live.clear();
+  const now = Date.now();
+  if (!sessions.length) return 0;
+  const rows = sessions.map(([discordId, s]) => ({
+    guildId: s.guildId, discordId, channelId: s.channelId,
+    joinedAt: s.joinedAt, leftAt: now,
+    durationSec: Math.max(0, Math.round((now - s.joinedAt) / 1000)),
+    approxStart: s.approxStart, streamed: s.streamed,
+    expiresAt: new Date(now + HISTORY_MS()),
+  }));
+  try {
+    await VoiceSession.insertMany(rows, { ordered: false });
+    return rows.length;
+  } catch (e) {
+    logger.warn(`[VoiceTracker] Fermeture sessions : ${e.message}`);
+    return 0;
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Lecture des données pour l'outil getVoiceInfo et la commande /vocal
 // ─────────────────────────────────────────────────────────────────────────────
@@ -287,6 +309,7 @@ async function nowSummary(guild, requester) {
 module.exports = {
   onVoiceStateUpdate,
   bootstrap,
+  shutdown,
   setOptOut,
   isOptedOut: (id) => optOut.has(id),
   getVoiceInfo,

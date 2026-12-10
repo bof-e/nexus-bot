@@ -71,6 +71,12 @@ module.exports = {
       logger.error('[Ready] Erreur bootstrap VoiceTracker : ' + e.message);
     }
 
+    try {
+      await require('./voiceStateUpdate').restoreTemporaryChannels(client);
+    } catch (e) {
+      logger.error('[Ready] Erreur restauration salons temporaires : ' + e.message);
+    }
+
     // Alertes IA (solde DeepSeek, bascule secours) → salon de logs
     try {
       const LLMService = require('../services/ai/LLMService');

@@ -25,6 +25,28 @@ module.exports = {
   // Exposé pour le cron de crédit territorial (1/min) — channelId → { clanId, startTs }
   territoryTracking: _voiceTracking,
   territoryXpPerMin: TERRITORY_XP_PER_MIN,
+  /** Retrouve les salons créés par le hub après un redémarrage. */
+  async restoreTemporaryChannels(client) {
+    const hubId = config.channels.voiceHub;
+    if (!hubId) return 0;
+    const hub = await client.channels.fetch(hubId).catch(() => null);
+    if (!hub?.guild || !hub.parentId) return 0;
+    let restored = 0;
+    for (const channel of hub.guild.channels.cache.values()) {
+      if (channel.id === hub.id || channel.parentId !== hub.parentId || channel.type !== ChannelType.GuildVoice) continue;
+      // Les salons du hub ont le format et la limite créés ci-dessus ; cette
+      // signature évite d'adopter un salon permanent de la même catégorie.
+      if (channel.userLimit !== 10 || !/^(🎮 |\[[^\]]+\] )/u.test(channel.name)) continue;
+      tempChannels.set(channel.id, { ownerId: null, clanId: null });
+      restored++;
+      if (channel.members.size === 0) {
+        await channel.delete('Nettoyage salon temporaire orphelin après redémarrage').catch(() => {});
+        tempChannels.delete(channel.id);
+      }
+    }
+    if (restored) logger.info(`[Voice] ${restored} salon(s) temporaire(s) restauré(s)`);
+    return restored;
+  },
   async execute(oldState, newState, client) {
     // Suivi vocal (métadonnées) — EN PREMIER, avant le `return` anticipé plus bas.
     try {

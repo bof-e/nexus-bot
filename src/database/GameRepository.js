@@ -105,6 +105,20 @@ class GameRepository {
       { sessionStart: null, duration: 0 }
     );
   }
+
+  /** Ferme les sessions actives avec une durée réelle au moment de l'arrêt. */
+  async closeOpenSessions(now = Date.now()) {
+    return GameSession.updateMany(
+      { sessionStart: { $ne: null } },
+      [{
+        $set: {
+          duration: { $max: [0, { $floor: { $divide: [{ $subtract: [now, '$sessionStart'] }, 1000] } }] },
+          sessionStart: null,
+          playedAt: now,
+        },
+      }]
+    );
+  }
 }
 
 module.exports = new GameRepository();

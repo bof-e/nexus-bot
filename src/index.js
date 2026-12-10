@@ -89,6 +89,8 @@ async function bootstrap() {
     shuttingDown = true;
     logger.info(`[Process] Arrêt ${signal} demandé`);
     try { await require('./database/ClanRepository').flushDailyXP(); } catch (e) { logger.warn(`[Process] flush XP clan : ${e.message}`); }
+    try { await require('./services/VoiceTrackerService').shutdown(); } catch (e) { logger.warn(`[Process] fermeture vocal : ${e.message}`); }
+    try { await require('./database/GameRepository').closeOpenSessions(); } catch (e) { logger.warn(`[Process] fermeture jeux : ${e.message}`); }
     try { client.destroy(); } catch {}
     process.exit(0);
   };
