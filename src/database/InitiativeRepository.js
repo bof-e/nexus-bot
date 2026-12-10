@@ -3,7 +3,11 @@ const InitiativeStat = require('./models/InitiativeStat');
 const User = require('./models/User');
 const config = require('../../config');
 
-const dayStart = () => new Date().toISOString().slice(0, 10);
+// Porto-Novo est en UTC+1 sans heure d'été : le début du jour local est 23:00 UTC.
+const dayStartMs = (now = Date.now()) => {
+  const local = new Date(now + 3600_000);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - 3600_000;
+};
 
 class InitiativeRepository {
   /** Réservation atomique : null si la clé est déjà prise (index unique). */
@@ -26,9 +30,19 @@ class InitiativeRepository {
     return InitiativeLog.findByIdAndUpdate(id, { $set: { status, ...extra } }, { new: true }).lean();
   }
 
+  /** Clés déjà prises par une initiative active ou effectivement envoyée. */
+  async reservedDedupeKeys(dedupeKeys) {
+    if (!dedupeKeys?.length) return new Set();
+    const docs = await InitiativeLog.find({
+      dedupeKey: { $in: dedupeKeys },
+      status: { $in: ['scheduled', 'sent', 'shadow'] },
+    }).select('dedupeKey').lean();
+    return new Set(docs.map(doc => doc.dedupeKey));
+  }
+
   /** Initiatives publiques envoyées aujourd'hui (plafond journalier). */
   async sentToday(guildId) {
-    const start = new Date(`${dayStart()}T00:00:00Z`).getTime();
+    const start = dayStartMs();
     return InitiativeLog.countDocuments({ guildId, status: 'sent', sentAt: { $gte: start } });
   }
 
@@ -71,7 +85,7 @@ class InitiativeRepository {
 
   /** Trésorerie du jour : coins/XP déjà dépensés par des actions 'reward'. */
   async treasuryToday(guildId) {
-    const start = new Date(`${dayStart()}T00:00:00Z`).getTime();
+    const start = dayStartMs();
     const rows = await InitiativeLog.aggregate([
       { $match: { guildId, sentAt: { $gte: start } } },
       { $group: { _id: null, coins: { $sum: '$treasury.coins' }, xp: { $sum: '$treasury.xp' } } },
@@ -100,7 +114,7 @@ class InitiativeRepository {
 
   /** Quasi-occasions journalisées aujourd'hui (plafond 200/jour). */
   async consideredToday(guildId) {
-    const start = new Date(`${dayStart()}T00:00:00Z`).getTime();
+    const start = dayStartMs();
     return InitiativeLog.countDocuments({ guildId, status: 'considered', createdAt: { $gte: new Date(start) } });
   }
 
@@ -164,11 +178,11 @@ class InitiativeRepository {
     return ok;
   }
 
-  /** Message « ne plus me cibler » : toggle User.initiativeOptOut. */
-  async toggleOptOut(discordId) {
+  /** Message « ne plus me cibler » : opération idempotente, jamais un toggle. */
+  async optOut(discordId) {
     const u = await User.findOneAndUpdate(
       { discordId },
-      [{ $set: { initiativeOptOut: { $not: '$initiativeOptOut' } } }],
+      { $set: { initiativeOptOut: true } },
       { new: true, upsert: true }
     );
     return u?.initiativeOptOut === true;
@@ -176,7 +190,7 @@ class InitiativeRepository {
 
   /** État pour /ai statut. */
   async status(guildId) {
-    const start = new Date(`${dayStart()}T00:00:00Z`).getTime();
+    const start = dayStartMs();
     const [sentToday, shadowToday, lastSilences] = await Promise.all([
       InitiativeLog.countDocuments({ guildId, status: 'sent', sentAt: { $gte: start } }),
       InitiativeLog.countDocuments({ guildId, status: 'shadow', createdAt: { $gte: new Date(start) } }),

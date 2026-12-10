@@ -442,7 +442,11 @@ class InitiativeGovernor {
 
     // Suspension des types à faible poids (phase 4) ; réexploration ~1 fois/20 passages
     const suspended = await InitiativeRepository.suspendedTypes().catch(() => new Set());
-    const viable = occasions.filter(o => !suspended.has(o.type) || Math.random() < 0.05);
+    const unexplored = occasions.filter(o => !suspended.has(o.type) || Math.random() < 0.05);
+    // Ne laissons pas la même opportunité déjà réservée gagner chaque passage :
+    // les suivantes peuvent alors être évaluées et planifiées.
+    const taken = await InitiativeRepository.reservedDedupeKeys(unexplored.map(o => o.dedupeKey)).catch(() => new Set());
+    const viable = unexplored.filter(o => !taken.has(o.dedupeKey));
     if (!viable.length) return;
 
     // Score + seuil
@@ -531,7 +535,11 @@ class InitiativeGovernor {
           continue;
         }
         const channel = await client.channels.fetch(doc.channelId).catch(() => null);
-        if (!channel?.isTextBased()) continue;
+        if (!channel?.isTextBased()) {
+          await InitiativeRepository.saveOutcome(doc._id, { score: 0, measuredAt: Date.now(), note: 'salon introuvable' });
+          await InitiativeRepository.adaptStat(`type:${doc.type}`, 0).catch(() => {});
+          continue;
+        }
         const message = await channel.messages.fetch(doc.messageId).catch(() => null);
         if (!message) {
           await InitiativeRepository.saveOutcome(doc._id, { score: 0.3, measuredAt: Date.now(), note: 'message supprimé' });

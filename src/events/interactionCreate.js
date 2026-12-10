@@ -74,11 +74,9 @@ module.exports = {
       if (id.startsWith('initiative_optout:')) {
         // « Ne plus me cibler » : le cliqueur se retire du ciblage nominatif
         const repo = require('../database/InitiativeRepository');
-        const nowOff = await repo.toggleOptOut(interaction.user.id);
+        await repo.optOut(interaction.user.id);
         return interaction.reply({
-          content: nowOff
-            ? '✅ Tu ne seras plus cité nommément par mes initiatives. Tu restes visible dans les stats agrégées.'
-            : '♻️ Tu es de nouveau éligible au ciblage nominatif.',
+          content: '✅ Tu ne seras plus cité nommément par mes initiatives. Tu restes visible dans les stats agrégées.',
           flags: MessageFlags.Ephemeral,
         }).catch(() => {});
       }
