@@ -22,18 +22,17 @@ module.exports = {
       return interaction.editReply({ content: 'Un peu de patience, je digère encore.' });
     }
     const message = interaction.targetMessage;
+    let typing;
     try {
-      const typing = setInterval(() => interaction.channel?.sendTyping?.().catch(() => {}), 8000);
+      typing = setInterval(() => interaction.channel?.sendTyping?.().catch(() => {}), 8000);
       const reply = await AgentService.respond({
         channelId: interaction.channelId,
         userText: `<message_cible auteur="${message.author.username.replace(/"/g, '')}">\n${String(message.cleanContent || message.content).replace(/<\//g, '<\\/').slice(0, 4000)}\n</message_cible>\n\nQuestion de ${interaction.user.username} : que penses-tu de ce message ?`,
-        context: { username: message.author.username, serverName: interaction.guild?.name },
+        context: { username: interaction.user.username, serverName: interaction.guild?.name },
         discordId: interaction.user.id,
         author: interaction.user.username,
         ctx: { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user },
       });
-      clearInterval(typing);
-      RateLimiter.release(interaction.channelId);
       if (!reply) return interaction.editReply({ content: 'Pas de réponse.' });
       // Réponse éphémère : on la découpe manuellement
       const { splitDiscordMessage } = require('../../utils/messageSplit');
@@ -43,9 +42,11 @@ module.exports = {
         else await interaction.followUp({ content: parts[i], flags: MessageFlags.Ephemeral });
       }
     } catch (e) {
-      RateLimiter.release(interaction.channelId);
       logger.error(`[CtxMenu] Demander à Nexus : ${e.message}`);
       return interaction.editReply({ content: 'Erreur lors de la génération.' }).catch(() => {});
+    } finally {
+      if (typing) clearInterval(typing);
+      RateLimiter.release(interaction.channelId);
     }
   },
 };

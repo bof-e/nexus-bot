@@ -31,7 +31,7 @@ module.exports = {
         {
           name: '⚔️ Social & Fun',
           value: [
-            '`/duel @user` — Défi pierre-feuille-ciseaux (30 XP pour le gagnant)',
+            '`/duel @user` — Défi pierre-feuille-ciseaux (récompenses limitées par paire)',
             '`/quiz` — Question gaming aléatoire',
             '`/ping` — Vérifier la latence du bot',
           ].join('\n'),
@@ -73,7 +73,7 @@ module.exports = {
           value: [
             '• **+5 XP/min** en jouant à un jeu (plafonné à 60/heure)',
             '• **+15 XP** par vote dans un sondage',
-            '• **+10 XP** pour ton premier message de la journée',
+            '• **+10 XP** par message éligible (cooldown de 60 s)',
             '• **+25 XP+** pour le bonus daily (× streak)',
             '• **+30 XP** pour gagner un duel',
           ].join('\n'),

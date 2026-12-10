@@ -119,10 +119,14 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
 
 function buildContextPrefix({ username, serverName, game }) {
   const parts = [];
+  const now = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Africa/Porto-Novo', dateStyle: 'full', timeStyle: 'short',
+  }).format(new Date());
+  parts.push('[Date et heure : ' + now + ' (Africa/Porto-Novo)]');
   if (username)   parts.push('[Utilisateur : ' + username + ']');
   if (serverName) parts.push('[Serveur : ' + serverName + ']');
   if (game)       parts.push('[Joue actuellement à : ' + game + ']');
   return parts.join(' ');
 }
 
-module.exports = { respond };
+module.exports = { respond, buildContextPrefix };

@@ -5,6 +5,7 @@ const VoiceTrackerService = require('../../services/VoiceTrackerService');
 const Features        = require('../../services/ai/Features');
 const embedBuilder    = require('../../utils/embedBuilder');
 const logger          = require('../../utils/logger');
+const { levelFromXP, xpForNextLevel, progressPercent } = require('../../utils/levelCalc');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -37,14 +38,15 @@ module.exports = {
         duoLine = vt && !vt.includes('pas de duo') ? String(vt).split('\n')[0] : 'Aucun duo enregistré';
       } catch {}
 
-      const level = user.level ?? Math.floor(Math.sqrt((user.xp ?? 0) / 100)) + 1;
-      const xpCur = (user.xp ?? 0) % 100;
+      const level = levelFromXP(user.xp ?? 0);
+      const xpCur = user.xp ?? 0;
+      const nextXP = xpForNextLevel(level);
 
       const embed = embedBuilder.base(0x9B59B6)
         .setTitle(`🃏 ${target.username}`)
         .setThumbnail(target.displayAvatarURL())
         .addFields(
-          { name: 'Niveau', value: `**${level}** (${xpCur}/100 XP)`, inline: true },
+          { name: 'Niveau', value: `**${level}** (${progressPercent(xpCur)}% vers ${nextXP} XP)`, inline: true },
           { name: 'Coins', value: `🪙 **${user.coins ?? 0}**`, inline: true },
           { name: 'Réputation', value: `⭐ **${user.reputation ?? 0}**`, inline: true },
           { name: 'Clan', value: clan?.name ? `⚔️ ${clan.name}` : 'Aucun', inline: true },

@@ -83,6 +83,18 @@ async function bootstrap() {
   setInterval(() => RateLimiter.cleanup(), 3600 * 1000);
 
   // Connexion
+  let shuttingDown = false;
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info(`[Process] Arrêt ${signal} demandé`);
+    try { await require('./database/ClanRepository').flushDailyXP(); } catch (e) { logger.warn(`[Process] flush XP clan : ${e.message}`); }
+    try { client.destroy(); } catch {}
+    process.exit(0);
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
+
   client.login(config.token).catch((err) => {
     logger.error(`[Login] Impossible de se connecter : ${err.message}`);
     process.exit(1);
