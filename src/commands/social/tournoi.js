@@ -299,6 +299,7 @@ module.exports = {
         t.winnerId = winnerId;
         if (!t.bracket) t.bracket = { matches: [] };
         t.bracket.champion = winnerId;
+        t.markModified('bracket');
         await t.save();
         await announceChampion(t, client);
         return interaction.reply({
@@ -327,6 +328,7 @@ module.exports = {
       _onMatchDone(t.bracket, match);
       const champion = t.bracket.champion;
       if (champion) t.status = 'termine';
+      t.markModified('bracket');
       await t.save();
 
       // Met à jour le message du tournoi

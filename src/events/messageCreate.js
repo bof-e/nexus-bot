@@ -15,10 +15,12 @@ const _msgHistory = new Map(); // userId -> { lastMsgs: [ts], warned: bool }
 
 // Nettoie le texte : retire les mentions, les balises de réponse Discord, les espaces superflus.
 function cleanContent(message, clientId) {
+  const displayName = message.guild?.members?.me?.displayName || 'Nexus';
+  const escapedDisplayName = displayName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return message.content
     .replace(new RegExp(`<@!?${clientId}>`, 'g'), '')
     .trim()
-    || message.cleanContent.replace(new RegExp(`@${message.guild?.members?.me?.displayName || 'Nexus'}`, 'gi'), '').trim();
+    || message.cleanContent.replace(new RegExp(`@${escapedDisplayName}`, 'gi'), '').trim();
 }
 
 // Détermine si le message s'adresse au bot.
@@ -101,7 +103,7 @@ module.exports = {
 
     // ── XP sur message (inchangé) ─────────────────────────────────────
     try {
-      const xpRes = await XPService.tryAddMessageXP(message.author.id, message.author.username);
+      const xpRes = await XPService.tryAddMessageXP(message.author.id, message.author.username, message.guild);
       message._xpPrevMessageAt = xpRes?.prevMessageAt || null;
     } catch (e) {
       logger.debug(`[Message] XP erreur : ${e.message}`);
@@ -136,13 +138,14 @@ module.exports = {
       }
       return;
     }
+    // Calculé avant le verrou : une erreur de nettoyage ne peut plus laisser
+    // le salon verrouillé indéfiniment.
+    const userText = cleanContent(message, client.user.id);
     if (!RateLimiter.acquire(message.author.id, message.channel.id)) return;
 
     // Shadow badge : fantôme (retour après absence)
     await ShadowBadgeService.onReturnAfterSilence(message.author.id, message._xpPrevMessageAt).catch(() => {});
     ShadowBadgeService.updateLastSeen(message.author.id);
-
-    const userText = cleanContent(message, client.user.id);
 
     // Vision : images jointes (max 4, 5 Mo, png/jpg/webp) — phase 4,
     // activable via /config ia vision. Un message sans texte est accepté s'il porte des images.

@@ -68,12 +68,13 @@ function localParts(t = Date.now()) {
 /** Qui joue à quoi en ce moment (présences en cache, non-bots). */
 function playingNow(guildId) {
   if (!client) return [];
+  const guild = client.guilds.cache.get(guildId);
+  if (!guild) return [];
   const byGame = new Map();
-  for (const presence of client.presences.cache.values()) {
-    if (!presence.guild || presence.guild.id !== guildId) continue;
+  for (const presence of guild.presences.cache.values()) {
     const member = presence.member;
     if (!member || member.user?.bot) continue;
-    for (const a of presence.activities()) {
+    for (const a of presence.activities || []) {
       if (a.type !== 0 || !a.name) continue; // 0 = Playing
       if (!byGame.has(a.name)) byGame.set(a.name, { game: a.name, n: 0, users: [] });
       const g = byGame.get(a.name);

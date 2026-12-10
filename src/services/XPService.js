@@ -99,7 +99,11 @@ class XPService {
 
   async _handleRoleReward(discordId, level, guild) {
     const roleMap = config.levels.rolesAt;
-    const roleKey = roleMap[level];
+    const roleKey = Object.keys(roleMap)
+      .map(Number)
+      .filter(requiredLevel => requiredLevel <= level)
+      .sort((a, b) => b - a)
+      .map(requiredLevel => roleMap[requiredLevel])[0];
     if (!roleKey) return;
 
     const roleId = config.roles[roleKey];
@@ -118,7 +122,7 @@ class XPService {
   }
 
   /** Bonus quotidien avec gestion du streak. */
-  async claimDaily(discordId, username) {
+  async claimDaily(discordId, username, guild = null) {
     const user = await UserRepository.findOrCreate(discordId, username);
     const now = Date.now();
     const cooldown = config.cooldowns.daily * 1000;
@@ -141,7 +145,7 @@ class XPService {
     const total = base + streakBonus;
 
     await UserRepository.updateDailyStreak(discordId, newStreak, now);
-    const xpResult = await this.addXP(discordId, username, total);
+    const xpResult = await this.addXP(discordId, username, total, guild);
     // Accumulateur d'events (level-ups, badges) pour toute la chaîne daily
     const allEvents = [...(xpResult.events || [])];
 
@@ -162,13 +166,13 @@ class XPService {
         // BUG FIX: mission XP passait par UserRepository.addXP (direct) →
         // pas de level-up, pas de multiplicateur, pas de coins auto, pas de clan XP.
         // On passe maintenant par this.addXP() pour garantir la cohérence complète.
-        const mRes = await this.addXP(discordId, username, r.mission.xp);
+        const mRes = await this.addXP(discordId, username, r.mission.xp, guild);
         if (Array.isArray(mRes?.events)) allEvents.push(...mRes.events);
         // Les coins de mission restent un paiement direct (bonus séparé de l'auto-génération)
         await UserRepository.addCoins(discordId, r.mission.coins);
         newBadges.push({ emoji: '🎯', name: r.mission.name, desc: r.mission.desc });
       }
-      if (newStreak >= 7) await this.progressMission(discordId, username, 'streak_7');
+      if (newStreak >= 7) await this.progressMission(discordId, username, 'streak_7', 1, guild);
     } catch (err) {
       logger.error(`[XPService] Erreur progression mission daily pour ${discordId} : ${err.message}`);
     }
@@ -202,7 +206,7 @@ class XPService {
   }
 
   /** XP pour message (cooldown anti-spam). */
-  async tryAddMessageXP(discordId, username) {
+  async tryAddMessageXP(discordId, username, guild = null) {
     const user = await UserRepository.findOrCreate(discordId, username);
     const now = Date.now();
     const cooldownMs = config.xp.cooldownMessage * 1000;
@@ -212,8 +216,8 @@ class XPService {
 
     const prevMessageAt = lastMessageXP || null;
     await UserRepository.updateLastMessageXP(discordId, now);
-    await this.progressMission(discordId, username, 'message');
-    const res = await this.addXP(discordId, username, config.xp.firstMessageDay);
+    await this.progressMission(discordId, username, 'message', 1, guild);
+    const res = await this.addXP(discordId, username, config.xp.firstMessageDay, guild);
     res.prevMessageAt = prevMessageAt;
     return res;
   }

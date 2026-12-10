@@ -15,7 +15,13 @@ class EventLoader {
           logger.warn(`[Events] Fichier ignoré : ${file}`);
           continue;
         }
-        const handler = (...args) => event.execute(...args, client);
+        const handler = async (...args) => {
+          try {
+            await event.execute(...args, client);
+          } catch (error) {
+            logger.error(`[Events] Erreur dans ${event.name} : ${error.stack || error}`);
+          }
+        };
         if (event.once) {
           client.once(event.name, handler);
         } else {

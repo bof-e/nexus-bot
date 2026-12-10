@@ -121,7 +121,7 @@ async function sendSuggestions(user, session, guild) {
       .sort({ createdAt: -1 }).lean().catch(() => null);
     if (lfg) lines.push(`🎮 Un **LFG ${game}** est ouvert — rejoins-le pour trouver du monde !`);
     else lines.push(`🎮 Lance un **/lfg creer** pour ${game} si tu veux trouver des coéquipiers.`);
-    lines.push(`👥 Rejoins un **clan** avec `/clan` — Nexus saura qui joue à tes jeux et te proposera du monde compatible.`);
+    lines.push('👥 Rejoins un **clan** avec `/clan` — Nexus saura qui joue à tes jeux et te proposera du monde compatible.');
   } catch {
     lines.push('🎮 Lance un **/lfg creer** pour trouver du monde, et rejoins un clan avec **/clan**.');
   }

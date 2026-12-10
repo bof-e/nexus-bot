@@ -98,7 +98,7 @@ module.exports = {
     const chunks = chunkText(text);
     const docs = chunks.map(c => ({
       guildId: interaction.guildId, kind: 'kb_chunk', discordId: null,
-      category: 'autre', text: c.slice(0, 300), source, status: 'pending',
+      category: 'autre', text: c, source, status: 'pending',
     }));
     await MemoryItem.insertMany(docs);
     return interaction.editReply({

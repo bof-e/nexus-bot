@@ -20,7 +20,7 @@ module.exports = {
     }
 
     try {
-      const result = await XPService.claimDaily(interaction.user.id, interaction.user.displayName || interaction.user.username);
+      const result = await XPService.claimDaily(interaction.user.id, interaction.user.displayName || interaction.user.username, interaction.guild);
 
       if (!result.success) {
         const hours = Math.floor(result.remaining / 3600000);

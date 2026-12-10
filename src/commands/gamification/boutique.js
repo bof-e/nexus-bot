@@ -100,6 +100,14 @@ module.exports = {
         return interaction.editReply({ embeds: [embedBuilder.error('Déjà possédé', 'Tu as déjà cet article.')] });
       }
 
+      // Un rôle absent ne doit jamais être vendu. On valide avant le débit,
+      // puis on vérifie encore l'attribution dans le bloc transactionnel.
+      if (item.type === 'role' && !config.roles[item.roleKey]) {
+        return interaction.editReply({
+          embeds: [embedBuilder.error('Article indisponible', 'Ce rôle n’est pas configuré sur ce serveur. Aucun coin n’a été débité.')],
+        });
+      }
+
       // Débit des coins
       const result = await UserRepository.spendCoins(interaction.user.id, item.price);
       if (!result.success) {
@@ -121,11 +129,10 @@ module.exports = {
         }
         else if (item.type === 'role') {
           const roleId = config.roles[item.roleKey];
-          if (roleId) {
-            const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-            const role   = interaction.guild.roles.cache.get(roleId);
-            if (member && role) await member.roles.add(role);
-          }
+          const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+          const role   = interaction.guild.roles.cache.get(roleId);
+          if (!member || !role) throw new Error('Rôle ou membre introuvable');
+          await member.roles.add(role);
           effectMsg = `Le rôle **${item.name}** t'a été attribué !`;
         }
         else if (item.type === 'reputation') {

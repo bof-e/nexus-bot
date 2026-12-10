@@ -4,6 +4,16 @@ const logger = require('./utils/logger');
 
 logger.info('🚀 Démarrage de Nexus Bot v2...');
 
+// Une promesse rejetée hors d'un handler (collecteurs, boutons, tâches de fond)
+// ne doit jamais faire disparaître le bot sans trace exploitable.
+process.on('unhandledRejection', (reason) => {
+  logger.error(`[Process] Rejet non géré : ${reason?.stack || reason}`);
+});
+
+process.on('uncaughtException', (error) => {
+  logger.error(`[Process] Exception non gérée : ${error?.stack || error}`);
+});
+
 // Fonction de démarrage asynchrone
 async function bootstrap() {
   // Connexion DB

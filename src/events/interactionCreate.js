@@ -18,6 +18,7 @@ module.exports = {
     // ── Boutons ──────────────────────────────────────────────────────────
     if (interaction.isButton()) {
       const id = interaction.customId;
+      try {
       if (id.startsWith('ai:'))      return PendingActions.handleButton(interaction);
       if (id.startsWith('modai:')) {
         const LinkModerator = require('../services/ai/LinkModerator');
@@ -82,6 +83,13 @@ module.exports = {
         }).catch(() => {});
       }
       return;
+      } catch (error) {
+        logger.error(`[Interaction] Erreur bouton ${id} : ${error.stack || error}`);
+        const payload = { content: 'Une erreur est survenue pendant cette action.', flags: MessageFlags.Ephemeral };
+        if (interaction.replied || interaction.deferred) await interaction.followUp(payload).catch(() => {});
+        else await interaction.reply(payload).catch(() => {});
+        return;
+      }
     }
 
     // ── Menus contextuels (clic droit sur message/membre) ─────────────

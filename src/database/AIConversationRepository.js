@@ -36,33 +36,18 @@ class AIConversationRepository {
       { role: 'model', content: modelText },
     ];
 
-    await AIConversation.findOneAndUpdate(
-      { channelId },
-      {
-        $push:  { messages: { $each: newMessages } },
-        $set:   { updatedAt: new Date() },
-      },
-      { upsert: true }
-    );
-
-    // Garde uniquement les MAX_HISTORY derniers messages.
-    // Le résumé n'est recalculé que lorsqu'au moins MAX_HISTORY messages
-    // ont été évincés (~toutes les 6 échanges) — sinon on ferait un appel
-    // LLM à chaque message, ce qui doublerait presque la facture.
+    // Lire l'état AVANT l'écriture : l'ancienne version poussait puis relisait
+    // les deux messages ajoutés et les ajoutait une seconde fois.
     const before = await AIConversation.findOne({ channelId }).select('messages summary').lean();
     const oldMsgs = before?.messages || [];
-    const combined = [...oldMsgs, ...newMessages];
-    const evictedCount = Math.max(0, combined.length - MAX_HISTORY);
-    const evicted = evictedCount >= MAX_HISTORY ? combined.slice(0, evictedCount) : null;
+    const evictedCount = Math.max(0, oldMsgs.length + newMessages.length - MAX_HISTORY);
+    const evicted = evictedCount ? oldMsgs.slice(0, evictedCount) : null;
 
     await AIConversation.findOneAndUpdate(
       { channelId },
       {
-        $set: {
-          messages: combined.slice(-MAX_HISTORY),
-          updatedAt: new Date(),
-          ...(evicted ? {} : {}),
-        },
+        $push: { messages: { $each: newMessages, $slice: -MAX_HISTORY } },
+        $set: { updatedAt: new Date() },
       },
       { upsert: true }
     );

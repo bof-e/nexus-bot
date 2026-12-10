@@ -11,7 +11,7 @@ const MAX_MSGS    = 300;
 const LOOKBACK_MS = 24 * 3600_000;
 const MAX_PAGES   = 5; // 500 messages max par salon et par passe
 const _usage = new Map(); // userId -> { day, count }
-const _cache = new Map(); // guildId -> { text, at } (30 min)
+const _cache = new Map(); // guildId:userId -> { text, at } (30 min)
 const CACHE_TTL = 30 * 60_000;
 
 function dayKey() { return new Date().toISOString().slice(0, 10); }
@@ -63,9 +63,10 @@ module.exports = {
       return interaction.reply({ content: 'Cette fonction n\'est pas activée (`/config ia rattrapage true`).', flags: MessageFlags.Ephemeral });
     }
 
-    // Cache 30 min par guilde : un résumé frais est servi sans consommer
-    // le quota ni rappeler l'IA.
-    const cached = _cache.get(interaction.guild.id);
+    // Cache privé par membre : un résumé peut contenir des salons invisibles
+    // aux autres membres du même serveur.
+    const cacheKey = `${interaction.guild.id}:${interaction.user.id}`;
+    const cached = _cache.get(cacheKey);
     if (cached && Date.now() - cached.at < CACHE_TTL) {
       return interaction.reply({
         embeds: [embedBuilder.base(0x3498DB)
@@ -150,7 +151,7 @@ module.exports = {
       });
       const text = (summary || 'Rien de spécial. Le serveur était calme.').slice(0, 3900);
       bump(interaction.user.id);
-      _cache.set(guild.id, { text, at: Date.now() });
+      _cache.set(cacheKey, { text, at: Date.now() });
       return interaction.editReply({
         embeds: [embedBuilder.base(0x3498DB)
           .setTitle('📋 Rattrapage')

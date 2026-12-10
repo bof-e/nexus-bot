@@ -75,6 +75,7 @@ module.exports = {
     rookie:  process.env.ROLE_ROOKIE_ID  || null,
     veteran: process.env.ROLE_VETERAN_ID || null,
     legend:  process.env.ROLE_LEGEND_ID  || null,
+    vip:     process.env.ROLE_VIP_ID     || null,
   },
 
   // Système XP

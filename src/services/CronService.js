@@ -17,6 +17,16 @@ const Giveaway = require('../database/models/Giveaway');
 const UserReminder = require('../database/models/UserReminder');
 const MemoryService = require('./MemoryService');
 
+const TIMEZONE = 'Africa/Porto-Novo';
+
+function portoNovoDateParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const value = type => Number(parts.find(part => part.type === type)?.value);
+  return { year: value('year'), month: value('month'), day: value('day') };
+}
+
 class CronService {
   start(client) {
     // Récap toutes les 6h
@@ -97,7 +107,7 @@ class CronService {
     cron.schedule('40 19 * * *', () => require('./StoryArcService').dailyTick(client).catch(() => {}));
 
     // Tableau de bord santé : agrégation quotidienne à 00:10 + rapport mensuel le 1er à 9h
-    cron.schedule('10 0 * * *', () => this._aggregateDailyStats(client));
+    cron.schedule('10 0 * * *', () => this._aggregateDailyStats(client), { timezone: TIMEZONE });
     cron.schedule('0 9 1 * *', () => this._sendMonthlyReport(client));
 
     // Campagne de clans : lancement lundi 18h, bilan dimanche 20h, bulletin chaque soir 20h (lun–sam)
@@ -128,11 +138,15 @@ class CronService {
         // User n'a ni guildId ni updatedAt : on compte à l'échelle du bot
         // (serveur unique en pratique).
         // Agrège la journée ÉCOULÉE (hier) : à 00:10, « aujourd'hui » est vide.
-        const now = new Date();
-        const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
-        const day = yesterday.toISOString().slice(0, 10);
-        const startOfDay = new Date(yesterday); startOfDay.setHours(0, 0, 0, 0);
-        const endOfDay = new Date(startOfDay); endOfDay.setDate(endOfDay.getDate() + 1);
+        const today = portoNovoDateParts();
+        // À 00:10 à Porto-Novo, agréger la journée civile locale terminée.
+        const previousLocalDate = new Date(Date.UTC(today.year, today.month - 1, today.day, 12) - 24 * 3600_000);
+        const day = previousLocalDate.toISOString().slice(0, 10);
+        // Porto-Novo est UTC+1 sans heure d'été : minuit local = 23:00 UTC.
+        const startOfDay = new Date(Date.UTC(
+          previousLocalDate.getUTCFullYear(), previousLocalDate.getUTCMonth(), previousLocalDate.getUTCDate()
+        ) - 3600_000);
+        const endOfDay = new Date(startOfDay.getTime() + 24 * 3600_000);
         const dayRange = { $gte: startOfDay, $lt: endOfDay };
         const dayMs = { $gte: startOfDay.getTime(), $lt: endOfDay.getTime() };
         const [msgActive, voiceUsers, newMembers, voiceSessions, aiDoc, sanctions] = await Promise.all([
