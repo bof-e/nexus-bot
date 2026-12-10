@@ -29,44 +29,45 @@ function portoNovoDateParts(date = new Date()) {
 
 class CronService {
   start(client) {
+    const schedule = (expression, task) => cron.schedule(expression, task, { timezone: TIMEZONE });
     // Récap toutes les 6h
-    cron.schedule('0 */6 * * *', () => this._sendRecap(client, 6));
+    schedule('0 */6 * * *', () => this._sendRecap(client, 6));
 
     // Rappels toutes les 6h (si activés)
-    cron.schedule('0 */6 * * *', () => this._sendReminder(client));
+    schedule('0 */6 * * *', () => this._sendReminder(client));
 
     // Top jeux quotidien à minuit
-    cron.schedule('0 0 * * *', () => this._sendTopGames(client));
+    schedule('0 0 * * *', () => this._sendTopGames(client));
 
     // Vérification RSS toutes les heures
-    cron.schedule('0 * * * *', async () => {
+    schedule('0 * * * *', async () => {
       const rssEnabled = (await UserRepository.getSetting('rss_enabled')) !== '0';
       if (rssEnabled) RSSService.checkAll(client);
     });
 
     // Nettoyage des sondages expirés toutes les 5 minutes
-    cron.schedule('*/5 * * * *', () => this._closeExpiredPolls(client));
+    schedule('*/5 * * * *', () => this._closeExpiredPolls(client));
 
     // Crédit territorial : 1/min pour chaque salon suivi (phase 1 — système nerveux)
-    cron.schedule('* * * * *', () => this._creditTerritories(client));
+    schedule('* * * * *', () => this._creditTerritories(client));
 
     // Échantillonnage vocal pour la baseline du pouls (1/min)
-    cron.schedule('* * * * *', () => {
+    schedule('* * * * *', () => {
       try { require('./PulseService').sampleVoiceAll(client); } catch {}
     });
 
     // Flush groupé de l'XP clan quotidienne (1/min max)
-    cron.schedule('* * * * *', () => {
+    schedule('* * * * *', () => {
       try { require('../database/ClanRepository').flushDailyXP(); } catch {}
     });
 
     // Consolidation horaire de la baseline PulseService
-    cron.schedule('7 * * * *', () => {
+    schedule('7 * * * *', () => {
       try { require('./PulseService').consolidateHourly(client); } catch {}
     });
 
     // Multiplicateur XP temporaire (reset à minuit, sauf XP Rush encore actif)
-    cron.schedule('0 0 * * *', async () => {
+    schedule('0 0 * * *', async () => {
       const rushUntil = parseInt(await UserRepository.getSetting('xp_rush_until') || '0', 10);
       if (rushUntil <= Date.now()) {
         await UserRepository.setSetting('xp_multiplier', '1');
@@ -74,49 +75,49 @@ class CronService {
     });
 
     // Reset quotidien de la bourse aux emojis (minuit UTC)
-    cron.schedule('0 0 * * *', () => this._resetBourse());
+    schedule('0 0 * * *', () => this._resetBourse());
 
     // Vérification des contrats expirés toutes les 30 minutes
-    cron.schedule('*/30 * * * *', () => this._expireContracts(client));
+    schedule('*/30 * * * *', () => this._expireContracts(client));
 
     // Nettoyage LFG expirés toutes les 10 minutes
-    cron.schedule('*/10 * * * *', () => this._closeExpiredLFG(client));
+    schedule('*/10 * * * *', () => this._closeExpiredLFG(client));
 
     // Nettoyage du CooldownManager en mémoire toutes les heures
-    cron.schedule('0 * * * *', () => CooldownManager.cleanup());
+    schedule('0 * * * *', () => CooldownManager.cleanup());
 
     // Nettoyage missions expirées chaque lundi à 3h30
-    cron.schedule('30 3 * * 1', () => MissionRepository.cleanup());
+    schedule('30 3 * * 1', () => MissionRepository.cleanup());
 
     // Vérification des giveaways toutes les minutes
-    cron.schedule('* * * * *', () => this._checkGiveaways(client));
+    schedule('* * * * *', () => this._checkGiveaways(client));
 
     // Récap hebdomadaire narré (dimanche 21h) — phase 4, fonction recap_hebdo
-    cron.schedule('0 21 * * 0', () => this._sendWeeklyRecap(client));
+    schedule('0 21 * * 0', () => this._sendWeeklyRecap(client));
 
     // Rappels personnels (outil IA createReminder) toutes les minutes
-    cron.schedule('* * * * *', () => this._checkUserReminders(client));
+    schedule('* * * * *', () => this._checkUserReminders(client));
 
     // Vectorisation des faits mémoire en attente (phase 3) toutes les 5 min
-    cron.schedule('*/5 * * * *', () => MemoryService.processPending().catch(() => {}));
+    schedule('*/5 * * * *', () => MemoryService.processPending().catch(() => {}));
 
     // Variantes de formulations IA (anti-répétition) — le 1er de chaque mois à 4h
-    cron.schedule('0 4 1 * *', () => require('./VariantService').generateMonthly().catch(() => {}));
+    schedule('0 4 1 * *', () => require('./VariantService').generateMonthly().catch(() => {}));
 
     // Arcs narratifs (phase 5) : crée l'arc du jour pour chaque guilde à 19h40
-    cron.schedule('40 19 * * *', () => require('./StoryArcService').dailyTick(client).catch(() => {}));
+    schedule('40 19 * * *', () => require('./StoryArcService').dailyTick(client).catch(() => {}));
 
     // Tableau de bord santé : agrégation quotidienne à 00:10 + rapport mensuel le 1er à 9h
-    cron.schedule('10 0 * * *', () => this._aggregateDailyStats(client), { timezone: TIMEZONE });
-    cron.schedule('0 9 1 * *', () => this._sendMonthlyReport(client));
+    schedule('10 0 * * *', () => this._aggregateDailyStats(client));
+    schedule('0 9 1 * *', () => this._sendMonthlyReport(client));
 
     // Campagne de clans : lancement lundi 18h, bilan dimanche 20h, bulletin chaque soir 20h (lun–sam)
-    cron.schedule('0 18 * * 1', () => require('./ClanCampaignService').startWeek(client).catch(() => {}));
-    cron.schedule('0 20 * * 0', () => require('./ClanCampaignService').finishWeek(client).catch(() => {}));
-    cron.schedule('0 20 * * 1-6', () => require('./ClanCampaignService').bulletin(client).catch(() => {}));
+    schedule('0 18 * * 1', () => require('./ClanCampaignService').startWeek(client).catch(() => {}));
+    schedule('0 20 * * 0', () => require('./ClanCampaignService').finishWeek(client).catch(() => {}));
+    schedule('0 20 * * 1-6', () => require('./ClanCampaignService').bulletin(client).catch(() => {}));
 
     // Gouverneur d'initiatives : passage toutes les 2 min (mode ombre/live)
-    cron.schedule('*/2 * * * *', () => {
+    schedule('*/2 * * * *', () => {
       try { require('./initiative/InitiativeGovernor').tick(client); } catch {}
     });
 
@@ -461,10 +462,10 @@ class CronService {
         // Le reward appartient au clan qui a posté le contrat, pas aux mercenaires
         if (!c.completed && c.sponsor !== 'nexus') { // contrats Nexus : remboursement nul (trésorerie)
           // Rembourser le chef du clan (clanId est un ObjectId MongoDB, pas un discordId)
-          const clan = await Clan.findById(c.clanId).catch(() => null);
-          if (clan?.ownerId) {
-            await UserRepository.addCoins(clan.ownerId, c.reward).catch(() => {});
-            logger.info('[Cron] Contrat expiré remboursé à ' + clan.ownerId + ' (' + c.reward + ' coins) : ' + c._id);
+          const recipientId = c.posterId || (await Clan.findById(c.clanId).catch(() => null))?.ownerId;
+          if (recipientId) {
+            await UserRepository.addCoins(recipientId, c.reward).catch(() => {});
+            logger.info('[Cron] Contrat expiré remboursé à ' + recipientId + ' (' + c.reward + ' coins) : ' + c._id);
           } else {
             logger.warn('[Cron] Clan introuvable pour remboursement contrat : ' + c._id);
           }

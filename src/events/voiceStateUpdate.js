@@ -68,8 +68,14 @@ module.exports = {
           userLimit: 10,
         });
 
-        await member.voice.setChannel(tempChannel);
         tempChannels.set(tempChannel.id, { ownerId: member.id, clanId: clan?._id?.toString() ?? null });
+        try {
+          await member.voice.setChannel(tempChannel);
+        } catch (moveError) {
+          tempChannels.delete(tempChannel.id);
+          await tempChannel.delete('Créateur parti avant le déplacement').catch(() => {});
+          throw moveError;
+        }
         logger.info('[Voice] Salon temporaire créé : ' + tempChannel.name);
       } catch (e) {
         logger.warn('[Voice] Création salon temp impossible : ' + e.message);
@@ -170,10 +176,14 @@ async function _updateTerritory(guild, channel, channelId) {
   const clanCounts = new Map();
   for (const [, member] of channel.members) {
     if (member.user.bot) continue;
-    const clan = await ClanRepository.findByMember(member.id).catch(() => null);
-    if (!clan) continue;
-    const clanKey = clan._id.toString();
-    clanCounts.set(clanKey, { clan, count: (clanCounts.get(clanKey)?.count ?? 0) + 1 });
+    const clanId = await _memberClanId(member.id);
+    if (!clanId) continue;
+    const current = clanCounts.get(clanId);
+    if (current) current.count++;
+    else {
+      const clan = await ClanRepository.findById(clanId).catch(() => null);
+      if (clan) clanCounts.set(clanId, { clan, count: 1 });
+    }
   }
 
   if (!clanCounts.size) {

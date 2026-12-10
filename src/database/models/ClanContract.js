@@ -13,6 +13,7 @@ const clanContractSchema = new mongoose.Schema({
   completed:    { type: Boolean, default: false },
   cancelled:    { type: Boolean, default: false },
   sponsor:      { type: String, default: null },        // 'nexus' = contrat subventionné (phase 3)
+  posterId:     { type: String, default: null },
   createdAt:    { type: Date, default: Date.now },
 });
 

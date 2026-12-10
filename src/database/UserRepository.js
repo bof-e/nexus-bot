@@ -62,6 +62,30 @@ class UserRepository {
     );
   }
 
+  async claimDailyIfAvailable(discordId, now, cooldownMs) {
+    return User.findOneAndUpdate(
+      { discordId, lastDaily: { $lte: now - cooldownMs } },
+      { $set: { lastDaily: now } },
+      { new: false }
+    );
+  }
+
+  async claimMessageXPCooldown(discordId, now, cooldownMs) {
+    return User.findOneAndUpdate(
+      { discordId, lastMessageXP: { $lte: now - cooldownMs } },
+      { $set: { lastMessageXP: now } },
+      { new: false }
+    );
+  }
+
+  async claimWorkCooldown(discordId, now, cooldownMs) {
+    return User.findOneAndUpdate(
+      { discordId, lastWork: { $lte: now - cooldownMs } },
+      { $set: { lastWork: now } },
+      { new: false }
+    );
+  }
+
   async updateLastMessageXP(discordId, timestamp) {
     // Garde l'horodatage précédent ; si le silence dépassait 7 j, on marque le retour
     const prev = await User.findOne({ discordId }).select('lastMessageXP').lean();

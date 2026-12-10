@@ -1,5 +1,9 @@
 const LFGPost = require('./models/LFGPost');
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 class LFGRepository {
   async create(discordId, game, description, slots, durationH = 3) {
     return LFGPost.create({
@@ -32,7 +36,7 @@ class LFGRepository {
   }
   async getActive(game = null) {
     const q = { closed: false, expiresAt: { $gt: Date.now() } };
-    if (game) q.game = new RegExp(game, 'i');
+    if (game) q.game = new RegExp(escapeRegex(game), 'i');
     return LFGPost.find(q).sort({ createdAt: -1 }).limit(10);
   }
   async getExpired() {

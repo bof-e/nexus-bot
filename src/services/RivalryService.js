@@ -4,6 +4,24 @@ function pairKey(a, b) {
   return a < b ? { userA: a, userB: b, aIsA: true } : { userA: b, userB: a, aIsA: false };
 }
 
+/** Réserve une récompense de duel pour une paire, au plus trois fois par jour. */
+async function claimDuelReward(guildId, player1Id, player2Id, maxPerDay = 3) {
+  const { userA, userB } = pairKey(player1Id, player2Id);
+  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Porto-Novo' });
+  let doc = await Rivalry.findOneAndUpdate(
+    { guildId, userA, userB, rewardDay: day, rewardCount: { $lt: maxPerDay } },
+    { $inc: { rewardCount: 1 } },
+    { new: true }
+  ).catch(() => null);
+  if (doc) return true;
+  doc = await Rivalry.findOneAndUpdate(
+    { guildId, userA, userB, rewardDay: { $ne: day } },
+    { $set: { rewardDay: day, rewardCount: 1 } },
+    { new: true, upsert: true, setDefaultsOnInsert: true }
+  ).catch(() => null);
+  return !!doc;
+}
+
 /** Enregistre un affrontement (tribunal, duel…). winnerId peut être null (égalité). */
 async function recordMatch(guildId, player1Id, player2Id, winnerId, source = 'duel') {
   if (!player1Id || !player2Id || player1Id === player2Id || !guildId) return null;
@@ -85,4 +103,4 @@ async function listFor(guildId, userId) {
     .slice(0, 10);
 }
 
-module.exports = { recordMatch, getRivalry, optOut, listFor, trashTalk };
+module.exports = { recordMatch, getRivalry, optOut, listFor, trashTalk, claimDuelReward };

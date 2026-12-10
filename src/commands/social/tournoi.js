@@ -204,6 +204,11 @@ function progressEmbed(t) {
 async function announceChampion(t, client) {
   const champ = t.bracket?.champion;
   if (!champ) return;
+  const claimed = await Tournament.updateOne(
+    { _id: t._id, rewardedAt: null },
+    { $set: { rewardedAt: new Date() } }
+  ).catch(() => null);
+  if (!claimed?.modifiedCount) return;
   const guild = client.guilds.cache.get(t.guildId);
   const member = guild ? await guild.members.fetch(champ).catch(() => null) : null;
   const name = member?.user?.username || champ;
@@ -295,6 +300,12 @@ module.exports = {
         // Déclaration manuelle du champion (garde-fou organisateur)
         const raw = interaction.options.getString('gagnant');
         const winnerId = raw.replace(/\D/g, '');
+        if (!winnerId || !t.players.includes(winnerId)) {
+          return interaction.reply({ content: 'Le vainqueur doit être inscrit au tournoi.', flags: MessageFlags.Ephemeral });
+        }
+        if (t.players.length < 2) {
+          return interaction.reply({ content: 'Il faut au moins deux participants pour attribuer une récompense.', flags: MessageFlags.Ephemeral });
+        }
         t.status = 'termine';
         t.winnerId = winnerId;
         if (!t.bracket) t.bracket = { matches: [] };

@@ -4,6 +4,7 @@ const GameRepository = require('./database/GameRepository');
 const User = require('./database/models/User');
 const { levelFromXP, rankName } = require('./utils/levelCalc');
 const config = require('../config');
+const crypto = require('crypto');
 const logger = require('./utils/logger');
 
 function startServer(client) {
@@ -12,7 +13,9 @@ function startServer(client) {
 
   const adminOk = (req) => {
     const expected = process.env.ADMIN_API_KEY || config.adminApiKey;
-    return !!expected && req.headers['authorization'] === expected;
+    const received = String(req.headers['authorization'] || '');
+    if (!expected || received.length !== expected.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(received), Buffer.from(expected));
   };
 
   app.get('/', (req, res) => {
@@ -33,8 +36,9 @@ function startServer(client) {
     res.sendFile(require('path').join(__dirname, 'server', 'dashboard.html'));
   });
 
-  // Dashboard public (leaderboard read-only)
+  // Leaderboard : données communautaires réservées aux administrateurs.
   app.get('/leaderboard', async (req, res) => {
+    if (!adminOk(req)) return res.status(401).send('Unauthorized');
     try {
       const topUsers = await UserRepository.topByXP(15);
       const entries = topUsers.map(u => ({

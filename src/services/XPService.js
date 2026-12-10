@@ -123,10 +123,11 @@ class XPService {
 
   /** Bonus quotidien avec gestion du streak. */
   async claimDaily(discordId, username, guild = null) {
-    const user = await UserRepository.findOrCreate(discordId, username);
+    await UserRepository.findOrCreate(discordId, username);
     const now = Date.now();
     const cooldown = config.cooldowns.daily * 1000;
-    const lastDaily = user.lastDaily || 0;
+    const user = await UserRepository.findById(discordId);
+    const lastDaily = user?.lastDaily || 0;
     const timeSinceLast = now - lastDaily;
 
     if (timeSinceLast < cooldown) {
@@ -134,7 +135,14 @@ class XPService {
       return { success: false, remaining };
     }
 
-    // Calcul du streak
+    // Réservation atomique : deux /daily simultanés ne peuvent pas tous deux payer.
+    const claimed = await UserRepository.claimDailyIfAvailable(discordId, now, cooldown);
+    if (!claimed) {
+      const latest = await UserRepository.findById(discordId);
+      return { success: false, remaining: Math.max(0, cooldown - (Date.now() - (latest?.lastDaily || now))) };
+    }
+
+    // Calcul du streak depuis l'état précédant la réservation.
     const oneDayMs = 24 * 3600000;
     const isConsecutive = timeSinceLast < oneDayMs * 2;
     const currentStreak = user.dailyStreak || 0;
@@ -207,16 +215,17 @@ class XPService {
 
   /** XP pour message (cooldown anti-spam). */
   async tryAddMessageXP(discordId, username, guild = null) {
-    const user = await UserRepository.findOrCreate(discordId, username);
+    await UserRepository.findOrCreate(discordId, username);
     const now = Date.now();
     const cooldownMs = config.xp.cooldownMessage * 1000;
-    const lastMessageXP = user.lastMessageXP || 0;
+    const user = await UserRepository.findById(discordId);
+    const lastMessageXP = user?.lastMessageXP || 0;
 
     if (now - lastMessageXP < cooldownMs) return null;
 
-    const prevMessageAt = lastMessageXP || null;
-    await UserRepository.updateLastMessageXP(discordId, now);
-    await this.progressMission(discordId, username, 'message', 1, guild);
+    const claimed = await UserRepository.claimMessageXPCooldown(discordId, now, cooldownMs);
+    if (!claimed) return null;
+    const prevMessageAt = claimed.lastMessageXP || null;
     const res = await this.addXP(discordId, username, config.xp.firstMessageDay, guild);
     res.prevMessageAt = prevMessageAt;
     return res;

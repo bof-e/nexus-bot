@@ -12,7 +12,7 @@ module.exports = {
       sub.setName('activer').setDescription('Autorise Nexus à mémoriser durablement des faits sur toi')
     )
     .addSubcommand(sub =>
-      sub.setName('desactiver').setDescription('Retire ton consentement (les faits existants restent)')
+      sub.setName('desactiver').setDescription('Retire ton consentement et efface tes faits mémorisés')
     )
     .addSubcommand(sub =>
       sub.setName('voir').setDescription('Liste les faits que Nexus retient sur toi')
@@ -41,16 +41,13 @@ module.exports = {
           { $set: { memoryConsent: consent, memoryAsked: true } },
           { upsert: true }
         );
-        // Au retrait du consentement, les faits 'pending' (jamais vectorisés,
-        // jamais envoyés) sont supprimés — les faits 'ready' restent consultables
-        // mais ne seront plus enrichis.
         if (!consent) {
-          await MemoryItem.deleteMany({ discordId, kind: 'user_fact', status: 'pending' }).catch(() => {});
+          await MemoryItem.deleteMany({ discordId, kind: 'user_fact' }).catch(() => {});
         }
         return interaction.editReply({
           embeds: [embedBuilder.success('Mémoire', consent
             ? 'Mémoire **activée** : Nexus peut retenir des faits durables sur toi (jeux, main, rang, horaires). Tu peux tout effacer avec `/memoire tout-oublier`.'
-            : 'Mémoire **désactivée** : Nexus n\'extraira plus de nouveaux faits. Les existants restent — utilise `/memoire tout-oublier` pour les purger.')],
+            : 'Mémoire **désactivée** : tes faits mémorisés ont été effacés et Nexus n\'en extraira plus.')],
         });
       }
 

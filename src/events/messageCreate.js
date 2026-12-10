@@ -66,7 +66,12 @@ module.exports = {
           if (verdict === 'delete') {
             await message.delete().catch(() => {});
             await LogService.logAutoMod(message.guild, message.author, 'Lien suspect / Publicité', message.content);
-            return message.channel.send(`⚠️ <@${message.author.id}>, les liens externes non autorisés sont interdits.`).then(m => setTimeout(() => m.delete().catch(() => {}), 5000));
+            return message.channel.send(`⚠️ <@${message.author.id}>, les liens externes non autorisés sont interdits.`)
+              .then(m => setTimeout(() => m.delete().catch(() => {}), 5000))
+              .catch(() => {});
+          }
+          if (verdict === 'deleted') {
+            return;
           }
           // 'flag' : le message reste, un signalement part aux mods
           // 'ok' : faux positif IA, on laisse passer
@@ -96,13 +101,17 @@ module.exports = {
 
     // ── Tracking emojis pour la Bourse ───────────────────────────────
     const emojiMatches = message.content.matchAll(/<a?:([\w]+):(\d+)>/g);
+    const countedEmojiIds = new Set();
     for (const m of emojiMatches) {
+      if (countedEmojiIds.has(m[2]) || !message.guild.emojis.cache.has(m[2])) continue;
+      countedEmojiIds.add(m[2]);
       EmojiStockRepository.recordUsage(m[2], m[1]).catch(err => logger.error(`[Bourse] Erreur recordUsage : ${err.message}`));
-
     }
 
     // ── XP sur message (inchangé) ─────────────────────────────────────
     try {
+      // Les missions comptent chaque message humain, indépendamment du cooldown XP.
+      await XPService.progressMission(message.author.id, message.author.username, 'message', 1, message.guild);
       const xpRes = await XPService.tryAddMessageXP(message.author.id, message.author.username, message.guild);
       message._xpPrevMessageAt = xpRes?.prevMessageAt || null;
     } catch (e) {

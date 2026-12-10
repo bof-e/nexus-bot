@@ -9,7 +9,7 @@ async function evaluate(situation, ctx) {
   const posts = await LFGPost.find({
     closed: false,
     expiresAt: { $gt: now, $lt: now + 30 * 60_000 },
-    players: { $size: { $lt: 2 } },
+    'players.1': { $exists: false },
   }).limit(3).lean().catch(() => []);
 
   return posts.map(p => ({
@@ -17,7 +17,7 @@ async function evaluate(situation, ctx) {
     dedupeKey: `lfgorphan:${p._id}`,
     relevance: 0.6, social: 0.6, timingFit: 0.8,
     targets: { channelId: p.channelId || null },
-    facts: { game: p.game, participants: (p.players?.length || 0) + 1, lfgId: String(p._id) },
+    facts: { game: p.game, participants: p.players?.length || 0, lfgId: String(p._id) },
     candidateActions: [
       { action: 'callout', params: {} },
       { action: 'say', params: { occasionType: 'lfg.orphan' } },

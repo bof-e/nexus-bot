@@ -144,9 +144,9 @@ class InitiativeRepository {
   /** Retire les opt-out (initiative + vocal pour les cibles issues du vocal). */
   async filterTargets(userIds, { excludeVoiceOptOut = false } = {}) {
     if (!userIds?.length) return [];
-    const or = [{ initiativeOptOut: { $ne: true } }];
-    if (excludeVoiceOptOut) or.push({ voiceTrackingOptOut: { $ne: true } });
-    const users = await User.find({ discordId: { $in: userIds }, $or: or }).select('discordId').lean();
+    const filters = [{ initiativeOptOut: { $ne: true } }];
+    if (excludeVoiceOptOut) filters.push({ voiceTrackingOptOut: { $ne: true } });
+    const users = await User.find({ discordId: { $in: userIds }, $and: filters }).select('discordId').lean();
     const ok = new Set(users.map(u => u.discordId));
     return userIds.filter(id => ok.has(id));
   }

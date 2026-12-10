@@ -82,20 +82,21 @@ class EmojiStockRepository {
 
   /** Vente de parts. Retourne { success, gained }. */
   async sell(discordId, emojiId, shares, UserRepository) {
-    const [stock, pos] = await Promise.all([
-      EmojiStock.findOne({ emojiId }),
-      EmojiPosition.findOne({ discordId, emojiId }),
-    ]);
+    const stock = await EmojiStock.findOne({ emojiId });
     if (!stock) return { success: false, error: 'emoji_unknown' };
-    if (!pos || pos.shares < shares) return { success: false, error: 'insufficient_shares', owned: pos?.shares ?? 0 };
+    const pos = await EmojiPosition.findOneAndUpdate(
+      { discordId, emojiId, shares: { $gte: shares } },
+      { $inc: { shares: -shares } },
+      { new: false }
+    );
+    if (!pos) {
+      const current = await EmojiPosition.findOne({ discordId, emojiId }).lean();
+      return { success: false, error: 'insufficient_shares', owned: current?.shares ?? 0 };
+    }
 
     const gained   = stock.price * shares;
     const newShares = pos.shares - shares;
-    if (newShares <= 0) {
-      await EmojiPosition.deleteOne({ discordId, emojiId });
-    } else {
-      await EmojiPosition.updateOne({ discordId, emojiId }, { shares: newShares });
-    }
+    if (newShares <= 0) await EmojiPosition.deleteOne({ _id: pos._id, shares: 0 });
     await UserRepository.addCoins(discordId, gained);
 
     return { success: true, gained, price: stock.price, profit: gained - (pos.avgPrice * shares) };

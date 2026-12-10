@@ -4,6 +4,7 @@ const logger = require('../utils/logger');
 
 // XP clan par jour accumulée en mémoire, flushée par le cron (1 écriture/min max)
 const _dailyXP = new Map(); // `${clanId}:${day}` → xp
+function escapeRegex(value) { return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 function _dayKey() {
   // Jour à Cotonou (UTC+1)
   return new Date(Date.now() + 3600_000).toISOString().slice(0, 10);
@@ -14,7 +15,7 @@ class ClanRepository {
     return Clan.create({ name, tag: tag.toUpperCase(), ownerId, members: [ownerId], description });
   }
   async findByMember(discordId) { return Clan.findOne({ members: discordId }); }
-  async findByName(name) { return Clan.findOne({ name: new RegExp(`^${name}$`, 'i') }); }
+  async findByName(name) { return Clan.findOne({ name: new RegExp(`^${escapeRegex(name)}$`, 'i') }); }
   async findByTag(tag) { return Clan.findOne({ tag: tag.toUpperCase() }); }
   async findById(clanId) { return Clan.findById(clanId); }
   async findAll() { return Clan.find(); }
@@ -50,7 +51,6 @@ class ClanRepository {
   async flushDailyXP() {
     if (!_dailyXP.size) return 0;
     const entries = [..._dailyXP.entries()];
-    _dailyXP.clear();
     const expiresAt = new Date(Date.now() + 45 * 24 * 3600_000);
     const ops = entries.map(([key, xp]) => {
       const [clanId, day] = key.split(':');
@@ -64,6 +64,11 @@ class ClanRepository {
     });
     try {
       await ClanDailyXP.bulkWrite(ops);
+      for (const [key, xp] of entries) {
+        const current = _dailyXP.get(key) || 0;
+        if (current <= xp) _dailyXP.delete(key);
+        else _dailyXP.set(key, current - xp);
+      }
       return entries.length;
     } catch (e) {
       logger.warn('[ClanRepo] flushDailyXP : ' + e.message);

@@ -29,6 +29,17 @@ module.exports = {
       }
     }
 
+    const botHighest = interaction.guild.members.me?.roles.highest;
+    const unsafe = roles.find(({ role }) =>
+      role.managed || role.permissions.has(PermissionFlagsBits.Administrator) ||
+      role.permissions.has(PermissionFlagsBits.ManageGuild) ||
+      role.position >= interaction.member.roles.highest.position ||
+      (botHighest && role.position >= botHighest.position)
+    );
+    if (unsafe) {
+      return interaction.reply({ content: `Le rôle **${unsafe.role.name}** ne peut pas être distribué par bouton.`, flags: MessageFlags.Ephemeral });
+    }
+
     const embed = embedBuilder.base(0x9B59B6)
       .setTitle(titre)
       .setDescription(desc);
@@ -56,6 +67,11 @@ module.exports = {
 
     if (!role) {
       return interaction.reply({ content: '❌ Rôle introuvable.', flags: MessageFlags.Ephemeral });
+    }
+    const botHighest = interaction.guild.members.me?.roles.highest;
+    if (role.managed || role.permissions.has(PermissionFlagsBits.Administrator) ||
+      role.permissions.has(PermissionFlagsBits.ManageGuild) || (botHighest && role.position >= botHighest.position)) {
+      return interaction.reply({ content: 'Ce rôle ne peut pas être attribué par bouton.', flags: MessageFlags.Ephemeral });
     }
 
     try {

@@ -11,6 +11,8 @@ const rivalrySchema = new mongoose.Schema({
   seriesCount:{ type: Number, default: 0 },
   optOut:     { type: [String], default: [] },   // ids ayant refusé la rivalité
   lastAt:     { type: Number, default: Date.now },
+  rewardDay:  { type: String, default: '' },
+  rewardCount:{ type: Number, default: 0 },
 }, { timestamps: true });
 
 rivalrySchema.index({ guildId: 1, userA: 1, userB: 1 }, { unique: true });

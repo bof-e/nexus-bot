@@ -71,7 +71,13 @@ module.exports = {
       const result = await UserRepository.spendCoins(interaction.user.id, reward);
       if (!result.success) return interaction.editReply({ embeds: [embedBuilder.error('Fonds insuffisants', 'Il te faut **' + reward + ' 🪙** pour poster ce contrat. Tu en as **' + result.balance + '**.')] });
 
-      const contract = await ContractRepository.create(clan._id.toString(), clan.name, clan.tag, reward, xpTarget, duree);
+      let contract;
+      try {
+        contract = await ContractRepository.create(clan._id.toString(), clan.name, clan.tag, reward, xpTarget, duree, null, interaction.user.id);
+      } catch (error) {
+        await UserRepository.addCoins(interaction.user.id, reward);
+        throw error;
+      }
       return interaction.editReply({ embeds: [embedBuilder.success('Contrat posté !', '**' + reward + ' 🪙** mis en jeu pour **' + xpTarget + ' XP** en **' + duree + 'h**.\nLes mercenaires peuvent le rejoindre avec `/mercenaire rejoindre ' + contract._id + '`')] });
     }
 

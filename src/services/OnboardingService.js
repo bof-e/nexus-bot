@@ -64,20 +64,9 @@ async function finish(user, session, guild) {
   _sessions.delete(user.id);
   const answers = session.answers;
 
-  // Attribution des rôles : un rôle dont le nom contient le jeu/plateforme
-  try {
-    const member = await guild.members.fetch(user.id).catch(() => null);
-    if (member) {
-      for (const [key, value] of Object.entries(answers)) {
-        const role = guild.roles.cache.find(r =>
-          !r.managed && r.name.toLowerCase().includes(String(value).toLowerCase().split(' ')[0])
-        );
-        if (role && !member.roles.cache.has(role.id)) {
-          await member.roles.add(role).catch(() => {});
-        }
-      }
-    }
-  } catch {}
+  // Les réponses d'onboarding ne donnent plus de rôle par recherche de nom :
+  // ce mécanisme pouvait sélectionner un rôle privilégié. Les rôles opt-in
+  // restent gérés par /reactionrole avec les contrôles de hiérarchie.
 
   // Consentement mémoire : on demande explicitement avant d'écrire des faits
   try {

@@ -129,9 +129,13 @@ module.exports = {
     daily:   79200, // 22h en secondes — cohérent avec le NexusContextService ('toutes les 22h')
     duel:    30,
     quiz:    30,
-    poll:    30,
+    sond:    30,
     stats:   30,
     missions: 30,
-    bourse: 30,
+    'bourse:marche': 30,
+    'bourse:portefeuille': 30,
+    'bourse:acheter': 30,
+    'bourse:vendre': 30,
+    'bourse:cours': 30,
   },
 };

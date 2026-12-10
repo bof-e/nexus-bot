@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema({
   dailyStreak: { type: Number, default: 0 },
   lastDaily: { type: Number, default: 0 },
   lastMessageXP: { type: Number, default: 0 },
+  lastWork: { type: Number, default: 0 },
   lastMessageXPBefore: { type: Number, default: 0 }, // message d'avant : détecte les longs retours
   returnedAt:          { type: Number, default: 0 }, // 1er message après ≥7 j de silence
   returnedAfterDays:   { type: Number, default: 0 }, // durée du silence (jours)

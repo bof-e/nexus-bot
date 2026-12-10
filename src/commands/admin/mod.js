@@ -60,6 +60,17 @@ module.exports = {
 
   async execute(interaction) {
     const sub = interaction.options.getSubcommand();
+    const requiredPermission = {
+      ban: PermissionFlagsBits.BanMembers,
+      kick: PermissionFlagsBits.KickMembers,
+      timeout: PermissionFlagsBits.ModerateMembers,
+      clear: PermissionFlagsBits.ManageMessages,
+      history: PermissionFlagsBits.ModerateMembers,
+      unban: PermissionFlagsBits.BanMembers,
+    }[sub];
+    if (!interaction.member.permissions.has(requiredPermission)) {
+      return interaction.reply({ content: 'Permission insuffisante pour cette action.', flags: MessageFlags.Ephemeral });
+    }
 
     if (sub === 'clear') {
       const amount = interaction.options.getInteger('nombre');
@@ -90,6 +101,10 @@ module.exports = {
 
     if (!member.manageable) {
       return interaction.editReply({ embeds: [embedBuilder.error('Permission refusée', 'Je ne peux pas modérer ce membre (grade trop élevé ou manque de permissions).')] });
+    }
+    if (interaction.member.id !== interaction.guild.ownerId &&
+        interaction.member.roles.highest.comparePositionTo(member.roles.highest) <= 0) {
+      return interaction.editReply({ embeds: [embedBuilder.error('Permission refusée', 'Tu ne peux pas modérer un membre de grade égal ou supérieur au tien.')] });
     }
 
     try {

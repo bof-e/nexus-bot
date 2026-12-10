@@ -416,7 +416,7 @@ class RandomEventService {
           .setDescription(
             (quizIntro ? quizIntro + '\n\n' : '') +
             `**${question.question}**\n` +
-            (question.choices ? question.choices.join('\n') + '\n\n' : '') +
+            (question.options ? question.options.join('\n') + '\n\n' : '') +
             `📝 Tapez la réponse dans ce salon !\n` +
             `🏆 Récompense : **${rewardXP} XP** + **${rewardCoins} coins**\n` +
             `⏱️ Vous avez **${question.timeLimit} secondes** !`
@@ -435,14 +435,18 @@ class RandomEventService {
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9\s]/g, '');
 
-    // Accepte la réponse complète OU juste la lettre (A/B/C/D)
-    const letterAnswer = question.answer ? norm(question.answer[0]) : null;
+    // Accepte la réponse exacte, ou la lettre de la bonne option pour les QCM.
+    const answerLetter = question.options && question.answer
+      ? question.options.findIndex(option => norm(option) === norm(question.answer))
+      : -1;
+    const explicitLetter = String(question.answer || '').match(/^\s*([A-D])\s*[).:-]/i)?.[1]?.toLowerCase();
+    const letterAnswer = explicitLetter || (answerLetter >= 0 ? String.fromCharCode(97 + answerLetter) : null);
     const collector = channel.createMessageCollector({
       time: TIMEOUT_MS,
       filter: m => {
         if (m.author.bot) return false;
         const content = norm(m.content);
-        return content.includes(norm(question.answer)) || (letterAnswer && content === letterAnswer);
+        return content === norm(question.answer) || (letterAnswer && content === letterAnswer);
       },
     });
 

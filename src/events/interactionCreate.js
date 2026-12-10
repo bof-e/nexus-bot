@@ -138,10 +138,12 @@ module.exports = {
     }
 
     // Vérification du cooldown
-    const cooldownSecs = config.cooldowns[interaction.commandName];
+    const subcommand = interaction.options.getSubcommand?.(false);
+    const cooldownKey = subcommand ? `${interaction.commandName}:${subcommand}` : interaction.commandName;
+    const cooldownSecs = config.cooldowns[cooldownKey] ?? config.cooldowns[interaction.commandName];
     if (cooldownSecs) {
       const { onCooldown, remaining } = CooldownManager.isOnCooldown(
-        interaction.commandName,
+        cooldownKey,
         interaction.user.id,
         cooldownSecs
       );
@@ -161,7 +163,7 @@ module.exports = {
       await command.execute(interaction, client);
       
       // On ne définit le cooldown que si la commande a réussi
-      if (cooldownSecs) CooldownManager.set(interaction.commandName, interaction.user.id);
+      if (cooldownSecs) CooldownManager.set(cooldownKey, interaction.user.id);
     } catch (error) {
       // Si l'interaction a déjà été répondue (Unknown interaction / Already acknowledged),
       // on évite de tenter une réponse qui ferait crasher le bot.

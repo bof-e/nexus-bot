@@ -35,9 +35,13 @@ module.exports = {
 
     // ── /economie work ──────────────────────────────────────────────────────
     if (sub === 'work') {
-      const { onCooldown, remaining } = CooldownManager.isOnCooldown('work', interaction.user.id, 3600);
-      if (onCooldown) {
-        const mins = Math.ceil(remaining / 60);
+      const now = Date.now();
+      const cooldownMs = 3600_000;
+      await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
+      const claimed = await UserRepository.claimWorkCooldown(interaction.user.id, now, cooldownMs);
+      if (!claimed) {
+        const user = await UserRepository.findById(interaction.user.id);
+        const mins = Math.ceil(Math.max(0, cooldownMs - (now - (user?.lastWork || now))) / 60_000);
         return interaction.reply({
           content: `⏳ Tu es fatigué ! Reviens travailler dans **${mins}** minute(s).`,
           flags: MessageFlags.Ephemeral
@@ -48,7 +52,6 @@ module.exports = {
       const scenario = WORK_SCENARIOS[Math.floor(Math.random() * WORK_SCENARIOS.length)];
 
       await UserRepository.addCoins(interaction.user.id, amount);
-      CooldownManager.set('work', interaction.user.id);
 
       const embed = embedBuilder.base(0x2ECC71)
         .setTitle('💼 Travail terminé')

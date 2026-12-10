@@ -55,6 +55,7 @@ module.exports = {
 
       // Récupérer la catégorie de tickets dans les settings
       const categoryId = await UserRepository.getSetting('ticket_category_id');
+      const staffRoleId = await UserRepository.getSetting('staff_role_id');
 
       try {
         const ticketChannel = await guild.channels.create({
@@ -64,7 +65,7 @@ module.exports = {
           permissionOverwrites: [
             { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
             { id: user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
-            // On suppose qu'un rôle modérateur existe ou on donne accès à ManageMessages
+            ...(staffRoleId ? [{ id: staffRoleId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }] : []),
           ],
         });
 
@@ -130,6 +131,9 @@ module.exports = {
 
     // ── Prendre en charge ──────────────────────────────────────────────────
     if (customId === 'ticket_claim') {
+      if (!interaction.member.permissions.has(PermissionFlagsBits.ManageMessages)) {
+        return interaction.reply({ content: 'Réservé à la modération.', flags: MessageFlags.Ephemeral });
+      }
       const ticket = await TicketRepository.findByChannel(channel.id);
       if (!ticket) return interaction.reply({ content: 'Erreur : Ticket introuvable en base.', flags: MessageFlags.Ephemeral });
       if (ticket.status !== 'open') return interaction.reply({ content: 'Ce ticket est déjà pris en charge.', flags: MessageFlags.Ephemeral });
@@ -213,7 +217,7 @@ module.exports = {
         const summary = await LLMService.generateOnce({
           system: 'Résume ce ticket support en 3 lignes max : demande, réponse apportée, statut.',
           prompt: `<transcript>\n${transcript.slice(-8000)}\n</transcript>`,
-          tier: 'chat', allowFallback: true,
+          tier: 'chat', allowFallback: false,
         }).catch(() => null);
         if (summary) {
           const clean = summary.replace(/\n/g, ' | ').slice(0, 1500);

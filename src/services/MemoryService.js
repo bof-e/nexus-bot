@@ -152,6 +152,7 @@ async function enforceCap() {
  */
 async function search({ guildId, kind = 'user_fact', discordId = null, query, requesterId = null, extraFilter = {} }) {
   if (!memoryEnabled() || !query) return [];
+  if (kind === 'user_fact' && !(await hasConsent(discordId || requesterId))) return [];
 
   // Vectoriel si possible
   const vector = await EmbeddingService.embedQuery(query);
@@ -183,6 +184,9 @@ async function search({ guildId, kind = 'user_fact', discordId = null, query, re
 
 /** Variante : recherche dans les faits de TOUS les membres (matchmaking), filtrée. */
 async function searchAllUserFacts({ guildId, query, requesterId }) {
+  if (!memoryEnabled()) return [];
+  const consentedIds = await User.find({ memoryConsent: true }).distinct('discordId');
+  if (!consentedIds.length) return [];
   const vector = await EmbeddingService.embedQuery(query);
   if (vector) {
     try {
@@ -190,14 +194,14 @@ async function searchAllUserFacts({ guildId, query, requesterId }) {
         { $vectorSearch: {
             index: 'memory_vector', path: 'embedding', queryVector: vector,
             numCandidates: 100, limit: 8,
-            filter: { guildId, kind: 'user_fact', status: 'ready' },
+            filter: { guildId, kind: 'user_fact', status: 'ready', discordId: { $in: consentedIds } },
         } },
         { $project: { text: 1, category: 1, source: 1, discordId: 1, score: { $meta: 'vectorSearchScore' } } },
         { $match: { score: { $gte: VECTOR_THRESHOLD } } },
       ]);
     } catch {}
   }
-  return MemoryItem.find({ guildId, kind: 'user_fact', $text: { $search: query } })
+  return MemoryItem.find({ guildId, kind: 'user_fact', discordId: { $in: consentedIds }, $text: { $search: query } })
     .limit(8).select('text category source discordId');
 }
 

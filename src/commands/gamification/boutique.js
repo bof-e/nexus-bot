@@ -140,9 +140,9 @@ module.exports = {
           effectMsg = `+${item.amount} réputation ! Tu es maintenant à **${newRep}** ⭐`;
         }
         else if (item.type === 'daily_reset') {
-          // BUG FIX: on ne remet que lastDaily à 0 sans toucher au streak
+          // Le prochain /daily doit être disponible sans casser la série.
           const u = await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
-          await UserRepository.updateDailyStreak(interaction.user.id, u.dailyStreak ?? 0, 0);
+          await UserRepository.updateDailyStreak(interaction.user.id, u.dailyStreak ?? 0, Date.now() - config.cooldowns.daily * 1000);
           effectMsg = 'Ton cooldown /daily a été réinitialisé. Bonne pioche !';
         }
 

@@ -158,9 +158,13 @@ async function finish(guild, challenger, target, cIdx, tIdx) {
     return { winner, loser, draw: true, embed: null, content: resultText };
   }
 
-  const xp = config.xp.winDuel;
-  await XPService.addXP(winner.id, winner.username, xp, guild);
-  await XPService.addXP(loser.id, loser.username, Math.floor(xp / 3), guild);
+  const rewardAllowed = await require('./RivalryService')
+    .claimDuelReward(guild?.id, challenger.id, target.id).catch(() => false);
+  const xp = rewardAllowed ? config.xp.winDuel : 0;
+  if (xp > 0) {
+    await XPService.addXP(winner.id, winner.username, xp, guild);
+    await XPService.addXP(loser.id, loser.username, Math.floor(xp / 3), guild);
+  }
 
   const streak = await UserRepository.recordDuelWin(winner.id);
   await UserRepository.resetDuelStreak(loser.id);
@@ -174,6 +178,7 @@ async function finish(guild, challenger, target, cIdx, tIdx) {
   if ((updatedWinner?.duelWins || 0) >= 10) await BadgeRepository.award(winner.id, 'champion');
 
   const embed = embedBuilder.duelResult(winner, loser, CHOICES[wChoice], CHOICES[lChoice], xp);
+  if (!rewardAllowed) embed.setFooter({ text: 'Plafond de récompenses atteint pour cette paire aujourd’hui.' });
   const content = (rivalryHype ? rivalryHype + '\n' : '') +
     (randomResponses.get('duelWin', null, { winner: winner.username, loser: loser.username, xp }) || '');
   return { winner, loser, draw: false, embed, content };

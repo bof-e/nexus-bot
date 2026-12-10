@@ -16,6 +16,7 @@ const tournamentSchema = new mongoose.Schema({
   players:      { type: [String], default: [] }, // discordIds
   bracket:      { type: mongoose.Schema.Types.Mixed, default: null }, // généré au lancement
   winnerId:     { type: String, default: null },
+  rewardedAt:   { type: Date, default: null },
 }, { timestamps: true });
 
 tournamentSchema.index({ guildId: 1, status: 1 });

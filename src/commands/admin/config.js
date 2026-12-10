@@ -28,6 +28,22 @@ module.exports = {
         .addChannelOption(opt => opt.setName('salon').setDescription('Salon textuel').setRequired(true))
     )
     .addSubcommand(sub =>
+      sub.setName('salon')
+        .setDescription('Configurer un salon utilisé par Nexus')
+        .addStringOption(opt => opt.setName('usage').setDescription('Usage du salon').setRequired(true).addChoices(
+          { name: 'Hall of fame', value: 'hall_of_fame_channel_id' },
+          { name: 'Clans', value: 'clans_channel_id' },
+          { name: 'Staff', value: 'staff_channel_id' },
+          { name: 'Suggestions', value: 'suggestions_channel' },
+        ))
+        .addChannelOption(opt => opt.setName('salon').setDescription('Salon textuel').setRequired(true))
+    )
+    .addSubcommand(sub =>
+      sub.setName('staff-role')
+        .setDescription('Définir le rôle de l’équipe de tickets')
+        .addRoleOption(opt => opt.setName('role').setDescription('Rôle staff').setRequired(true))
+    )
+    .addSubcommand(sub =>
       sub.setName('verify')
         .setDescription('Définir le rôle de vérification')
         .addRoleOption(opt => opt.setName('role').setDescription('Rôle à donner').setRequired(true))
@@ -123,6 +139,23 @@ module.exports = {
       if (!channel.isTextBased()) return interaction.editReply({ content: '❌ Salon invalide.' });
       await UserRepository.setSetting('welcome_channel_id', channel.id);
       return interaction.editReply({ embeds: [embedBuilder.success('Configuration', `Salon de bienvenue défini sur <#${channel.id}>.`)] });
+    }
+
+    if (sub === 'salon') {
+      const channel = interaction.options.getChannel('salon');
+      if (!channel?.isTextBased()) return interaction.editReply({ content: '❌ Le salon doit être textuel.' });
+      const usage = interaction.options.getString('usage');
+      await UserRepository.setSetting(usage, channel.id);
+      return interaction.editReply({ embeds: [embedBuilder.success('Configuration', `Salon configuré sur <#${channel.id}>.`)] });
+    }
+
+    if (sub === 'staff-role') {
+      const role = interaction.options.getRole('role');
+      if (role.managed || role.permissions.has(PermissionFlagsBits.Administrator)) {
+        return interaction.editReply({ content: '❌ Choisis un rôle staff non administrateur.' });
+      }
+      await UserRepository.setSetting('staff_role_id', role.id);
+      return interaction.editReply({ embeds: [embedBuilder.success('Configuration', `Rôle staff défini sur **${role.name}**.`)] });
     }
 
     if (sub === 'verify') {

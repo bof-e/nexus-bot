@@ -7,6 +7,7 @@ const WarnRepository = require('../../database/WarnRepository');
 const ModerationService = require('../../services/ModerationService');
 const embedBuilder   = require('../../utils/embedBuilder');
 const logger         = require('../../utils/logger');
+const LogService     = require('../../services/LogService');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -39,6 +40,11 @@ module.exports = {
     if (target?.bot) {
       return interaction.editReply({ embeds: [embedBuilder.error('Action impossible', 'Tu ne peux pas avertir un bot.')] });
     }
+    const targetMember = target ? await interaction.guild.members.fetch(target.id).catch(() => null) : null;
+    if (sub === 'add' && (!targetMember || !targetMember.manageable ||
+      (interaction.member.id !== interaction.guild.ownerId && interaction.member.roles.highest.comparePositionTo(targetMember.roles.highest) <= 0))) {
+      return interaction.editReply({ embeds: [embedBuilder.error('Permission refusée', 'Tu ne peux pas avertir ce membre.')] });
+    }
 
     // ── /warn add ────────────────────────────────────────────────────────────
     if (sub === 'add') {
@@ -51,6 +57,7 @@ module.exports = {
       });
 
       const embed = ModerationService.warnEmbed({ target, reason: raison, count, sanction });
+      await LogService.logModeration(interaction.guild, interaction.user, target, 'WARN', raison).catch(() => {});
 
       return interaction.editReply({ embeds: [embed] });
     }

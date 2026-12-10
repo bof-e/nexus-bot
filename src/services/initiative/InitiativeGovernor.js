@@ -25,6 +25,7 @@ const voice = require('./voice');
 const TICK_MS = 2 * 60_000;
 const DEBOUNCE_MS = 20_000;
 const MAX_DETECTOR_FAILURES = 5;
+const WAKE_EVENTS = new Set(['voice.joined', 'voice.left', 'duel.finished', 'territory.captured', 'giveaway.ended', 'patch.indexed', 'season.ended']);
 
 // ── Chargement auto des détecteurs et actions (convention ToolRegistry) ──
 function loadDir(dir) {
@@ -77,7 +78,7 @@ class InitiativeGovernor {
     // Faits du bus : suivi des présences pour les comebacks + anti-rebond
     NexusBus.on('any', (evt) => {
       this.noteActors(evt);
-      this.scheduleTick(); // un fait marquant peut réveiller un passage anticipé
+      if (WAKE_EVENTS.has(evt.type)) this.scheduleTick();
     });
 
     // Amorçage seenAt depuis lastMessageXP (borné)
@@ -348,7 +349,8 @@ class InitiativeGovernor {
       return this.shadowLog(doc, `aurait dit : "${params.text?.slice(0, 120) || action.id}" dans <#${channelId}> (${doc.type}, score ${score})`);
     }
 
-    const result = await action.execute(params, { client, guild, occasion });
+    const channel = await guild.channels.fetch(channelId).catch(() => null);
+    const result = await action.execute(params, { client, guild, channel, occasion });
     if (result?.skipped) {
       return InitiativeRepository.markStatus(doc._id, 'skipped', { silenceReason: result.reason || 'action indisponible' });
     }

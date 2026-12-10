@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const ClanRepository = require('../../database/ClanRepository');
+const ContractRepository = require('../../database/ContractRepository');
 const UserRepository = require('../../database/UserRepository');
 const embedBuilder   = require('../../utils/embedBuilder');
 
@@ -117,6 +118,13 @@ module.exports = {
       if (!clan) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu n\'as pas de clan.')] });
       if (clan.ownerId !== interaction.user.id) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Seul le chef peut dissoudre le clan.')] });
 
+      const contracts = await ContractRepository.cancelForClan(clan._id.toString());
+      for (const contract of contracts) {
+        await ContractRepository.cancel(contract._id);
+        if (contract.sponsor !== 'nexus') {
+          await UserRepository.addCoins(contract.posterId || clan.ownerId, contract.reward);
+        }
+      }
       await ClanRepository.delete(clan._id);
       return interaction.editReply({ embeds: [embedBuilder.success('Clan dissous', `**[${clan.tag}] ${clan.name}** a été dissous.`)] });
     }

@@ -26,6 +26,7 @@ module.exports = {
         system: 'Tu es Nexus, un bot Discord sarcastique et loyal. Vérifie l\'affirmation suivante en te basant sur les sources fournies (ou tes connaissances si aucune).',
         prompt: `Affirmation de ${message.author.username} :\n"""\n${content.slice(0, 3000)}\n"""${srcText}\n\nJSON attendu : {"verdict": "vrai"|"faux"|"imprecis"|"non_verifiable", "explication": "2 phrases max", "sources": ["titre1"]}`,
         schemaHint: '{ "verdict": "vrai"|"faux"|"imprecis"|"non_verifiable", "explication": "", "sources": [] }',
+        allowFallback: false,
         tier: 'smart',
       });
 

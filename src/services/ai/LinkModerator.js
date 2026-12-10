@@ -87,7 +87,7 @@ async function moderateMessage(message) {
   if (GRAVE.has(worst.categorie) && worst.confiance >= CONFIRM_DELETE) {
     await message.delete().catch(() => {});
     await LogService.logAutoMod(message.guild, message.author, `Lien ${worst.categorie}`, `${message.content}\n→ ${reason}`);
-    return 'delete';
+    return 'deleted';
   }
 
   // Confiance moyenne : signaler aux mods avec boutons
