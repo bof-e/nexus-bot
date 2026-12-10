@@ -71,6 +71,7 @@ async function handleButton(interaction) {
   }
 
   try {
+    await interaction.deferUpdate();
     if (entry.batch) {
       const results = [];
       for (const it of entry.batch) {
@@ -86,23 +87,23 @@ async function handleButton(interaction) {
           results.push(`❌ ${it.tool.name} : ${e.message}`);
         }
       }
-      return interaction.update({ content: results.join('\n'), components: [] }).catch(() => {});
+      return interaction.editReply({ content: results.join('\n'), components: [] }).catch(() => {});
     }
 
     const { tool, args } = entry;
     const perms = tool.requiredPermissions || [];
     const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(PermissionFlagsBits[p]));
     if (!permOk) {
-      return interaction.update({ content: 'Permissions insuffisantes au moment de l\'exécution.', components: [] }).catch(() => {});
+      return interaction.editReply({ content: 'Permissions insuffisantes au moment de l\'exécution.', components: [] }).catch(() => {});
     }
 
     const ctx = { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user, discordId: interaction.user.id };
     const res = await tool.execute(args, ctx);
     await LogService.log(interaction.guild, 'AGENT_IA', tool.name, `Par <@${interaction.user.id}> : ${JSON.stringify(args).slice(0, 400)}`).catch(() => {});
-    return interaction.update({ content: res?.summary || 'Action exécutée.', components: [] }).catch(() => {});
+    return interaction.editReply({ content: res?.summary || 'Action exécutée.', components: [] }).catch(() => {});
   } catch (e) {
     logger.error(`[PendingActions] Exécution : ${e.message}`);
-    return interaction.update({ content: `Erreur lors de l'exécution : ${e.message}`, components: [] }).catch(() => {});
+    return interaction.editReply({ content: `Erreur lors de l'exécution : ${e.message}`, components: [] }).catch(() => {});
   }
 }
 
