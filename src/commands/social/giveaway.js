@@ -54,15 +54,23 @@ module.exports = {
   async handleButton(interaction) {
     if (interaction.customId !== 'giveaway_join') return;
 
-    const g = await Giveaway.findOne({ messageId: interaction.message.id });
-    if (!g || g.ended) return interaction.reply({ content: '❌ Ce giveaway est terminé.', flags: MessageFlags.Ephemeral });
+    const g = await Giveaway.findOneAndUpdate(
+      { messageId: interaction.message.id, ended: false, participants: { $ne: interaction.user.id } },
+      { $addToSet: { participants: interaction.user.id } },
+      { new: true }
+    );
+    if (!g) {
+      const existing = await Giveaway.findOne({ messageId: interaction.message.id }).select('ended').lean();
+      return interaction.reply({
+        content: existing?.ended ? '❌ Ce giveaway est terminé.' : '❌ Tu participes déjà !',
+        flags: MessageFlags.Ephemeral,
+      });
+    }
 
     if (g.participants.includes(interaction.user.id)) {
       return interaction.reply({ content: '❌ Tu participes déjà !', flags: MessageFlags.Ephemeral });
     }
 
-    g.participants.push(interaction.user.id);
-    await g.save();
 
     return interaction.reply({ content: '✅ Ta participation a été enregistrée !', flags: MessageFlags.Ephemeral });
   }

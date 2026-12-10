@@ -97,13 +97,29 @@ class UserRepository {
     );
   }
 
-  async addCoins(discordId, amount) {
+  async addCoins(discordId, amount, username = null) {
     const user = await User.findOneAndUpdate(
       { discordId },
-      { $inc: { coins: amount } },
+      { $inc: { coins: amount }, ...(username ? { $setOnInsert: { username } } : {}) },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
     return user?.coins ?? 0;
+  }
+
+  /** Virement avec compensation si le crédit du destinataire échoue. */
+  async transferCoins(senderId, recipientId, amount, recipientUsername) {
+    await this.findOrCreate(recipientId, recipientUsername);
+    const debit = await this.spendCoins(senderId, amount);
+    if (!debit.success) return debit;
+    try {
+      const balance = await this.addCoins(recipientId, amount, recipientUsername);
+      return { success: true, senderBalance: debit.balance, recipientBalance: balance };
+    } catch (error) {
+      try { await this.addCoins(senderId, amount); } catch (refundError) {
+        error.refundError = refundError;
+      }
+      return { success: false, balance: debit.balance, error };
+    }
   }
 
   async spendCoins(discordId, amount) {

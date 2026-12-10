@@ -346,9 +346,15 @@ class CronService {
     const now = Date.now();
     const active = await Giveaway.find({ endsAt: { $lte: now }, ended: false });
 
-    for (const g of active) {
-      g.ended = true;
-      await g.save();
+    for (const candidate of active) {
+      // Un seul processus peut réclamer le tirage : deux ticks rapprochés ou
+      // deux instances ne doivent jamais annoncer deux listes de gagnants.
+      const g = await Giveaway.findOneAndUpdate(
+        { _id: candidate._id, ended: false, endsAt: { $lte: now } },
+        { $set: { ended: true } },
+        { new: true }
+      );
+      if (!g) continue;
 
       try {
         const channel = await client.channels.fetch(g.channelId).catch(() => null);

@@ -34,6 +34,7 @@ module.exports = {
     ),
 
   async execute(interaction) {
+    try { await interaction.deferReply({ flags: require('discord.js').MessageFlags.Ephemeral }); } catch { return; }
     const question  = interaction.options.getString('question');
     const dureeH    = Math.min(interaction.options.getInteger('duree') ?? 24, 168);
     const multiple  = interaction.options.getBoolean('multiple') ?? false;
@@ -53,8 +54,8 @@ module.exports = {
       multiple,
     });
     if (result.error) {
-      return interaction.reply({ embeds: [embedBuilder.error('Sondage', 'Options invalides (2 à 8 requises).')], flags: require('discord.js').MessageFlags.Ephemeral });
+      return interaction.editReply({ embeds: [embedBuilder.error('Sondage', 'Options invalides (2 à 8 requises).')] });
     }
-    return interaction.reply({ content: '✅ Sondage créé !', flags: require('discord.js').MessageFlags.Ephemeral });
+    return interaction.editReply({ content: '✅ Sondage créé !' });
   },
 };
