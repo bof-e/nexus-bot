@@ -1,4 +1,5 @@
 const express = require('express');
+const { ChannelType } = require('discord.js');
 const UserRepository = require('./database/UserRepository');
 const GameRepository = require('./database/GameRepository');
 const User = require('./database/models/User');
@@ -281,6 +282,87 @@ function startServer(client) {
         selectedDetectors: detRaw ? detRaw.split(',').filter(Boolean) : [],
         channels,
         selectedChannels: chRaw ? chRaw.split(',').filter(Boolean) : [],
+      });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Stats temps réel du serveur : voix live, événements actifs, giveaways, tickets…
+  app.get('/api/server', rateLimit, async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const User         = require('./database/models/User');
+      const Clan         = require('./database/models/Clan');
+      const Giveaway     = require('./database/models/Giveaway');
+      const Ticket       = require('./database/models/Ticket');
+      const ActiveEvent  = require('./database/models/ActiveEvent');
+      const VoiceTerritory = require('./database/models/VoiceTerritory');
+      const DailyStats   = require('./database/models/DailyStats');
+
+      const now = Date.now();
+      const todayKey = require('./utils/dateTime').portoNovoDateKey();
+
+      const [userCount, coinsAgg, clanCount, openTickets, activeGiveaways,
+             territories, activeEvents, todayRows] = await Promise.all([
+        User.countDocuments(),
+        User.aggregate([{ $group: { _id: null, total: { $sum: { $ifNull: ['$coins', 0] } } } }]),
+        Clan.countDocuments(),
+        Ticket.countDocuments({ status: 'open' }),
+        Giveaway.find({ ended: false, endsAt: { $gt: now } }).sort({ endsAt: 1 }).limit(20).lean(),
+        VoiceTerritory.countDocuments(),
+        ActiveEvent.find({ endsAt: { $gt: new Date() } }).sort({ endsAt: 1 }).lean(),
+        DailyStats.find({ date: todayKey }).lean(),
+      ]);
+
+      // Vocaux en direct via le cache Discord (pas de requête API)
+      const guilds = [...client.guilds.cache.values()].map(g => ({
+        id: g.id, name: g.name, members: g.memberCount ?? g.members.cache.size,
+      }));
+      const voiceChannels = [];
+      let voiceNow = 0;
+      for (const g of client.guilds.cache.values()) {
+        for (const c of g.channels.cache.values()) {
+          if (c.type === ChannelType.GuildVoice && c.members.size > 0) {
+            voiceNow += c.members.size;
+            voiceChannels.push({ guild: g.name, id: c.id, name: c.name, count: c.members.size });
+          }
+        }
+      }
+      voiceChannels.sort((a, b) => b.count - a.count);
+
+      res.json({
+        guilds,
+        users: userCount,
+        totalCoins: coinsAgg[0]?.total ?? 0,
+        clans: clanCount,
+        territories,
+        openTickets,
+        voiceNow,
+        voiceChannels: voiceChannels.slice(0, 15),
+        activeEvents: activeEvents.map(e => {
+          const st = e.state || {};
+          const participants = Array.isArray(st.participants) ? st.participants.length
+            : st.attackers ? Object.keys(st.attackers).length : null;
+          return {
+            eventId: e.eventId, channelId: e.channelId,
+            endsAt: e.endsAt, remainingMs: Math.max(0, +new Date(e.endsAt) - now),
+            participants,
+          };
+        }),
+        giveaways: activeGiveaways.map(g => ({
+          prize: g.prize, endsAt: g.endsAt, remainingMs: Math.max(0, g.endsAt - now),
+          participants: (g.participants || []).length, winnerCount: g.winnerCount,
+        })),
+        today: {
+          date: todayKey,
+          activeMembers: todayRows.reduce((a, r) => a + r.activeMembers, 0),
+          newMembers: todayRows.reduce((a, r) => a + r.newMembers, 0),
+          voiceMinutes: todayRows.reduce((a, r) => a + r.voiceMinutes, 0),
+          aiRequests: todayRows.reduce((a, r) => a + r.aiRequests, 0),
+          aiCostUsd: todayRows.reduce((a, r) => a + r.aiCostUsd, 0),
+          sanctions: todayRows.reduce((a, r) => a + r.sanctions, 0),
+        },
       });
     } catch (err) {
       res.status(500).json({ error: err.message });

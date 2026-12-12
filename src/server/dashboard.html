@@ -186,6 +186,7 @@
     <div class="brand">NEXUS<span>//</span> Console<small>admin</small></div>
     <nav>
       <button data-tab="overview" class="active"><span class="ico">◈</span><span class="txt">Vue d'ensemble</span></button>
+      <button data-tab="server"><span class="ico">⬢</span><span class="txt">Serveur</span></button>
       <button data-tab="activity"><span class="ico">◔</span><span class="txt">Activité</span></button>
       <button data-tab="initiatives"><span class="ico">✦</span><span class="txt">Initiatives</span></button>
       <button data-tab="config"><span class="ico">⚙</span><span class="txt">Configuration</span></button>
@@ -205,6 +206,8 @@
           <option value="7">7 jours</option>
           <option value="30" selected>30 jours</option>
         </select>
+        <button class="btn ghost" onclick="loadTab()" title="Recharger les données">⟳ Actualiser</button>
+        <span id="updatedAt" style="font-size:11px;color:var(--faint)"></span>
         <button class="btn ghost" onclick="logout()">Déconnexion</button>
       </div>
     </div>
@@ -264,6 +267,7 @@ async function refreshHealth() {
 /* ── Chargement par onglet ──────────────────────────── */
 const TITLES = {
   overview:   ['Vue d\'ensemble', 'Santé de la communauté sur la période choisie'],
+  server:     ['Serveur', 'État en temps réel : voix, événements, giveaways, tickets'],
   activity:   ['Activité', 'Membres, vocal et consommation IA jour par jour'],
   initiatives:['Initiatives Nexus', 'Ce que le gouverneur a décidé — et ce qu\'il aurait dit'],
   config:     ['Configuration', 'Fonctionnalités IA et réglages du gouverneur — appliqués immédiatement'],
@@ -274,6 +278,7 @@ async function loadTab() {
   const days = $('days').value;
   $('content').innerHTML = '<div class="loading">Chargement…</div>';
   try {
+    if (TAB === 'server') D.server = await api('/api/server');
     if (TAB === 'overview' || TAB === 'activity') {
       D.dash = await api(`/api/dashboard?days=${days}`);
     }
@@ -285,6 +290,7 @@ async function loadTab() {
     if (TAB === 'config') D.feats = await api('/api/features');
     if (TAB === 'system') D.settings = await api('/api/settings');
     render();
+    $('updatedAt').textContent = 'maj ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
   } catch (e) {
     $('content').innerHTML = `<div class="panel"><div class="empty">⚠ ${esc(e.message)}</div></div>`;
   }
@@ -293,7 +299,7 @@ async function loadTab() {
 function render() {
   const [t, s] = TITLES[TAB];
   $('pageTitle').textContent = t; $('pageSub').textContent = s;
-  ({ overview: vOverview, activity: vActivity, initiatives: vInitiatives, config: vConfig, system: vSystem })[TAB]();
+  ({ overview: vOverview, server: vServer, activity: vActivity, initiatives: vInitiatives, config: vConfig, system: vSystem })[TAB]();
 }
 
 /* ═══ VUE D'ENSEMBLE ═══ */
@@ -304,7 +310,7 @@ function vOverview() {
   const spark = rows.slice(-14).map(r => Math.max(4, Math.round((r.activeMembers||0)/maxA*100)));
   $('content').innerHTML = `
     <div class="grid">
-      <div class="kpi accent"><div class="label">Membres actifs</div><div class="value">${fmt(t.activeMembers)}</div><div class="sub">${d.days} j de données</div></div>
+      <div class="kpi accent"><div class="label">Actes d'activité</div><div class="value">${fmt(t.activeMembers)}</div><div class="sub">personnes-jour · moy. ${d.days?Math.round(t.activeMembers/d.days):0}/jour</div></div>
       <div class="kpi green"><div class="label">Nouveaux</div><div class="value">${fmt(t.newMembers)}</div><div class="sub">arrivées sur la période</div></div>
       <div class="kpi purple"><div class="label">Vocal</div><div class="value">${(t.voiceMinutes/60).toFixed(1)}<span style="font-size:15px;color:var(--muted)"> h</span></div><div class="sub">${fmt(t.voiceMinutes)} minutes</div></div>
       <div class="kpi orange"><div class="label">Requêtes IA</div><div class="value">${fmt(t.aiRequests)}</div><div class="sub">appels LLM</div></div>
@@ -340,6 +346,66 @@ function initSummary() {
         <span class="cnt">${bs[s]||0}</span></div>`).join('')}
     </div>
     <div style="margin-top:14px"><button class="btn ghost" onclick="go('initiatives')">Voir le journal →</button></div>`;
+}
+
+/* ═══ SERVEUR (temps réel) ═══ */
+function vServer() {
+  const s = D.server; if (!s) return;
+  const fmtDur = ms => {
+    if (ms == null) return '—';
+    const sec = Math.max(0, Math.round(ms / 1000));
+    const m = Math.floor(sec / 60), r = sec % 60;
+    return m ? `${m} min ${String(r).padStart(2,'0')} s` : `${r} s`;
+  };
+  const evtLabels = {
+    pluie_de_coins: '💰 Pluie de coins', quiz_flash: '🧠 Quiz flash',
+    boss_raid: '💀 Boss raid', coffre_mystere: '🎁 Coffre mystère', xp_rush: '⚡ XP Rush',
+  };
+  const guildMembers = s.guilds.reduce((a, g) => a + (g.members || 0), 0);
+  const t = s.today || {};
+
+  $('content').innerHTML = `
+    <div class="grid">
+      <div class="kpi accent"><div class="label">Membres Discord</div><div class="value">${fmt(guildMembers)}</div><div class="sub">${s.guilds.map(g=>esc(g.name)).join(', ') || '—'}</div></div>
+      <div class="kpi"><div class="label">Utilisateurs suivis</div><div class="value">${fmt(s.users)}</div><div class="sub">profils en base</div></div>
+      <div class="kpi orange"><div class="label">Coins en circulation</div><div class="value">${fmt(s.totalCoins)}</div><div class="sub">🪙</div></div>
+      <div class="kpi purple"><div class="label">Clans</div><div class="value">${fmt(s.clans)}</div><div class="sub">${fmt(s.territories)} territoires</div></div>
+      <div class="kpi green"><div class="label">En vocal</div><div class="value">${fmt(s.voiceNow)}</div><div class="sub">membres connectés</div></div>
+      <div class="kpi ${s.openTickets?'orange':''}"><div class="label">Tickets ouverts</div><div class="value">${fmt(s.openTickets)}</div><div class="sub">${fmt(s.giveaways.length)} giveaway(s) en cours</div></div>
+      <div class="kpi ${s.activeEvents.length?'accent':''}"><div class="label">Événements aléatoires</div><div class="value">${s.activeEvents.length}</div><div class="sub">en cours maintenant</div></div>
+    </div>
+
+    <div class="cols-2">
+      <div class="panel">
+        <div class="panel-head"><h2>Salons vocaux actifs</h2><span class="hint">${s.voiceChannels.length} salon(s)</span></div>
+        <div class="scroll" style="max-height:280px"><table>
+          <thead><tr><th>Salon</th><th>Guilde</th><th class="num-c">Membres</th></tr></thead>
+          <tbody>${s.voiceChannels.map(c=>`<tr><td class="mono">#${esc(c.name)}</td><td style="color:var(--muted);font-size:12px">${esc(c.guild)}</td><td class="num-c"><b>${c.count}</b></td></tr>`).join('') || '<tr><td colspan="3" class="empty">Personne en vocal</td></tr>'}</tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Événements & giveaways</h2><span class="hint">temps restant</span></div>
+        <div class="scroll" style="max-height:280px"><table>
+          <thead><tr><th>Type</th><th>Détail</th><th class="num-c">Reste</th></tr></thead>
+          <tbody>
+            ${s.activeEvents.map(e=>`<tr><td><span class="pill live">${esc(evtLabels[e.eventId]||e.eventId)}</span></td><td class="mono" style="font-size:11.5px;color:var(--muted)"><#${esc(e.channelId)}>${e.participants!=null?` · ${e.participants} participant(s)`:''}</td><td class="num-c mono">${fmtDur(e.remainingMs)}</td></tr>`).join('')}
+            ${s.giveaways.map(g=>`<tr><td><span class="pill info">🎉 Giveaway</span></td><td style="font-size:12.5px">${esc(g.prize)} · ${g.participants} participant(s)</td><td class="num-c mono">${fmtDur(g.remainingMs)}</td></tr>`).join('')}
+            ${(!s.activeEvents.length && !s.giveaways.length) ? '<tr><td colspan="3" class="empty">Aucun événement ni giveaway en cours</td></tr>' : ''}
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Aujourd'hui — ${esc(t.date||'')} (Porto-Novo)</h2><span class="hint">agrégat DailyStats</span></div>
+      <div class="grid" style="margin-bottom:0">
+        <div class="kpi"><div class="label">Actifs</div><div class="value">${fmt(t.activeMembers)}</div></div>
+        <div class="kpi green"><div class="label">Nouveaux</div><div class="value">${fmt(t.newMembers)}</div></div>
+        <div class="kpi purple"><div class="label">Vocal</div><div class="value">${((t.voiceMinutes||0)/60).toFixed(1)}<span style="font-size:15px;color:var(--muted)"> h</span></div></div>
+        <div class="kpi orange"><div class="label">Requêtes IA</div><div class="value">${fmt(t.aiRequests)}</div><div class="sub">${fmtUsd(t.aiCostUsd)}</div></div>
+        <div class="kpi ${t.sanctions?'red':''}"><div class="label">Sanctions</div><div class="value">${fmt(t.sanctions)}</div></div>
+      </div>
+    </div>`;
 }
 
 /* ═══ ACTIVITÉ ═══ */
@@ -536,6 +602,12 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 $('days').addEventListener('change', () => { if (TAB==='overview'||TAB==='activity') loadTab(); });
 $('keyInput').addEventListener('keydown', e => { if (e.key==='Enter') saveKey(); });
 setInterval(refreshHealth, 60000);
+// Auto-refresh léger des onglets temps réel (1 min, onglet visible uniquement)
+setInterval(() => {
+  if (document.hidden) return;
+  refreshHealth();
+  if (['overview', 'server', 'activity'].includes(TAB)) loadTab();
+}, 60000);
 
 async function boot() {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
