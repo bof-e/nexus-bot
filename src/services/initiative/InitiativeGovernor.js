@@ -59,6 +59,20 @@ class InitiativeGovernor {
     this.comebacks = [];      // { userId, at, gapDays }
     this._modeCache = { at: 0, value: 'off' };
     this._detectorsCache = { at: 0, value: null }; // null = tous autorisés
+    this._lastSkipLog = new Map(); // dedupeKey → ts (anti-spam des logs "skipped")
+  }
+
+  /** Une entrée "skipped" par occasion et par 30 min max — sinon le journal
+   *  se remplit de doublons quand une occasion est durablement sous le seuil. */
+  _shouldLogSkip(dedupeKey) {
+    const now = Date.now();
+    const last = this._lastSkipLog.get(dedupeKey) || 0;
+    if (now - last < 30 * 60_000) return false;
+    this._lastSkipLog.set(dedupeKey, now);
+    if (this._lastSkipLog.size > 500) {
+      for (const [k, t] of this._lastSkipLog) if (now - t > 3600_000) this._lastSkipLog.delete(k);
+    }
+    return true;
   }
 
   /** Détecteurs autorisés par /config ia (Setting initiative_detectors, CSV). */
@@ -509,6 +523,7 @@ class InitiativeGovernor {
     }
 
     if (best.score < threshold) {
+      if (!this._shouldLogSkip(best.occasion.dedupeKey)) return;
       return InitiativeRepository.reserve({
         guildId: guild.id, type: best.occasion.type, family: best.occasion.family,
         dedupeKey: `skipped:${best.occasion.dedupeKey}:${Math.floor(Date.now() / 600_000)}`,
@@ -530,6 +545,7 @@ class InitiativeGovernor {
       else break; // plafond journalier/hebdo : aucune action ne passe
     }
     if (!chosen) {
+      if (!this._shouldLogSkip(best.occasion.dedupeKey)) return;
       return InitiativeRepository.reserve({
         guildId: guild.id, type: best.occasion.type, family: best.occasion.family,
         dedupeKey: `skipped:${best.occasion.dedupeKey}:${Math.floor(Date.now() / 600_000)}`,

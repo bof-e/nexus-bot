@@ -16,7 +16,9 @@ async function evaluate(situation, ctx) {
   return [{
     type: 'story.beat', family: 'raconter',
     dedupeKey: `story:${arc._id}:${nextDay}`,
-    relevance: 0.7, social: 0.6, timingFit: 0.7,
+    // relevance/timingFit à 0.85 : le score max (~0.72) doit dépasser theta
+    // (~0.55), sinon chaque chapitre est structurellement "skipped" à jamais.
+    relevance: 0.85, social: 0.6, timingFit: 0.85,
     targets: { channelId: arc.channelId || null },
     facts: {
       name: arc.name, epithet: arc.epithet, day: nextDay,

@@ -11,11 +11,11 @@ const dayStartMs = (now = Date.now()) => {
 
 class InitiativeRepository {
   /** Réservation atomique : null si la clé est déjà prise (index unique). */
-  async reserve({ guildId, type, family, dedupeKey, facts = {}, action = '', channelId = null, namedUsers = [], score = 0, scoreParts = {}, status = 'scheduled', scheduledFor = 0 }) {
+  async reserve({ guildId, type, family, dedupeKey, facts = {}, action = '', channelId = null, namedUsers = [], score = 0, scoreParts = {}, status = 'scheduled', scheduledFor = 0, silenceReason = '' }) {
     try {
       return await InitiativeLog.create({
         guildId, type, family, dedupeKey, facts, action, channelId,
-        namedUsers, score, scoreParts, status, scheduledFor,
+        namedUsers, score, scoreParts, status, scheduledFor, silenceReason,
         expiresAt: new Date(Date.now() + 60 * 86400_000),
       });
     } catch (e) {
