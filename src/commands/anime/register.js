@@ -74,7 +74,7 @@ module.exports = {
       embeds: [
         embedBuilder.success(
           'Compte lié !',
-          `Ton Discord est maintenant associé à **[${aniUser.name}](${aniUser.siteUrl})** sur AniList.\n\nUtilise \`/aniboard\` pour voir le classement du serveur ! 🎌`
+          `Ton Discord est maintenant associé à **[${aniUser.name}](${aniUser.siteUrl})** sur AniList.\n\nUtilise \`/aniboard\` pour voir le classement du serveur ! 🎌\n\n_⚠️ AniList ne permet pas de prouver la propriété du compte : utilise ton vrai pseudo._`
         ).setThumbnail(aniUser.avatar?.medium ?? null),
       ],
     });

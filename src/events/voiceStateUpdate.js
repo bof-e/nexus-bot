@@ -20,6 +20,9 @@ const _voiceTracking = new Map();
 
 // Bonus XP de clan par minute de contrôle territorial
 const TERRITORY_XP_PER_MIN = 2;
+// Un territoire exige au moins 2 membres du clan dominant dans le salon :
+// un clan solo ne peut pas "tenir" un territoire tout seul.
+const TERRITORY_MIN_MEMBERS = 2;
 
 module.exports = {
   name: 'voiceStateUpdate',
@@ -140,15 +143,38 @@ module.exports = {
     }
 
     // ── 4. Capture de territoire — suivi du clan dominant ─────────────────
+    // Le territoire s'applique à TOUS les salons vocaux du serveur (pas
+    // seulement les temporaires) : un clan doit rassembler ≥ 2 membres
+    // dans un même salon pour le contrôler.
     const channelId = newState.channelId || oldState.channelId;
     const channel   = newState.channel || oldState.channel;
-    if (!channel || !tempChannels.has(channelId)) return;
+    if (!channel || channel.type !== ChannelType.GuildVoice) return;
 
     try {
       await _updateTerritory(guild, channel, channelId);
     } catch (e) {
       logger.debug('[Voice] Territory update erreur : ' + e.message);
     }
+  },
+
+  /**
+   * Reconstruit le suivi territorial après un redémarrage : les sessions
+   * actives n'existent qu'en mémoire, sans ça le crédit de clan s'arrête
+   * jusqu'au prochain voiceStateUpdate.
+   */
+  async rebuildTerritoryTracking(client) {
+    let rebuilt = 0;
+    for (const guild of client.guilds.cache.values()) {
+      for (const channel of guild.channels.cache.values()) {
+        if (channel.type !== ChannelType.GuildVoice || channel.members.size === 0) continue;
+        try {
+          await _updateTerritory(guild, channel, channel.id);
+          rebuilt++;
+        } catch {}
+      }
+    }
+    if (rebuilt) logger.info(`[Voice] Territoire : ${rebuilt} salon(aux) rescanné(s) après redémarrage`);
+    return rebuilt;
   },
 };
 
@@ -247,7 +273,11 @@ async function _updateTerritory(guild, channel, channelId) {
       dominant = data.clan;
     }
   }
-  if (!dominant) return;
+  if (!dominant || maxCount < TERRITORY_MIN_MEMBERS) {
+    // Pas de clan majoritaire suffisant : le salon n'est pas un territoire.
+    _voiceTracking.delete(channelId);
+    return;
+  }
 
   const now = Date.now();
 

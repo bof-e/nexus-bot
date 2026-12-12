@@ -61,7 +61,7 @@ module.exports = {
           embeds: [embedBuilder.base(0xF1C40F)
             .setTitle('📈 Bourse aux Emojis — Marché en direct')
             .setDescription(lines.join('\n'))
-            .setFooter({ text: 'Plus un emoji est spammé, moins il vaut. La rareté c\'est le pouvoir.' })
+            .setFooter({ text: 'Le prix suit l\'offre et la demande : les achats font monter, les ventes font baisser. L\'usage quotidien fixe la tendance.' })
             .setTimestamp()],
         });
       }
@@ -110,7 +110,10 @@ module.exports = {
         }
         
         const emojiDisplay = formatEmoji(stock);
-        return interaction.editReply({ embeds: [embedBuilder.success('Achat effectué !', shares + ' part(s) de ' + emojiDisplay + ' à **' + stock.price + ' 🪙/part**\n💸 Coût : **' + result.cost + ' 🪙** · Solde restant : **' + result.newBalance + ' 🪙**')] });
+        const newPriceNote = result.newPrice && result.newPrice !== stock.price
+          ? `\n📈 Nouveau cours : **${result.newPrice} 🪙**/part (impact de marché)`
+          : '';
+        return interaction.editReply({ embeds: [embedBuilder.success('Achat effectué !', shares + ' part(s) de ' + emojiDisplay + ' à **' + stock.price + ' 🪙/part**\n💸 Coût : **' + result.cost + ' 🪙** · Solde restant : **' + result.newBalance + ' 🪙**' + newPriceNote)] });
       }
 
       if (sub === 'vendre') {
@@ -133,7 +136,10 @@ module.exports = {
         }
         
         const sign = result.profit >= 0 ? '+' : '';
-        return interaction.editReply({ embeds: [embedBuilder.base(result.profit >= 0 ? 0x2ecc71 : 0xe74c3c).setTitle('💰 Vente effectuée !').setDescription(shares + ' part(s) à **' + result.price + ' 🪙/part**\n💵 Gains : **' + result.gained + ' 🪙** · PnL : **' + sign + result.profit + ' 🪙**')] });
+        const newPriceNote = result.newPrice && result.newPrice !== result.price
+          ? `\n📉 Nouveau cours : **${result.newPrice} 🪙**/part (impact de marché)`
+          : '';
+        return interaction.editReply({ embeds: [embedBuilder.base(result.profit >= 0 ? 0x2ecc71 : 0xe74c3c).setTitle('💰 Vente effectuée !').setDescription(shares + ' part(s) à **' + result.price + ' 🪙/part**\n💵 Gains : **' + result.gained + ' 🪙** · PnL : **' + sign + result.profit + ' 🪙**' + newPriceNote)] });
       }
 
       if (sub === 'cours') {
@@ -159,7 +165,7 @@ module.exports = {
             { name: '📊 Usages/24h',   value: '**' + stock.usageCount + '**', inline: true },
             { name: '📈 Total usages', value: '**' + stock.usageTotal + '**', inline: true },
             { name: '📉 Historique',   value: '`' + (sparkline || '—') + '`', inline: false },
-          ).setFooter({ text: 'Prix monte quand l\'emoji est rare, baisse quand il est spammé.' })] });
+          ).setFooter({ text: 'Prix fixé par l\'offre et la demande : achats = pression haussière, ventes = pression baissière, usage = tendance quotidienne.' })] });
       }
     } catch (err) {
       console.error(`[Bourse] Erreur execution : ${err.message}`);

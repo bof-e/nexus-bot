@@ -83,6 +83,12 @@ module.exports = {
       logger.error('[Ready] Erreur restauration salons temporaires : ' + e.message);
     }
 
+    try {
+      await require('./voiceStateUpdate').rebuildTerritoryTracking(client);
+    } catch (e) {
+      logger.error('[Ready] Erreur reconstruction territoire vocal : ' + e.message);
+    }
+
     // Alertes IA (solde DeepSeek, bascule secours) → salon de logs
     try {
       const LLMService = require('../services/ai/LLMService');

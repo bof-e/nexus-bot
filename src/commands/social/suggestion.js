@@ -5,8 +5,31 @@ const ShadowBadgeService   = require('../../services/ShadowBadgeService');
 const embedBuilder         = require('../../utils/embedBuilder');
 const config               = require('../../../config');
 
-// Compteur de downvotes quotidiens par utilisateur (pour le badge shadow contrarian)
+// Suggestions distinctes downvoltées par utilisateur et par jour (badge shadow contrarian).
+// Map<"userId:YYYY-MM-DD", Set<suggestionId>> — un même suggestion ne compte qu'une fois.
 const _dailyDownvotes = new Map();
+
+function _downvotedToday(userId, dayKey, suggestionId) {
+  const key = `${userId}:${dayKey}`;
+  let set = _dailyDownvotes.get(key);
+  if (!set) {
+    set = new Set();
+    _dailyDownvotes.set(key, set);
+    // Élagage : garder uniquement les clés du jour courant et de la veille
+    for (const k of _dailyDownvotes.keys()) {
+      if (!k.endsWith(dayKey) && !k.endsWith(_prevDayKey(dayKey))) _dailyDownvotes.delete(k);
+    }
+  }
+  const isNew = !set.has(suggestionId);
+  set.add(suggestionId);
+  return set.size;
+}
+
+function _prevDayKey(dayKey) {
+  const d = new Date(dayKey + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
 
 function suggEmbed(s) {
   const score = s.upvotes.length - s.downvotes.length;
@@ -124,12 +147,10 @@ module.exports = {
     const sugg = await SuggestionRepository.vote(id, interaction.user.id, action === 'up' ? 'up' : 'down');
     if (!sugg) return interaction.editReply({ embeds: [embedBuilder.error('Erreur', 'Suggestion introuvable.')] });
 
-    // Shadow badge contrarian : tracker les downvotes quotidiens
+    // Shadow badge contrarian : suggestions distinctes downvoltées aujourd'hui
     if (action === 'down') {
       const today = new Date().toISOString().slice(0, 10);
-      const key   = `${interaction.user.id}:${today}`;
-      const count = (_dailyDownvotes.get(key) || 0) + 1;
-      _dailyDownvotes.set(key, count);
+      const count = _downvotedToday(interaction.user.id, today, id);
       await ShadowBadgeService.onSuggestionDownvote(interaction.user.id, count).catch(() => {});
     }
 

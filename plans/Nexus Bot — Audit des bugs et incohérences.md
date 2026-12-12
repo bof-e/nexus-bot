@@ -250,3 +250,13 @@ Corrections appliquées dans cette passe :
 - **F3** : `test/levelCalc.test.js` (paliers, progression, rangs) et `test/dateTime.test.js` (fuseau Porto-Novo, bornes de jour, parsing ISO) — 17/17 tests verts.
 
 Vérifications : `node --check` sur les 206 fichiers `src/` OK, `node --test` 17/17.
+
+## Point d'avancement — suite (reliquat mineur)
+
+- **Badge « Le Contre »** : `_dailyDownvotes` compte désormais les `suggestionId` **distincts** par jour (Set par `userId:date`) — fini le badge déclenché par des clics répétés sur la même suggestion.
+- **`/aniboard`** : cache du classement par serveur (15 min, 50 membres max pour rester sous la limite AniList ~90 req/min) ; `/register` affiche un avertissement sur l'impossibilité de prouver la propriété du pseudo AniList.
+- **Territoire vocal** : le suivi ne se limite plus aux salons temporaires — n'importe quel salon vocal du serveur peut être territoire, à condition que le clan dominant y rassemble **≥ 2 membres** (un clan solo ne « tient » plus rien). `rebuildTerritoryTracking()` reconstruit le suivi au démarrage (`ready.js`) : le crédit de clan ne s'interrompt plus après un redémarrage.
+- **Bourse — vrai modèle offre/demande** : `EmojiStockRepository` réécrit. Les **trades** font bouger le prix (impact ∝ volume / float de 1000 parts, ±0,5 % par 1 % du float) ; l'usage ne sert plus qu'à fixer la **cible d'équilibre** quotidienne (prime plafonnée à +100 % de BASE_PRICE) vers laquelle le prix dérive de 15 %/jour. Fini la volatilité aléatoire et la prime de rareté gratuite. `/bourse` affiche le nouveau cours après chaque trade.
+- **Tests** : `test/randomEvent.test.js` (`_quizMatcher` — normalisation, QCM, bots ; `_bossSnapshot` — Map→objet, fallback) et `test/repositories.test.js` (économie : `spendCoins` atomique, `claimDailyIfAvailable`, `transferCoins` limite+taxe ; `AIConversation` troncature MAX_HISTORY=12 et format d'historique ; `endSeason` idempotent) — **35/35 verts**.
+- **Bug trouvé par les tests** : `_quizMatcher` ne re-trimait pas après suppression de la ponctuation (`'Paris !'` ≠ `'Paris'`) — corrigé.
+- **Vérifié** : `deepseek-flash` est un nom de modèle valide chez DeepSeek (V4.1-Flash, doc officielle) ; `/carte` utilise bien `levelFromXP` ; les 4 `_resume_*` de collecteurs sont branchés sur `restoreActive()`.

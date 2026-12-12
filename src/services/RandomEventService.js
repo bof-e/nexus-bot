@@ -522,7 +522,7 @@ class RandomEventService {
     const norm = str =>
       str.toLowerCase().trim()
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9\s]/g, '');
+        .replace(/[^a-z0-9\s]/g, '').trim();
 
     // Accepte la réponse exacte, ou la lettre de la bonne option pour les QCM.
     const answerLetter = question.options && question.answer
@@ -534,7 +534,7 @@ class RandomEventService {
     return m => {
       if (m.author.bot) return false;
       const content = norm(m.content);
-      return content === norm(question.answer) || (letterAnswer && content === letterAnswer);
+      return content === norm(question.answer) || (letterAnswer !== null && content === letterAnswer);
     };
   }
 

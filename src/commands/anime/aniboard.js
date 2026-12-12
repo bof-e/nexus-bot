@@ -55,6 +55,18 @@ async function fetchStats(anilistUsername) {
  * Interroge AniList pour plusieurs utilisateurs en parallèle,
  * en respectant un délai entre les appels pour éviter le rate-limit.
  */
+// Cache du classement par serveur (15 min) — AniList est rate-limité à ~90 req/min
+// et chaque /aniboard fait une requête par membre.
+const _boardCache = new Map(); // guildId -> { stats, at }
+const BOARD_CACHE_TTL = 15 * 60_000;
+
+function _cleanupCache() {
+  const now = Date.now();
+  for (const [k, v] of _boardCache) {
+    if (now - v.at > BOARD_CACHE_TTL) _boardCache.delete(k);
+  }
+}
+
 async function fetchAllStats(entries) {
   const DELAY_MS = 600; // AniList rate-limit : ~90 req/min
   const results  = [];
@@ -78,8 +90,10 @@ module.exports = {
   async execute(interaction) {
     try { await interaction.deferReply(); } catch { return; }
 
-    // 1. Récupérer les membres enregistrés
-    const entries = await AniListRepository.findAll();
+    // 1. Récupérer les membres enregistrés (plafond : AniList ~90 req/min,
+    //    au-delà le classement devient trop lent pour rester utile)
+    const MAX_ENTRIES = 50;
+    const entries = (await AniListRepository.findAll()).slice(0, MAX_ENTRIES);
 
     if (!entries.length) {
       return interaction.editReply({
@@ -90,14 +104,25 @@ module.exports = {
       });
     }
 
-    // 2. Informer l'utilisateur que ça peut prendre du temps
+    // 2. Cache : répondre instantanément si le classement a moins de 15 min
+    _cleanupCache();
+    const cached = _boardCache.get(interaction.guildId);
+    if (cached && Date.now() - cached.at < BOARD_CACHE_TTL) {
+      const embed = embedBuilder.aniboard(cached.stats, interaction.guild.name);
+      return interaction.editReply({
+        content: '⚡ Classement mis en cache (actualisé il y a moins de 15 min)',
+        embeds: [embed],
+      });
+    }
+
+    // 3. Informer l'utilisateur que ça peut prendre du temps
     if (entries.length > 3) {
       await interaction.editReply({
         content: `⏳ Récupération des stats pour **${entries.length}** membres… (quelques secondes)`,
       });
     }
 
-    // 3. Récupérer les stats de chaque membre
+    // 4. Récupérer les stats de chaque membre
     const stats = await fetchAllStats(entries);
 
     if (!stats.length) {
@@ -109,10 +134,11 @@ module.exports = {
       });
     }
 
-    // 4. Trier du plus grand temps de visionnage au plus petit
+    // 5. Trier du plus grand temps de visionnage au plus petit
     stats.sort((a, b) => b.minutesWatched - a.minutesWatched);
+    _boardCache.set(interaction.guildId, { stats, at: Date.now() });
 
-    // 5. Construire et envoyer l'embed
+    // 6. Construire et envoyer l'embed
     const embed = embedBuilder.aniboard(stats, interaction.guild.name);
     return interaction.editReply({ content: null, embeds: [embed] });
   },
