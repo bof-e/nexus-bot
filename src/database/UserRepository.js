@@ -1,5 +1,8 @@
 const User = require('./models/User');
 const Setting = require('./models/Setting');
+const { portoNovoDateKey } = require('../utils/dateTime');
+
+const _settingCache = new Map(); // key -> { value, at }
 
 class UserRepository {
   /** Retourne ou crée un utilisateur (atomique — gère les race conditions). */
@@ -100,20 +103,45 @@ class UserRepository {
   async addCoins(discordId, amount, username = null) {
     const user = await User.findOneAndUpdate(
       { discordId },
-      { $inc: { coins: amount }, ...(username ? { $setOnInsert: { username } } : {}) },
+      {
+        $inc: { coins: amount },
+        $setOnInsert: { username: username || 'Joueur' },
+      },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
     return user?.coins ?? 0;
   }
 
-  /** Virement avec compensation si le crédit du destinataire échoue. */
-  async transferCoins(senderId, recipientId, amount, recipientUsername) {
+  /** Virement avec plafond quotidien, taxe (5 %) et compensation si le crédit échoue. */
+  async transferCoins(senderId, recipientId, amount, recipientUsername, { dailyLimit = 2000, taxRate = 0.05 } = {}) {
+    const today = portoNovoDateKey();
+    const sender = await User.findOne({ discordId: senderId }).select('transferDay transferAmountDay coins').lean();
+    const usedToday = sender?.transferDay === today ? (sender.transferAmountDay || 0) : 0;
+    if (usedToday + amount > dailyLimit) {
+      return {
+        success: false,
+        reason: 'daily_limit',
+        remainingLimit: Math.max(0, dailyLimit - usedToday),
+        dailyLimit,
+      };
+    }
+
     await this.findOrCreate(recipientId, recipientUsername);
     const debit = await this.spendCoins(senderId, amount);
     if (!debit.success) return debit;
+
+    const tax = amount >= 20 ? Math.floor(amount * taxRate) : 0;
+    const netAmount = amount - tax;
+
     try {
-      const balance = await this.addCoins(recipientId, amount, recipientUsername);
-      return { success: true, senderBalance: debit.balance, recipientBalance: balance };
+      await User.updateOne(
+        { discordId: senderId },
+        sender?.transferDay === today
+          ? { $inc: { transferAmountDay: amount } }
+          : { $set: { transferDay: today, transferAmountDay: amount } }
+      );
+      const balance = await this.addCoins(recipientId, netAmount, recipientUsername);
+      return { success: true, senderBalance: debit.balance, recipientBalance: balance, netAmount, tax };
     } catch (error) {
       try { await this.addCoins(senderId, amount); } catch (refundError) {
         error.refundError = refundError;
@@ -172,15 +200,25 @@ class UserRepository {
 
   async getSetting(key) {
     const setting = await Setting.findOne({ key });
-    return setting?.value;
+    const value = setting?.value;
+    _settingCache.set(key, { value, at: Date.now() });
+    return value;
+  }
+
+  async getSettingCached(key, ttlMs = 30_000) {
+    const hit = _settingCache.get(key);
+    if (hit && Date.now() - hit.at < ttlMs) return hit.value;
+    return this.getSetting(key);
   }
 
   async setSetting(key, value) {
+    const str = String(value);
     await Setting.findOneAndUpdate(
       { key },
-      { value: String(value) },
+      { value: str },
       { upsert: true }
     );
+    _settingCache.set(key, { value: str, at: Date.now() });
   }
 }
 

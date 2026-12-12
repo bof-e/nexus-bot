@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
 const MemoryItem = require('../../database/models/MemoryItem');
 const MemoryService = require('../../services/MemoryService');
@@ -41,10 +43,45 @@ module.exports = {
       if (sub === 'ajouter') {
         const fichier = interaction.options.getString('fichier');
         if (fichier) {
-          // Ingestion d'un fichier : le bot doit avoir le fichier localement
-          // (uploads Discord non supportés en slash → on attend un chemin serveur)
+          const safeName = path.basename(fichier);
+          if (safeName !== fichier || !/\.(txt|md)$/i.test(safeName)) {
+            return interaction.reply({
+              embeds: [embedBuilder.error('KB', 'Nom de fichier invalide : utilise uniquement un fichier `.txt` ou `.md` placé dans `data/kb/`.')],
+              flags: MessageFlags.Ephemeral,
+            });
+          }
+          const kbDir = path.resolve(__dirname, '../../../data/kb');
+          const filePath = path.join(kbDir, safeName);
+          if (!fs.existsSync(filePath)) {
+            return interaction.reply({
+              embeds: [embedBuilder.error('KB', `Fichier \`${safeName}\` introuvable dans \`data/kb/\`.`)],
+              flags: MessageFlags.Ephemeral,
+            });
+          }
+          const stat = fs.statSync(filePath);
+          if (stat.size > 200_000) {
+            return interaction.reply({
+              embeds: [embedBuilder.error('KB', 'Fichier trop volumineux (max 200 Ko).')],
+              flags: MessageFlags.Ephemeral,
+            });
+          }
+          const content = fs.readFileSync(filePath, 'utf8').trim();
+          const chunks = chunkText(content);
+          if (!chunks.length) {
+            return interaction.reply({
+              embeds: [embedBuilder.error('KB', 'Le fichier est vide ou trop court.')],
+              flags: MessageFlags.Ephemeral,
+            });
+          }
+          const source = `kb:${safeName}`;
+          await MemoryItem.deleteMany({ guildId: interaction.guildId, kind: 'kb_chunk', source });
+          const docs = chunks.map(c => ({
+            guildId: interaction.guildId, kind: 'kb_chunk', discordId: null,
+            category: 'autre', text: c, source, status: 'pending',
+          }));
+          await MemoryItem.insertMany(docs);
           return interaction.reply({
-            embeds: [embedBuilder.error('KB', 'L\'ingestion par fichier nécessite que le fichier soit accessible au bot. Utilise le modal pour coller le texte, ou dépose le fichier dans `data/kb/` et donne son nom.')],
+            embeds: [embedBuilder.success('KB', `${docs.length} extrait(s) importé(s) depuis \`${source}\`.`)],
             flags: MessageFlags.Ephemeral,
           });
         }

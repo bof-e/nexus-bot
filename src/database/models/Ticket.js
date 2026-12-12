@@ -11,4 +11,9 @@ const ticketSchema = new mongoose.Schema({
   category:  { type: String, default: 'Général' }
 });
 
+ticketSchema.index(
+  { guildId: 1, userId: 1 },
+  { unique: true, partialFilterExpression: { status: { $in: ['open', 'claimed'] } } }
+);
+
 module.exports = mongoose.model('Ticket', ticketSchema);

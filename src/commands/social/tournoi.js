@@ -5,6 +5,7 @@ const XPService    = require('../../services/XPService');
 const UserRepository = require('../../database/UserRepository');
 const embedBuilder = require('../../utils/embedBuilder');
 const logger       = require('../../utils/logger');
+const { portoNovoDateParts, portoNovoDayBounds } = require('../../utils/dateTime');
 
 // Inscription par boutons : tour_join_<id> / tour_leave_<id> / tour_start_<id>
 const OPEN_MS = 24 * 3600_000; // inscriptions ouvertes 24 h max
@@ -12,13 +13,82 @@ const OPEN_MS = 24 * 3600_000; // inscriptions ouvertes 24 h max
 // Récompenses de tournoi (bornées)
 const REWARD_XP    = 150;
 const REWARD_COINS = 100;
+const MAX_REWARDED_PER_DAY = 2;
+const MAX_CREATED_PER_DAY = 3;
+
+const FR_DAYS = {
+  dimanche: 0, lundi: 1, mardi: 2, mercredi: 3, jeudi: 4, vendredi: 5, samedi: 6,
+};
+
+/**
+ * Parse une date/heure saisie par un membre (heure Porto-Novo = UTC+1) :
+ * - durée relative : "30m", "2h"
+ * - heure seule : "20h", "20h30", "20:30"
+ * - "demain 20h", "samedi 20h30"
+ * - "DD/MM/YYYY HH:mm" ou ISO
+ */
+function parseTournamentStart(raw, now = Date.now()) {
+  if (!raw) return new Date(now + OPEN_MS);
+  const s = String(raw).trim().toLowerCase();
+  if (!s) return new Date(now + OPEN_MS);
+
+  const rel = s.match(/^(\d+)\s*(m|min|h|j|d)$/);
+  if (rel) {
+    const n = Number(rel[1]);
+    const mult = rel[2].startsWith('m') ? 60_000 : rel[2] === 'h' ? 3600_000 : 86400_000;
+    return new Date(now + n * mult);
+  }
+
+  const p = portoNovoDateParts(new Date(now));
+  const localMidnightUtc = Date.UTC(p.year, p.month - 1, p.day); // minuit UTC de la date locale
+
+  // "demain 20h30" / "samedi 20h" / "20h30" / "20:30"
+  const dayTime = s.match(/^(?:(aujourd'?hui|demain|dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)\s+)?(\d{1,2})\s*(?:h|:)\s*(\d{0,2})$/);
+  if (dayTime) {
+    const dayTok = dayTime[1];
+    const hour = Number(dayTime[2]);
+    const min = dayTime[3] ? Number(dayTime[3]) : 0;
+    if (hour > 23 || min > 59) return null;
+
+    let dayOffset = 0;
+    if (dayTok === 'demain') {
+      dayOffset = 1;
+    } else if (dayTok && dayTok in FR_DAYS) {
+      const curDow = new Date(localMidnightUtc).getUTCDay();
+      dayOffset = (FR_DAYS[dayTok] - curDow + 7) % 7;
+      if (dayOffset === 0) {
+        const candidate = localMidnightUtc - 3600_000 + hour * 3600_000 + min * 60_000;
+        if (candidate <= now) dayOffset = 7;
+      }
+    }
+    let ts = localMidnightUtc - 3600_000 + dayOffset * 86400_000 + hour * 3600_000 + min * 60_000;
+    if (!dayTok && ts <= now) ts += 86400_000;
+    return new Date(ts);
+  }
+
+  // "DD/MM/YYYY HH:mm" ou "DD/MM HHhMM"
+  const frDate = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?:\s+(\d{1,2})\s*(?:h|:)\s*(\d{0,2}))?$/);
+  if (frDate) {
+    const day = Number(frDate[1]);
+    const month = Number(frDate[2]);
+    const year = frDate[3] ? Number(frDate[3]) : p.year;
+    const hour = frDate[4] ? Number(frDate[4]) : 20;
+    const min = frDate[5] ? Number(frDate[5]) : 0;
+    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || min > 59) return null;
+    const ts = Date.UTC(year, month - 1, day) - 3600_000 + hour * 3600_000 + min * 60_000;
+    return isNaN(ts) ? null : new Date(ts);
+  }
+
+  const parsed = new Date(raw);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
 
 function bracketEmbed(t) {
   const players = t.players.map((id, i) => `${i + 1}. <@${id}>`).join('\n') || 'Personne pour l\'instant';
   return embedBuilder.base(0xE74C3C)
     .setTitle(`🏆 TOURNOI — ${t.game}`)
     .setDescription(
-      `**Format :** ${t.format === 'double' ? 'Double élimination' : 'Élimination simple'} · **Équipes de :** ${t.teamSize}\n` +
+      `**Format :** ${t.format === 'double' ? 'Double élimination' : 'Élimination simple'}\n` +
       `**Début :** <t:${Math.floor(t.startsAt.getTime() / 1000)}:R>\n**Max :** ${t.maxPlayers} joueurs\n\n` +
       `**Participants (${t.players.length}/${t.maxPlayers}) :**\n${players}`
     )
@@ -204,19 +274,29 @@ function progressEmbed(t) {
 async function announceChampion(t, client) {
   const champ = t.bracket?.champion;
   if (!champ) return;
+  const { start, end } = portoNovoDayBounds();
+  const rewardedToday = await Tournament.countDocuments({
+    guildId: t.guildId,
+    rewardedAt: { $gte: start, $lt: end },
+  }).catch(() => 0);
+
   const claimed = await Tournament.updateOne(
     { _id: t._id, rewardedAt: null },
     { $set: { rewardedAt: new Date() } }
   ).catch(() => null);
   if (!claimed?.modifiedCount) return;
+
   const guild = client.guilds.cache.get(t.guildId);
   const member = guild ? await guild.members.fetch(champ).catch(() => null) : null;
   const name = member?.user?.username || champ;
-  try {
-    await XPService.addXP(champ, name, REWARD_XP, guild);
-    await UserRepository.addCoins(champ, REWARD_COINS);
-  } catch (e) {
-    logger.warn(`[Tournoi] Récompenses : ${e.message}`);
+  const grantRewards = rewardedToday < MAX_REWARDED_PER_DAY;
+  if (grantRewards) {
+    try {
+      await XPService.addXP(champ, name, REWARD_XP, guild);
+      await UserRepository.addCoins(champ, REWARD_COINS, name);
+    } catch (e) {
+      logger.warn(`[Tournoi] Récompenses : ${e.message}`);
+    }
   }
   const channel = await client.channels.fetch(t.channelId).catch(() => null);
   if (channel?.isTextBased()) {
@@ -227,7 +307,9 @@ async function announceChampion(t, client) {
         .setDescription(
           `**<@${champ}>** remporte **${t.game}** !\n` +
           (runnerUp ? `Finaliste malheureux : <@${runnerUp}>.\n` : '') +
-          `Récompenses : **+${REWARD_XP} XP** et **+${REWARD_COINS} coins**. GG à tous !`
+          (grantRewards
+            ? `Récompenses : **+${REWARD_XP} XP** et **+${REWARD_COINS} coins**. GG à tous !`
+            : `Plafond quotidien de récompenses atteint — gloire éternelle et respect du serveur !`)
         )
         .setTimestamp()],
       allowedMentions: { users: [champ] },
@@ -244,9 +326,8 @@ module.exports = {
       .addStringOption(o => o.setName('jeu').setDescription('Le jeu').setRequired(true))
       .addStringOption(o => o.setName('format').setDescription('Format').setRequired(false)
         .addChoices({ name: 'Élimination simple', value: 'simple' }, { name: 'Double élimination', value: 'double' }))
-      .addIntegerOption(o => o.setName('taille_equipe').setDescription('Joueurs par équipe (1-5)').setRequired(false))
       .addIntegerOption(o => o.setName('max_joueurs').setDescription('Nb max de participants').setRequired(false))
-      .addStringOption(o => o.setName('debut').setDescription('Date/heure de début (ex: "samedi 20h")').setRequired(false)))
+      .addStringOption(o => o.setName('debut').setDescription('Date/heure de début (ex: "samedi 20h", "2h", "25/12 21h")').setRequired(false)))
     .addSubcommand(s => s.setName('match')
       .setDescription('Déclarer le résultat d\'un match en cours')
       .addIntegerOption(o => o.setName('numero').setDescription('Numéro du match (voir le tableau)').setRequired(true))
@@ -265,19 +346,30 @@ module.exports = {
     if (sub === 'creer') {
       const game = interaction.options.getString('jeu').slice(0, 60);
       const format = interaction.options.getString('format') || 'simple';
-      const teamSize = Math.min(Math.max(interaction.options.getInteger('taille_equipe') || 1, 1), 5);
       const maxPlayers = Math.min(Math.max(interaction.options.getInteger('max_joueurs') || 16, 2), 64);
-      // Date : parse simple ou +24h par défaut
       const debutStr = interaction.options.getString('debut');
-      let startsAt = new Date(Date.now() + OPEN_MS);
-      if (debutStr) {
-        const parsed = new Date(debutStr);
-        if (!isNaN(parsed)) startsAt = parsed;
+      const startsAt = parseTournamentStart(debutStr);
+      if (!startsAt || startsAt.getTime() <= Date.now() + 60_000) {
+        return interaction.reply({
+          content: '❌ Date/heure invalide ou déjà passée. Exemples valides : `"samedi 20h"`, `"demain 21h30"`, `"2h"`, `"25/12 20h"`.',
+          flags: MessageFlags.Ephemeral,
+        });
+      }
+      const { start, end } = portoNovoDayBounds();
+      const createdToday = await Tournament.countDocuments({
+        guildId: interaction.guild.id,
+        createdAt: { $gte: start, $lt: end },
+      }).catch(() => 0);
+      if (createdToday >= MAX_CREATED_PER_DAY) {
+        return interaction.reply({
+          content: `❌ Limite quotidienne atteinte (${MAX_CREATED_PER_DAY} tournois créés par jour sur ce serveur).`,
+          flags: MessageFlags.Ephemeral,
+        });
       }
       try { await interaction.deferReply(); } catch { return; }
       const t = await Tournament.create({
         guildId: interaction.guild.id, channelId: interaction.channelId,
-        organizerId: interaction.user.id, game, format, teamSize, maxPlayers, startsAt,
+        organizerId: interaction.user.id, game, format, teamSize: 1, maxPlayers, startsAt,
       });
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(`tour_join_${t._id}`).setLabel('S\'inscrire').setStyle(ButtonStyle.Success).setEmoji('✅'),
@@ -401,3 +493,4 @@ module.exports.progressEmbed = progressEmbed;
 module.exports._onMatchDone = _onMatchDone;
 module.exports._maybeAuto = _maybeAuto;
 module.exports._startLosersBracket = _startLosersBracket;
+module.exports.parseTournamentStart = parseTournamentStart;

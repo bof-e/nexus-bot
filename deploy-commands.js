@@ -17,6 +17,9 @@ if (!TOKEN || !CLIENT_ID) {
   process.exit(1);
 }
 
+// Le déploiement des slash commands n'a besoin ni de MongoDB ni de la config complète
+process.env.SKIP_ENV_CHECK = '1';
+
 // Collecte des commandes
 const commands = [];
 function walkDir(dir) {

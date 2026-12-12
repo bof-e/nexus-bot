@@ -5,6 +5,7 @@ const VoiceSession   = require('../database/models/VoiceSession');
 const UserRepository = require('../database/UserRepository');
 const embedBuilder   = require('../utils/embedBuilder');
 const logger         = require('../utils/logger');
+const { portoNovoMondayKey } = require('../utils/dateTime');
 
 /**
  * Campagne de clans hebdomadaire (fonction 'campagne_clans').
@@ -30,8 +31,7 @@ const DEFAULT_OBJECTIVES = [
 ];
 
 function weekKey(d = new Date()) {
-  const x = new Date(d); x.setDate(x.getDate() - x.getDay() + 1); // lundi
-  return x.toISOString().slice(0, 10);
+  return portoNovoMondayKey(d);
 }
 
 /** Les 7 jours 'YYYY-MM-DD' (heure de Cotonou) de la semaine commencée à weekStart. */

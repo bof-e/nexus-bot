@@ -15,7 +15,7 @@ const BADGE_CATALOG = {
   fighter:      { key: 'fighter',      name: 'Combattant',    emoji: '⚔️', desc: 'Premier duel gagné' },
   champion:     { key: 'champion',     name: 'Champion',      emoji: '🏆', desc: '10 duels gagnés' },
   undefeated: {
-    key: 'undefeated', name: '🔥 Imbattable', emoji: '🔥',
+    key: 'undefeated', name: 'Imbattable', emoji: '🔥',
     desc: 'Remporter 5 duels consécutifs sans défaite',
     shadow: false,
   },

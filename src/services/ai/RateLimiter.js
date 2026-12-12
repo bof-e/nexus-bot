@@ -1,4 +1,5 @@
 const config = require('../../../config');
+const { portoNovoDateKey } = require('../../utils/dateTime');
 
 /**
  * Limitation de débit IA :
@@ -14,7 +15,7 @@ class RateLimiter {
   }
 
   _dayKey() {
-    return new Date().toISOString().slice(0, 10);
+    return portoNovoDateKey();
   }
 
   /**
@@ -52,6 +53,16 @@ class RateLimiter {
     return true;
   }
 
+  /** Vérifie et consomme le quota utilisateur pour les commandes ponctuelles (sans verrou de salon). */
+  consumeUserQuota(userId) {
+    const res = this.check(userId);
+    if (!res.ok) return res;
+    this._cooldowns.set(userId, Date.now());
+    const dayKey = `${this._dayKey()}:${userId}`;
+    this._daily.set(dayKey, (this._daily.get(dayKey) || 0) + 1);
+    return { ok: true };
+  }
+
   release(channelId) {
     this._channels.delete(channelId);
   }
@@ -70,6 +81,11 @@ class RateLimiter {
     const today = this._dayKey();
     for (const k of this._daily.keys()) {
       if (!k.startsWith(today)) this._daily.delete(k);
+    }
+    if (this._dailyNotified) {
+      for (const k of this._dailyNotified) {
+        if (!k.startsWith(today)) this._dailyNotified.delete(k);
+      }
     }
   }
 }

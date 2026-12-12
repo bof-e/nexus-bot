@@ -13,7 +13,10 @@ const DEDUPE_MS = 7 * 86400_000; // même fait pas deux fois par semaine
 
 let client = null;
 
-const nameOf = (id) => client?.guilds?.cache?.first()?.members?.cache?.get(id)?.displayName || 'un membre';
+const nameOf = (id) =>
+  client?.guilds?.cache?.first()?.members?.cache?.get(id)?.user?.username
+  || client?.users?.cache?.get(id)?.username
+  || 'un membre';
 
 /** Écrit un fait de lore si absent depuis 7 j. source = clé de dédup. */
 async function record(guildId, source, text) {

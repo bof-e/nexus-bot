@@ -350,25 +350,61 @@ class InitiativeGovernor {
     }
 
     const channel = await guild.channels.fetch(channelId).catch(() => null);
-    const result = await action.execute(params, { client, guild, channel, occasion });
+    let usedAction = action;
+    let usedParams = params;
+    let usedContent = content;
+    let result = await action.execute(params, { client, guild, channel, occasion });
+
+    // Si l'action choisie (ex: launchEvent) est indisponible au moment d'exécuter,
+    // tenter les candidats suivants compatibles dans la trésorerie.
+    if (result?.skipped && Array.isArray(occasion.candidateActions)) {
+      for (const cand of occasion.candidateActions) {
+        const altAction = this.actions.get(cand.action);
+        if (!altAction || (altAction.id === action.id && JSON.stringify(cand.params || {}) === JSON.stringify(actionParams))) continue;
+        const altParams = cand.params || {};
+        const altContent = await this.renderText(occasion, altAction.id, altParams, named, score) || usedContent;
+        if (!altContent || !voice.validateText(altContent.text, named)) continue;
+        const merged = {
+          ...altParams,
+          text: altContent.text, title: altContent.title || null,
+          channelId, namedUsers: named,
+          facts: { ...(occasion.facts || {}), register: voice.FAMILY_REGISTER[occasion.family] || 'pince' },
+        };
+        if (!altAction.validate(merged)) continue;
+        const altCost = typeof altAction.effectiveCost === 'function' ? altAction.effectiveCost(merged) : altAction.cost;
+        const altCaps = await this.capsOk(guild.id, { cost: altCost });
+        if (!altCaps.ok) continue;
+        const altResult = await altAction.execute(merged, { client, guild, channel, occasion });
+        if (!altResult?.skipped) {
+          usedAction = altAction;
+          usedParams = merged;
+          usedContent = altContent;
+          result = altResult;
+          break;
+        }
+      }
+    }
+
     if (result?.skipped) {
       return InitiativeRepository.markStatus(doc._id, 'skipped', { silenceReason: result.reason || 'action indisponible' });
     }
-    const treasury = result?.treasury || { coins: effCost?.coins || 0, xp: effCost?.xp || 0 };
+    const finalCost = typeof usedAction.effectiveCost === 'function' ? usedAction.effectiveCost(usedParams) : usedAction.cost;
+    const treasury = result?.treasury || { coins: finalCost?.coins || 0, xp: finalCost?.xp || 0 };
     await InitiativeRepository.markStatus(doc._id, 'sent', {
+      action: usedAction.id,
       messageId: result.message?.id || null,
       channelId: result.channelId || channelId,
       sentAt: Date.now(),
       namedUsers: named,
       treasury,
-      llm: { used: !!content.usedLlm },
-      'facts._text': params.text || '',
+      llm: { used: !!usedContent.usedLlm },
+      'facts._text': usedParams.text || '',
     });
 
     // Transparence : une ligne dans le salon de logs
     LogService.log(guild, 'Initiative',
       `${doc.type} → #${channelId} (score ${score})`,
-      `"${(params.text || '').slice(0, 200)}"${doc.llm?.used ? ' [IA]' : ' [gabarit]'}`,
+      `"${(usedParams.text || '').slice(0, 200)}"${usedContent.usedLlm ? ' [IA]' : ' [gabarit]'}`,
       0x5865F2).catch(() => {});
   }
 

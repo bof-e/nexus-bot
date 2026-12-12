@@ -57,7 +57,6 @@ module.exports = {
       });
 
       const embed = ModerationService.warnEmbed({ target, reason: raison, count, sanction });
-      await LogService.logModeration(interaction.guild, interaction.user, target, 'WARN', raison).catch(() => {});
 
       return interaction.editReply({ embeds: [embed] });
     }

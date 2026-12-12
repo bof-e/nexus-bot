@@ -3,6 +3,7 @@ const UserRepository    = require('../../database/UserRepository');
 const Purchase          = require('../../database/models/Purchase');
 const ShadowBadgeService = require('../../services/ShadowBadgeService'); // BUG FIX: import manquant
 const embedBuilder      = require('../../utils/embedBuilder');
+const { portoNovoDateKey } = require('../../utils/dateTime');
 const config            = require('../../../config');
 const logger            = require('../../utils/logger');
 
@@ -146,11 +147,22 @@ module.exports = {
           effectMsg = 'Ton cooldown /daily a été réinitialisé. Bonne pioche !';
         }
 
-        // Enregistrement de l'achat unique
-        if (item.once) await Purchase.create({ discordId: interaction.user.id, itemKey });
+        // Enregistrement de l'achat (unique ou consommable avec quantité)
+        if (item.once) {
+          await Purchase.create({ discordId: interaction.user.id, itemKey, quantity: 1 });
+        } else {
+          await Purchase.findOneAndUpdate(
+            { discordId: interaction.user.id, itemKey },
+            { $inc: { quantity: 1 }, $set: { boughtAt: new Date() } },
+            { upsert: true }
+          );
+        }
 
-        // Shadow badge Baleine : tracker les coins dépensés aujourd'hui
-        const today    = new Date().toISOString().slice(0, 10);
+        // Shadow badge Baleine : tracker les coins dépensés aujourd'hui (purge des jours passés)
+        const today    = portoNovoDateKey();
+        for (const k of _dailySpend.keys()) {
+          if (!k.endsWith(`:${today}`)) _dailySpend.delete(k);
+        }
         const spendKey = `${interaction.user.id}:${today}`;
         const todaySpend = (_dailySpend.get(spendKey) || 0) + item.price;
         _dailySpend.set(spendKey, todaySpend);
@@ -159,7 +171,7 @@ module.exports = {
         logger.info(`[Boutique] ${interaction.user.username} a acheté ${itemKey}`);
       } catch (e) {
         // Remboursement si l'effet a échoué
-        await UserRepository.addCoins(interaction.user.id, item.price);
+        await UserRepository.addCoins(interaction.user.id, item.price, interaction.user.username);
         logger.error(`[Boutique] Erreur lors de l'application de ${itemKey} : ${e.message}`);
         return interaction.editReply({ embeds: [embedBuilder.error('Erreur', 'L\'achat a échoué, tu as été remboursé.')] });
       }

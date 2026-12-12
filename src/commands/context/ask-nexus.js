@@ -25,13 +25,15 @@ module.exports = {
     let typing;
     try {
       typing = setInterval(() => interaction.channel?.sendTyping?.().catch(() => {}), 8000);
-      const reply = await AgentService.respond({
+      const { text: reply, sendConfirmations } = await AgentService.respond({
         channelId: interaction.channelId,
         userText: `<message_cible auteur="${message.author.username.replace(/"/g, '')}">\n${String(message.cleanContent || message.content).replace(/<\//g, '<\\/').slice(0, 4000)}\n</message_cible>\n\nQuestion de ${interaction.user.username} : que penses-tu de ce message ?`,
         context: { username: interaction.user.username, serverName: interaction.guild?.name },
         discordId: interaction.user.id,
         author: interaction.user.username,
         ctx: { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user },
+        saveHistory: false,
+        deferConfirmation: true,
       });
       if (!reply) return interaction.editReply({ content: 'Pas de réponse.' });
       // Réponse éphémère : on la découpe manuellement
@@ -41,6 +43,7 @@ module.exports = {
         if (i === 0) await interaction.editReply({ content: parts[i] });
         else await interaction.followUp({ content: parts[i], flags: MessageFlags.Ephemeral });
       }
+      await sendConfirmations().catch(() => {});
     } catch (e) {
       logger.error(`[CtxMenu] Demander à Nexus : ${e.message}`);
       return interaction.editReply({ content: 'Erreur lors de la génération.' }).catch(() => {});

@@ -16,16 +16,15 @@ module.exports = {
 
     if (sub === 'on') {
       await UserRepository.setSetting('notifications_enabled', '1');
-      return interaction.reply({ ephemeral: true, embeds: [embedBuilder.success('Notifications ON', '🔔 Les messages de présence sont maintenant actifs.')] });
+      return interaction.reply({ flags: MessageFlags.Ephemeral, embeds: [embedBuilder.success('Notifications ON', '🔔 Les messages de présence sont maintenant actifs.')] });
     }
     if (sub === 'off') {
       await UserRepository.setSetting('notifications_enabled', '0');
-      return interaction.reply({ ephemeral: true, embeds: [embedBuilder.success('Notifications OFF', '🔕 Les messages de présence sont désactivés.')] });
+      return interaction.reply({ flags: MessageFlags.Ephemeral, embeds: [embedBuilder.success('Notifications OFF', '🔕 Les messages de présence sont désactivés.')] });
     }
     if (sub === 'status') {
       const enabled = (await UserRepository.getSetting('notifications_enabled')) !== '0';
       return interaction.reply({
-          ephemeral: true,
         embeds: [embedBuilder.base(embedBuilder.COLORS.info)
           .setTitle('🔔 Notifications de présence')
           .setDescription(enabled ? '✅ **Actives** — Les membres reçoivent des messages quand quelqu\'un joue.' : '❌ **Inactives**')

@@ -4,6 +4,7 @@ const ClanRepository     = require('../database/ClanRepository');
 const ContractRepository = require('../database/ContractRepository');
 const BadgeRepository = require('../database/BadgeRepository');
 const { levelFromXP, rankName } = require('../utils/levelCalc');
+const { portoNovoHour } = require('../utils/dateTime');
 const config = require('../../config');
 const logger = require('../utils/logger');
 
@@ -15,7 +16,7 @@ class XPService {
     const user = await UserRepository.findOrCreate(discordId, username);
     const oldLevel = levelFromXP(user.xp);
     // Vérifier boost personnel actif (acheté en boutique)
-    let multiplier = parseFloat(await UserRepository.getSetting('xp_multiplier') || '1');
+    let multiplier = parseFloat(await UserRepository.getSettingCached('xp_multiplier') || '1');
     const boostRaw = await UserRepository.getSetting('xp_boost_' + discordId);
     if (boostRaw) {
       try {
@@ -226,7 +227,7 @@ class XPService {
     const claimed = await UserRepository.claimMessageXPCooldown(discordId, now, cooldownMs);
     if (!claimed) return null;
     const prevMessageAt = claimed.lastMessageXP || null;
-    const res = await this.addXP(discordId, username, config.xp.firstMessageDay, guild);
+    const res = await this.addXP(discordId, username, config.xp.perMessage ?? config.xp.firstMessageDay ?? 5, guild);
     res.prevMessageAt = prevMessageAt;
     return res;
   }
@@ -244,8 +245,8 @@ class XPService {
       newBadges.push(catalog['marathon']);
     }
 
-    // Session nocturne
-    const hour = new Date().getHours();
+    // Session nocturne (heure Africa/Porto-Novo)
+    const hour = portoNovoHour();
     if (hour >= 0 && hour < 5 && await BadgeRepository.award(discordId, 'nocturnal')) {
       newBadges.push(catalog['nocturnal']);
     }

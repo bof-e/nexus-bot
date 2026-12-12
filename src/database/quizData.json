@@ -1565,7 +1565,8 @@
     "rarity": "Epic",
     "type": "multiple_choice",
     "question": "Dans Honkai Star Rail, lequel de ces personnages de la Voie de l'Harmonie possède un ultime qui n'applique PAS un buff direct de Vitesse (SPD) ou d'Avance d'action à toute l'équipe ? 🎼",
-    "answer": "C) Robin (Son ultime augmente l'ATQ et fait immédiatement agir les alliés *à l'activation*, mais l'état de l'ultime lui-même fixe sa propre vitesse à 90 sans buffer la statistique SPD brute de l'équipe durant son chant)",
+    "answer": "C) Robin",
+    "explanation": "Son ultime augmente l'ATQ et fait immédiatement agir les alliés *à l'activation*, mais l'état de l'ultime lui-même fixe sa propre vitesse à 90 sans buffer la statistique SPD brute de l'équipe durant son chant",
     "options": [
       "A) Asta",
       "B) Sparkle",
@@ -1597,7 +1598,8 @@
     "rarity": "Epic",
     "type": "multiple_choice",
     "question": "Dans Wuthering Waves, quelle statistique secondaire sur les Échos est absolument indispensable pour maximiser les dégâts de Jiyan pendant son ultime ? 🐉",
-    "answer": "A) Heavy Attack DMG Boost (Car ses attaques sous forme de dragon sont considérées comme des attaques lourdes)",
+    "answer": "A) Heavy Attack DMG Boost (Bonus de dégâts d'attaque lourde)",
+    "explanation": "Car ses attaques sous forme de dragon sont considérées comme des attaques lourdes",
     "options": [
       "A) Heavy Attack DMG Boost (Bonus de dégâts d'attaque lourde)",
       "B) Basic Attack DMG Boost (Bonus de dégâts d'attaque normale)",
@@ -1613,7 +1615,8 @@
     "rarity": "Epic",
     "type": "multiple_choice",
     "question": "Dans Rocket League, comment appelle-t-on la mécanique extrêmement difficile consistant à réinitialiser son saut (flip) en touchant le plafond avec les 4 roues avant de tomber sans sauter ? 🏎️",
-    "answer": "A) Ceiling Shot (Le fait de tomber du plafond garde le saut indéfiniment, à ne pas confondre avec le Flip Reset où l'on touche la balle)",
+    "answer": "A) Ceiling Shot",
+    "explanation": "Le fait de tomber du plafond garde le saut indéfiniment, à ne pas confondre avec le Flip Reset où l'on touche la balle",
     "options": [
       "A) Ceiling Shot",
       "B) Flip Reset",
@@ -1629,7 +1632,8 @@
     "rarity": "Epic",
     "type": "multiple_choice",
     "question": "Sur Trackmania, quel est le nom technique donné à la perte d'adhérence brutale provoquée lorsqu'on tourne trop fort à très haute vitesse sur une surface d'asphalte pure ? 🏎️",
-    "answer": "A) Speed Slide (Ou l'art de gérer l'angle pour gagner de la vitesse sans perdre le contrôle)",
+    "answer": "A) Speed Slide (Noslide)",
+    "explanation": "Ou l'art de gérer l'angle pour gagner de la vitesse sans perdre le contrôle",
     "options": [
       "A) Speed Slide (Noslide)",
       "B) Drift Bug",
@@ -1677,7 +1681,7 @@
     "rarity": "Epic",
     "type": "multiple_choice",
     "question": "Dans Assassin's Creed, comment se nomme le groupe de scientifiques et de précurseurs de la Première Civilisation (Isus) qui ont créé les Fragments d'Éden ? 🏛️",
-    "answer": "C) Ceux qui étaient là avant (The Ones Who Came Before)",
+    "answer": "C) Ceux qui étaient là avant (Ceux de la première fois)",
     "options": [
       "A) La Cabale",
       "B) Les Instruments de la Volonté Première",
@@ -1757,7 +1761,8 @@
     "rarity": "Epic",
     "type": "multiple_choice",
     "question": "Quel jeu gacha historique a popularisé le terme \"Spaghetti Code\" en raison de ses maintenances de plus de 24 heures et de ses bugs visuels à répétition à ses débuts en 2015 ? 📱",
-    "answer": "A) Fate/Grand Order (et sa célèbre maintenance légendaire du lancement)",
+    "answer": "A) Fate/Grand Order",
+    "explanation": "et sa célèbre maintenance légendaire du lancement",
     "options": [
       "A) Fate/Grand Order",
       "B) Summoners War",

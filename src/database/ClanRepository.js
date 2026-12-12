@@ -11,6 +11,8 @@ function _dayKey() {
 }
 
 class ClanRepository {
+  static MAX_MEMBERS = 30;
+
   async create(ownerId, name, tag, description) {
     return Clan.create({ name, tag: tag.toUpperCase(), ownerId, members: [ownerId], description });
   }
@@ -28,6 +30,26 @@ class ClanRepository {
     return Clan.findByIdAndUpdate(
       clanId, { $pull: { members: discordId } }, { new: true }
     );
+  }
+  /** Transfert de direction : le nouveau chef doit déjà être membre. */
+  async transfer(clanId, fromId, toId) {
+    return Clan.findOneAndUpdate(
+      { _id: clanId, ownerId: fromId, members: toId },
+      { $set: { ownerId: toId } },
+      { new: true }
+    );
+  }
+  /** Retire un membre ; si c'était le chef, promeut le premier membre restant. */
+  async removeMember(clanId, discordId) {
+    const clan = await Clan.findById(clanId);
+    if (!clan) return null;
+    clan.members = clan.members.filter(id => id !== discordId);
+    if (clan.ownerId === discordId) {
+      if (clan.members.length) clan.ownerId = clan.members[0];
+      else { await clan.deleteOne(); return { dissolved: true, clan }; }
+    }
+    await clan.save();
+    return { dissolved: false, clan };
   }
   async addXP(clanId, amount) {
     // Accumulateur journalier (course des clans) — flush groupé par le cron

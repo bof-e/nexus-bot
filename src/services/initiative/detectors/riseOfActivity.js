@@ -15,8 +15,8 @@ async function evaluate(situation, ctx) {
     targets: {},
     facts: { ratio: situation.ratio, authors: situation.authors, voice: situation.voice },
     candidateActions: [
-      { action: 'launchEvent', params: { eventId: 'boss_raid' } },
-      { action: 'launchEvent', params: { eventId: 'xp_rush' } },
+      { action: 'launchEvent', params: { eventId: 'boss_raid', occasionType: 'hot.raid' } },
+      { action: 'launchEvent', params: { eventId: 'xp_rush', occasionType: 'hot.xp_rush' } },
       { action: 'say', params: { occasionType: 'hot.raid' } },
     ],
     expiresAt: now + 15 * 60_000,

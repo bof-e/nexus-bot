@@ -1,5 +1,6 @@
 const { ContextMenuCommandBuilder, ApplicationCommandType, MessageFlags } = require('discord.js');
 const LLMService = require('../../services/ai/LLMService');
+const RateLimiter = require('../../services/ai/RateLimiter');
 const WebSearchService = require('../../services/WebSearchService');
 const logger    = require('../../utils/logger');
 
@@ -9,6 +10,10 @@ module.exports = {
     .setType(ApplicationCommandType.Message),
 
   async execute(interaction) {
+    const rl = RateLimiter.consumeUserQuota(interaction.user.id);
+    if (!rl.ok) {
+      return interaction.editReply({ content: rl.reason === 'daily_limit' ? RateLimiter.dailyLimitMessage() : 'Un peu de patience avant la prochaine analyse.' });
+    }
     try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
     const message = interaction.targetMessage;
     const content = message.cleanContent || message.content || '';

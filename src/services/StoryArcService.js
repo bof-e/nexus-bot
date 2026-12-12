@@ -7,6 +7,7 @@
  */
 const StoryArc = require('../database/models/StoryArc');
 const MemoryItem = require('../database/models/MemoryItem');
+const User = require('../database/models/User');
 const voice = require('./initiative/voice');
 const logger = require('../utils/logger');
 
@@ -21,15 +22,18 @@ const ARCHETYPES = [
   { name: 'Le Rat des Salles Vocales', epithet: 'il était là quand personne ne parlait' },
 ];
 
-/** Nom du boss : dérivé du lore le plus récent, sinon archétype au hasard. */
+/** Nom du boss : dérivé du lore si le membre a consenti, sinon archétype au hasard. */
 async function nameFromLore(guildId) {
   const lore = await MemoryItem.findOne({ guildId, kind: 'lore' })
     .sort({ createdAt: -1 }).select('text source').lean().catch(() => null);
   if (lore?.text) {
-    // « Lore serveur : message culte de X — … » → on extrait le pseudo
+    // « Lore serveur : message culte de X — … » → vérifier consentement + non opt-out
     const m = lore.text.match(/culte de ([\w'-]{2,24})/);
     if (m) {
-      return { name: `Le Fantôme de ${m[1]}`, epithet: 'une anecdote devenue entité', loreSource: lore.source || '' };
+      const u = await User.findOne({ username: m[1] }).select('memoryConsent initiativeOptOut').lean().catch(() => null);
+      if (u?.memoryConsent && !u?.initiativeOptOut) {
+        return { name: `Le Fantôme de ${m[1]}`, epithet: 'une anecdote devenue entité', loreSource: lore.source || '' };
+      }
     }
     const a = ARCHETYPES[Math.floor(Math.random() * ARCHETYPES.length)];
     return { ...a, loreSource: lore.source || '' };

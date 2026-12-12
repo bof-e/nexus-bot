@@ -31,7 +31,13 @@ module.exports = {
       .setDescription(params.text || `${params.n || 3} joueurs sur **${params.game}** — quelqu'un lance l'annonce ?`)
       .setTimestamp();
 
-    const gameB64 = Buffer.from(String(params.game).slice(0, 60), 'utf8').toString('base64url');
+    // Discord limite customId à 100 caractères : on borne à 68 octets UTF-8 avant base64url (≤ 92 car. + 5 = 97)
+    let gameSlice = '';
+    for (const ch of String(params.game)) {
+      if (Buffer.byteLength(gameSlice + ch, 'utf8') > 68) break;
+      gameSlice += ch;
+    }
+    const gameB64 = Buffer.from(gameSlice, 'utf8').toString('base64url');
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId(`ilfg:${gameB64}`)

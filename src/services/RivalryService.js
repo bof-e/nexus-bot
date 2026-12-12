@@ -1,4 +1,5 @@
 const Rivalry = require('../database/models/Rivalry');
+const { portoNovoDateKey } = require('../utils/dateTime');
 
 function pairKey(a, b) {
   return a < b ? { userA: a, userB: b, aIsA: true } : { userA: b, userB: a, aIsA: false };
@@ -7,7 +8,7 @@ function pairKey(a, b) {
 /** Réserve une récompense de duel pour une paire, au plus trois fois par jour. */
 async function claimDuelReward(guildId, player1Id, player2Id, maxPerDay = 3) {
   const { userA, userB } = pairKey(player1Id, player2Id);
-  const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Porto-Novo' });
+  const day = portoNovoDateKey();
   let doc = await Rivalry.findOneAndUpdate(
     { guildId, userA, userB, rewardDay: day, rewardCount: { $lt: maxPerDay } },
     { $inc: { rewardCount: 1 } },

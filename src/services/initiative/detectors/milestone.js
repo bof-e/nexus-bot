@@ -40,7 +40,7 @@ async function evaluate(situation, ctx) {
         seen.add(key);
         occasions.push(mkOccasion({
           type: 'territory.captured', dedupeKey: key, relevance: 0.7,
-          facts: { tag: d.tag || '???', clanName: d.clanName || d.name || 'inconnu' },
+          facts: { tag: d.tag || '???', oldTag: d.oldTag || null, clanName: d.clanName || d.name || 'inconnu' },
           targets: { clanIds: evt.clanIds || [] },
         }));
       }

@@ -1,10 +1,9 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-const UserRepository = require('../../database/UserRepository');
-const embedBuilder   = require('../../utils/embedBuilder');
+const UserRepository  = require('../../database/UserRepository');
+const CooldownManager = require('../../services/CooldownManager');
+const embedBuilder    = require('../../utils/embedBuilder');
 
-const FACES = ['🪙 Face', '🦅 Pile'];
 const COOLDOWN_MS = 30_000;
-const _cd = new Map();
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -15,10 +14,10 @@ module.exports = {
     .addIntegerOption(o => o.setName('mise').setDescription('Coins à miser (0 = gratuit)').setMinValue(0).setMaxValue(5000).setRequired(false)),
 
   async execute(interaction) {
-    // Cooldown 30s
-    const last = _cd.get(interaction.user.id) || 0;
-    if (Date.now() - last < COOLDOWN_MS) {
-      const remaining = Math.ceil((COOLDOWN_MS - (Date.now() - last)) / 1000);
+    // Cooldown atomique et persistant (30s)
+    const cd = await CooldownManager.claimPersistent(`coinflip:${interaction.user.id}`, COOLDOWN_MS);
+    if (!cd.ok) {
+      const remaining = Math.ceil(cd.remainingMs / 1000);
       return interaction.reply({ embeds: [embedBuilder.error('Cooldown', `Encore **${remaining}s** avant de relancer.`)], flags: MessageFlags.Ephemeral });
     }
 
@@ -26,7 +25,8 @@ module.exports = {
     const mise  = interaction.options.getInteger('mise') ?? 0;
 
     try { await interaction.deferReply(); } catch { return; }
-    _cd.set(interaction.user.id, Date.now());
+
+    await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
 
     // Débit atomique juste après le defer — spendCoins filtre sur coins >= mise
     if (mise > 0) {
@@ -51,7 +51,7 @@ module.exports = {
     let gainText = '';
     if (mise > 0) {
       if (win) {
-        await UserRepository.addCoins(interaction.user.id, mise * 2);
+        await UserRepository.addCoins(interaction.user.id, mise * 2, interaction.user.username);
         gainText = `\n💰 Tu remportes **+${mise} 🪙** (mise rendue + gain) !`;
       } else {
         gainText = `\n💸 Tu perds **-${mise} 🪙**.`;

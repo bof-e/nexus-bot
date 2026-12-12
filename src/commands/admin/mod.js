@@ -8,7 +8,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('mod')
     .setDescription('Commandes de modération avancées (Admin)')
-    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
+    .setDMPermission(false)
 
     // /mod ban
     .addSubcommand(sub =>
@@ -88,12 +88,25 @@ module.exports = {
       }
     }
 
-    // Pour ban, kick, timeout, on a besoin d'un deferReply
+    // Pour ban, kick, timeout, history, unban, on a besoin d'un deferReply
     try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
 
-    const targetUser = interaction.options.getUser('membre');
     const raison = interaction.options.getString('raison') || 'Aucune raison spécifiée';
-    const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
+
+    if (sub === 'unban') {
+      try {
+        const id = interaction.options.getString('id').trim();
+        await interaction.guild.members.unban(id, `${interaction.user.username}: ${raison}`);
+        await LogService.logModeration(interaction.guild, interaction.user, { id, username: id }, 'UNBAN', raison);
+        return interaction.editReply({ embeds: [embedBuilder.success('Débanni', `L'utilisateur avec l'ID \`${id}\` a été débanni.`)] });
+      } catch (err) {
+        logger.error(`[Mod] Erreur execution unban: ${err.message}`);
+        return interaction.editReply({ embeds: [embedBuilder.error('Erreur', `L'action a échoué : ${err.message}`)] });
+      }
+    }
+
+    const targetUser = interaction.options.getUser('membre');
+    const member = targetUser ? await interaction.guild.members.fetch(targetUser.id).catch(() => null) : null;
 
     if (!member) {
       return interaction.editReply({ embeds: [embedBuilder.error('Erreur', 'Membre introuvable sur ce serveur.')] });
@@ -157,13 +170,6 @@ module.exports = {
         }
 
         return interaction.editReply({ embeds: [embed] });
-      }
-
-      if (sub === 'unban') {
-        const id = interaction.options.getString('id');
-        await interaction.guild.members.unban(id, raison);
-        await LogService.logModeration(interaction.guild, interaction.user, { id }, 'UNBAN', raison);
-        return interaction.editReply({ embeds: [embedBuilder.success('Débanni', `L'utilisateur avec l'ID \`${id}\` a été débanni.`)] });
       }
     } catch (err) {
       logger.error(`[Mod] Erreur execution ${sub}: ${err.message}`);

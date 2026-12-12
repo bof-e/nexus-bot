@@ -2,7 +2,7 @@
 const config = require('../config');
 const logger = require('./utils/logger');
 
-logger.info('🚀 Démarrage de Nexus Bot v2...');
+logger.info(`🚀 Démarrage de Nexus Bot v${require('../package.json').version}...`);
 
 // Une promesse rejetée hors d'un handler (collecteurs, boutons, tâches de fond)
 // ne doit jamais faire disparaître le bot sans trace exploitable.

@@ -83,7 +83,11 @@ module.exports = {
       if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
         return interaction.editReply({ embeds: [embedBuilder.error('Permission refusée', 'Cette commande est réservée aux administrateurs.')] });
       }
-      const podium = await SeasonRepository.endSeason(season);
+      const result = await SeasonRepository.endSeason(season, interaction.guild);
+      if (result.alreadyEnded) {
+        return interaction.editReply({ embeds: [embedBuilder.error('Saison', `La saison ${season} est déjà clôturée.`)] });
+      }
+      const podium = result.podium || [];
       const newSeason = season + 1;
 
       const podiumText = podium.map((e, i) => {

@@ -51,7 +51,7 @@ module.exports = {
       const amount = Math.floor(Math.random() * (150 - 50 + 1)) + 50; // 50-150 coins
       const scenario = WORK_SCENARIOS[Math.floor(Math.random() * WORK_SCENARIOS.length)];
 
-      await UserRepository.addCoins(interaction.user.id, amount);
+      await UserRepository.addCoins(interaction.user.id, amount, interaction.user.username);
 
       const embed = embedBuilder.base(0x2ECC71)
         .setTitle('💼 Travail terminé')
@@ -76,6 +76,12 @@ module.exports = {
       await UserRepository.findOrCreate(interaction.user.id, interaction.user.username);
       const result = await UserRepository.transferCoins(interaction.user.id, target.id, amount, target.username);
       if (!result.success) {
+        if (result.reason === 'daily_limit') {
+          return interaction.reply({
+            content: `❌ Plafond quotidien de virement atteint (**${result.dailyLimit} 🪙/jour**). Il te reste **${result.remainingLimit} 🪙** transférable(s) aujourd'hui.`,
+            flags: MessageFlags.Ephemeral,
+          });
+        }
         if (result.error) {
           return interaction.reply({ content: '❌ Le virement a échoué ; tes coins ont été recrédités.', flags: MessageFlags.Ephemeral });
         }
@@ -85,11 +91,14 @@ module.exports = {
 
       const embed = embedBuilder.base(0xF1C40F)
         .setTitle('💸 Virement effectué')
-        .setDescription(`Tu as envoyé **${amount} coins** à <@${target.id}>.`)
+        .setDescription(
+          `Tu as envoyé **${amount} coins** à <@${target.id}>` +
+          (result.tax ? ` (**${result.netAmount} 🪙** reçus après taxe de **${result.tax} 🪙**).` : '.')
+        )
         .addFields(
           { name: 'De', value: `<@${interaction.user.id}>`, inline: true },
           { name: 'À', value: `<@${target.id}>`, inline: true },
-          { name: 'Montant', value: `${amount} 🪙`, inline: true }
+          { name: 'Reçu', value: `${result.netAmount} 🪙`, inline: true }
         )
         .setTimestamp();
 

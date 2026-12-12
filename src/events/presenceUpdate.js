@@ -63,14 +63,18 @@ async function _announceGame(channel, kind, game, embed) {
 module.exports = {
   name: 'presenceUpdate',
   async execute(oldPresence, newPresence, client) {
-    const notificationsEnabled = (await UserRepository.getSetting('notifications_enabled')) !== '0';
-
     const user = newPresence?.user || oldPresence?.user;
     if (!user || user.bot) return;
 
     const oldGame = oldPresence?.activities?.find(a => a.type === 0);
     const newGame = newPresence?.activities?.find(a => a.type === 0);
 
+    const isStart  = !oldGame && newGame;
+    const isStop   = oldGame && !newGame;
+    const isSwitch = oldGame && newGame && oldGame.name !== newGame.name;
+    if (!isStart && !isStop && !isSwitch) return;
+
+    const notificationsEnabled = (await UserRepository.getSettingCached('notifications_enabled')) !== '0';
     const channelId = config.channels.gaming;
 
     // Fetch du canal uniquement si les notifications sont activées
@@ -86,7 +90,7 @@ module.exports = {
     const guild = newPresence?.guild || oldPresence?.guild;
 
     try {
-      if (!oldGame && newGame) {
+      if (isStart) {
         if (_isDuplicate(`${user.id}:start:${newGame.name}`)) return;
 
         await UserRepository.findOrCreate(user.id, user.username);
@@ -106,13 +110,10 @@ module.exports = {
 
         if (notificationsEnabled) await _announceGame(channel, 'start', newGame.name, embed);
 
-      } else if (oldGame && !newGame) {
+      } else if (isStop) {
         if (_isDuplicate(`${user.id}:stop:${oldGame.name}`)) return;
 
-        const duration = await GameRepository.endSession(user.id, oldGame.name);
-        try { require('../services/NexusBus').publish('game.stopped', { guildId: guild?.id || null, actors: [user.id], data: { game: oldGame.name, duration } }); } catch {}
-        const userStats = await GameRepository.getUserGameStats(user.id);
-        const totalForGame = userStats[oldGame.name] || 0;
+        const { duration } = await _closeSession(user, oldGame.name, guild, channel, notificationsEnabled);
         const durationStr = _formatDuration(duration);
 
         const description = randomResponses.get('stopPlaying', null, {
@@ -129,49 +130,14 @@ module.exports = {
 
         if (notificationsEnabled) await _announceGame(channel, 'stop', oldGame.name, embed);
 
-        // XP proportionnel : cap = maxPerHourPlaying × nombre d'heures (au plafond)
-        // Ex : session 2h → max 120 XP, session 10min → max 60 XP
-        const rawXP    = Math.floor((duration / 60) * config.xp.perMinutePlaying);
-        const hoursCap = Math.max(1, Math.ceil(duration / 3600));
-        const xpEarned = Math.min(rawXP, config.xp.maxPerHourPlaying * hoursCap);
-        if (xpEarned > 0) {
-          await XPService.progressMission(user.id, user.username, 'game_minutes', Math.floor(duration / 60), guild);
-          const result = await XPService.addXP(user.id, user.username, xpEarned, guild);
-        }
-
-        const newBadges = await XPService.checkGameBadges(user.id, totalForGame);
-        // BUG FIX: vérifier que channel est non-null avant d'envoyer les badges
-        if (notificationsEnabled && channel) {
-          for (const badge of newBadges) {
-            const badgeEmbed = new EmbedBuilder()
-              .setColor(0xEF9F27)
-              .setDescription(`🏅 **${user.username}** a débloqué le badge **${badge.emoji} ${badge.name}** ! *${badge.desc}*`)
-              .setThumbnail(user.displayAvatarURL({ size: 64 }))
-              .setTimestamp();
-            await channel.send({ embeds: [badgeEmbed] }).catch(err => logger.warn('[Presence] Envoi badge impossible : ' + err.message));
-          }
-        }
-
-      } else if (oldGame && newGame && oldGame.name !== newGame.name) {
+      } else if (isSwitch) {
         if (_isDuplicate(`${user.id}:switch:${oldGame.name}:${newGame.name}`)) return;
 
-        // Terminer l'ancienne session ET calculer l'XP (même logique que stop)
-        const switchDuration = await GameRepository.endSession(user.id, oldGame.name);
+        await _closeSession(user, oldGame.name, guild, channel, notificationsEnabled);
         await GameRepository.startSession(user.id, newGame.name);
         try {
-          const NexusBus = require('../services/NexusBus');
-          NexusBus.publish('game.stopped', { guildId: guild?.id || null, actors: [user.id], data: { game: oldGame.name, duration: switchDuration } });
-          NexusBus.publish('game.started', { guildId: guild?.id || null, actors: [user.id], data: { game: newGame.name } });
+          require('../services/NexusBus').publish('game.started', { guildId: guild?.id || null, actors: [user.id], data: { game: newGame.name } });
         } catch {}
-
-        // XP pour la session de l'ancien jeu (même formule que stop)
-        const switchRawXP    = Math.floor((switchDuration / 60) * config.xp.perMinutePlaying);
-        const switchHoursCap = Math.max(1, Math.ceil(switchDuration / 3600));
-        const switchXP       = Math.min(switchRawXP, config.xp.maxPerHourPlaying * switchHoursCap);
-        if (switchXP > 0) {
-          await XPService.progressMission(user.id, user.username, 'game_minutes', Math.floor(switchDuration / 60), guild);
-          const switchResult = await XPService.addXP(user.id, user.username, switchXP, guild);
-        }
 
         const description = randomResponses.get('switchGame', null, {
           user: user.username,
@@ -192,6 +158,34 @@ module.exports = {
     }
   },
 };
+
+async function _closeSession(user, gameName, guild, channel, notificationsEnabled) {
+  const duration = await GameRepository.endSession(user.id, gameName);
+  try { require('../services/NexusBus').publish('game.stopped', { guildId: guild?.id || null, actors: [user.id], data: { game: gameName, duration } }); } catch {}
+
+  const rawXP    = Math.floor((duration / 60) * config.xp.perMinutePlaying);
+  const hoursCap = Math.max(1, Math.ceil(duration / 3600));
+  const xpEarned = Math.min(rawXP, config.xp.maxPerHourPlaying * hoursCap);
+  if (xpEarned > 0) {
+    await XPService.progressMission(user.id, user.username, 'game_minutes', Math.floor(duration / 60), guild);
+    await XPService.addXP(user.id, user.username, xpEarned, guild);
+  }
+
+  const userStats = await GameRepository.getUserGameStats(user.id);
+  const totalAllGames = Object.values(userStats).reduce((sum, sec) => sum + (sec || 0), 0);
+  const newBadges = await XPService.checkGameBadges(user.id, totalAllGames);
+  if (notificationsEnabled && channel) {
+    for (const badge of newBadges) {
+      const badgeEmbed = new EmbedBuilder()
+        .setColor(0xEF9F27)
+        .setDescription(`🏅 **${user.username}** a débloqué le badge **${badge.emoji} ${badge.name}** ! *${badge.desc}*`)
+        .setThumbnail(user.displayAvatarURL({ size: 64 }))
+        .setTimestamp();
+      await channel.send({ embeds: [badgeEmbed] }).catch(err => logger.warn('[Presence] Envoi badge impossible : ' + err.message));
+    }
+  }
+  return { duration };
+}
 
 // Les level-up et badges XP sont annoncés par l'Announcer via le bus
 // (level.up / badge.awarded publiés par XPService.addXP). Ici il ne reste

@@ -1,4 +1,5 @@
 const WarnRepository = require('../database/WarnRepository');
+const Warning        = require('../database/models/Warning');
 const LogService     = require('./LogService');
 const embedBuilder   = require('../utils/embedBuilder');
 const logger         = require('../utils/logger');
@@ -19,6 +20,7 @@ class ModerationService {
     );
 
     logger.info(`[Warn] ${moderator.username} → ${target.username} (${count} warns) : ${reason}`);
+    await LogService.logModeration(guild, moderator, target, 'WARN', reason).catch(() => {});
 
     if (sanction?.action === 'mute') {
       try {
@@ -40,6 +42,13 @@ class ModerationService {
     minutes = Math.min(Math.max(Number(minutes) || 1, 1), 40320);
     const member = await guild.members.fetch(target.id);
     await member.timeout(minutes * 60 * 1000, `${moderator.username}: ${reason}`);
+    await Warning.create({
+      discordId: target.id,
+      guildId: guild.id,
+      reason: `Timeout (${minutes}m) : ${reason}`,
+      moderator: moderator.id,
+      type: 'timeout',
+    }).catch(() => {});
     await LogService.logModeration(guild, moderator, target, `TIMEOUT (${minutes}m)`, reason);
     logger.info(`[Mod] TIMEOUT : ${target.username} (${minutes}min) par ${moderator.username}. Raison: ${reason}`);
     return { minutes };

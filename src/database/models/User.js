@@ -23,6 +23,8 @@ const userSchema = new mongoose.Schema({
   initiativeOptOut:   { type: Boolean, default: false }, // « ne plus me cibler » (gouverneur)
   memoryConsent:   { type: Boolean, default: false },
   memoryAsked:     { type: Boolean, default: false }, // proposition unique de consentement
+  transferDay:       { type: String, default: '' },
+  transferAmountDay: { type: Number, default: 0 },
   createdAt:     { type: Number, default: () => Date.now() }
 });
 

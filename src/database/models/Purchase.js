@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const purchaseSchema = new mongoose.Schema({
   discordId: { type: String, required: true },
   itemKey:   { type: String, required: true },
+  quantity:  { type: Number, default: 1 },
   boughtAt:  { type: Date,   default: Date.now },
 }, { timestamps: false });
 

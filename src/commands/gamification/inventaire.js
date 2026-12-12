@@ -49,8 +49,9 @@ module.exports = {
     } else {
       const lines = purchases.map(p => {
         const label = ITEM_LABELS[p.itemKey] ?? p.itemKey;
+        const qty   = (p.quantity || 1) > 1 ? ` ×${p.quantity}` : '';
         const date  = new Date(p.boughtAt).toLocaleDateString('fr-FR');
-        return `• ${label} — *${date}*`;
+        return `• ${label}${qty} — *${date}*`;
       });
       embed.addFields({ name: `🛒 Historique (${purchases.length})`, value: lines.join('\n') });
     }

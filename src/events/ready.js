@@ -54,9 +54,15 @@ module.exports = {
       logger.error(`[Ready] Erreur restauration sondages actifs : ${e.message}`);
     }
 
+    try {
+      await require('../services/CooldownManager').restore();
+    } catch (e) {
+      logger.warn(`[Ready] Erreur restauration cooldowns : ${e.message}`);
+    }
+
     // Statut du bot
     client.user.setPresence({
-      activities: [{ name: '/aide | Nexus v2', type: 2 }],
+      activities: [{ name: '/aide | Nexus v3', type: 2 }],
       status: 'online',
     });
 

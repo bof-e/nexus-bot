@@ -1,3 +1,4 @@
+const config = require('../../config');
 const logger = require('../utils/logger');
 
 /**
@@ -12,9 +13,9 @@ const logger = require('../utils/logger');
  */
 class WebSearchService {
   constructor() {
-    this.googleKey = process.env.GOOGLE_CSE_KEY  || null;
-    this.googleCse = process.env.GOOGLE_CSE_ID   || null;
-    this.serpKey   = process.env.SERP_API_KEY    || null;
+    this.googleKey = config.ai.googleCseKey || null;
+    this.googleCse = config.ai.googleCseId  || null;
+    this.serpKey   = config.ai.serpApiKey   || null;
   }
 
   get isAvailable() {

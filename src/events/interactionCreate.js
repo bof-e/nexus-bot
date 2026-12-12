@@ -111,8 +111,16 @@ module.exports = {
       return;
     }
 
-    // ── Modals (ex: /kb ajouter) ─────────────────────────────────────
+    // ── Modals (ex: /kb ajouter, /tribunal) ──────────────────────────
     if (interaction.isModalSubmit?.()) {
+      if (interaction.customId.startsWith('tribunal_modal_')) {
+        try {
+          await tribunalCommand.handleModal(interaction);
+        } catch (error) {
+          logger.error(`[Modal] Tribunal : ${error.message}`);
+        }
+        return;
+      }
       const command = client.commands?.get('kb');
       if (command?.handleModal) {
         try {
@@ -161,7 +169,7 @@ module.exports = {
       await command.execute(interaction, client);
       
       // On ne définit le cooldown que si la commande a réussi
-      if (cooldownSecs) CooldownManager.set(cooldownKey, interaction.user.id);
+      if (cooldownSecs) CooldownManager.set(cooldownKey, interaction.user.id, cooldownSecs);
     } catch (error) {
       // Si l'interaction a déjà été répondue (Unknown interaction / Already acknowledged),
       // on évite de tenter une réponse qui ferait crasher le bot.

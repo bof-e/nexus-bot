@@ -18,6 +18,29 @@ function startServer(client) {
     return crypto.timingSafeEqual(Buffer.from(received), Buffer.from(expected));
   };
 
+  // Rate limiting simple en mémoire (60 req/min par IP) sur les routes sensibles
+  const _rateHits = new Map();
+  let _lastRateCleanup = 0;
+  const rateLimit = (req, res, next) => {
+    const now = Date.now();
+    if (now - _lastRateCleanup > 5 * 60_000) {
+      _lastRateCleanup = now;
+      for (const [ip, e] of _rateHits) if (now > e.resetAt) _rateHits.delete(ip);
+    }
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    let entry = _rateHits.get(ip);
+    if (!entry || now > entry.resetAt) {
+      entry = { count: 0, resetAt: now + 60_000 };
+      _rateHits.set(ip, entry);
+    }
+    entry.count++;
+    if (entry.count > 60) return res.status(429).json({ error: 'Trop de requêtes' });
+    next();
+  };
+
+  // Cache 60 s pour /leaderboard
+  let _leaderboardCache = { html: null, at: 0 };
+
   app.get('/', (req, res) => {
     res.status(200).send('Nexus Bot is alive!');
   });
@@ -36,9 +59,12 @@ function startServer(client) {
     res.sendFile(require('path').join(__dirname, 'server', 'dashboard.html'));
   });
 
-  // Leaderboard : données communautaires réservées aux administrateurs.
-  app.get('/leaderboard', async (req, res) => {
+  // Leaderboard : données communautaires réservées aux administrateurs, avec cache 60 s et rate-limit.
+  app.get('/leaderboard', rateLimit, async (req, res) => {
     if (!adminOk(req)) return res.status(401).send('Unauthorized');
+    if (_leaderboardCache.html && Date.now() - _leaderboardCache.at < 60_000) {
+      return res.send(_leaderboardCache.html);
+    }
     try {
       const topUsers = await UserRepository.topByXP(15);
       const entries = topUsers.map(u => ({
@@ -71,7 +97,7 @@ function startServer(client) {
         </tr>`
       ).join('');
 
-      res.send(`<!DOCTYPE html>
+      const html = `<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -116,9 +142,11 @@ function startServer(client) {
     <thead><tr><th>#</th><th>Joueur</th><th>Niveau</th><th>XP</th><th>Rang</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
-  <footer>Mis à jour en temps réel · Nexus Bot v2</footer>
+  <footer>Mis à jour en temps réel · Nexus Bot v3.0</footer>
 </body>
-</html>`);
+</html>`;
+      _leaderboardCache = { html, at: Date.now() };
+      res.send(html);
     } catch (err) {
       logger.error(`[Server] Erreur leaderboard : ${err.message}`);
       res.status(500).send('Erreur interne du serveur');
@@ -126,15 +154,15 @@ function startServer(client) {
   });
 
   // Dashboard santé communauté : JSON des 30 derniers jours (ADMIN_API_KEY requis)
-  app.get('/api/dashboard', async (req, res) => {
-    const auth = req.headers['authorization'];
-    const expected = process.env.ADMIN_API_KEY || config.adminApiKey;
-    if (!expected || auth !== expected) return res.status(401).json({ error: 'Unauthorized' });
+  app.get('/api/dashboard', rateLimit, async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const DailyStats = require('./database/models/DailyStats');
       const days = [7, 30].includes(parseInt(req.query.days, 10)) ? parseInt(req.query.days, 10) : 30;
       const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
-      const rows = await DailyStats.find({ date: { $gte: since } }).sort({ date: -1 }).lean();
+      const guildId = req.query.guildId ? String(req.query.guildId) : client.guilds.cache.first()?.id;
+      const filter = guildId ? { guildId, date: { $gte: since } } : { date: { $gte: since } };
+      const rows = await DailyStats.find(filter).sort({ date: -1 }).lean();
       const totals = rows.reduce((a, r) => ({
         activeMembers: a.activeMembers + r.activeMembers,
         newMembers: a.newMembers + r.newMembers,
@@ -149,11 +177,9 @@ function startServer(client) {
     }
   });
 
-  // API Admin pour voir les réglages (backend only, nécessite TOKEN en header pour sécurité basique)
-  app.get('/api/settings', async (req, res) => {
-    const auth = req.headers['authorization'];
-    const expected = process.env.ADMIN_API_KEY || config.adminApiKey;
-    if (!expected || auth !== expected) return res.status(401).json({ error: 'Unauthorized' });
+  // API Admin pour voir les réglages
+  app.get('/api/settings', rateLimit, async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
 
     try {
       const Setting = require('./database/models/Setting');
@@ -165,7 +191,7 @@ function startServer(client) {
   });
 
   // Fonctionnalités IA : libellés + état courant (pour la page /dashboard)
-  app.get('/api/features', async (req, res) => {
+  app.get('/api/features', rateLimit, async (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const Features = require('./services/ai/Features');
@@ -176,7 +202,7 @@ function startServer(client) {
   });
 
   // Mise à jour d'un Setting — whitelist : features IA + réglages initiatives
-  app.put('/api/settings/:key', async (req, res) => {
+  app.put('/api/settings/:key', rateLimit, async (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
     const key = String(req.params.key || '');
     if (!/^(ai_feature_[a-z_]+|initiative_(mode|detectors|channels))$/.test(key)) {
@@ -198,7 +224,7 @@ function startServer(client) {
   });
 
   // Journal des initiatives : compteurs, types, poids adaptatifs, réglages
-  app.get('/api/initiatives', async (req, res) => {
+  app.get('/api/initiatives', rateLimit, async (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const InitiativeLog = require('./database/models/InitiativeLog');

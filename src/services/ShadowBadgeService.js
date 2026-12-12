@@ -5,6 +5,7 @@
 const BadgeRepository = require('../database/BadgeRepository');
 const logger          = require('../utils/logger');
 const NexusBus        = require('./NexusBus');
+const { portoNovoHour, portoNovoDateKey } = require('../utils/dateTime');
 
 function _publishBadge(discordId, badge) {
   try {
@@ -51,11 +52,11 @@ class ShadowBadgeService {
   /** À appeler quand l'IA répond à quelqu'un. */
   async onAIInteraction(discordId) {
     const now  = new Date();
-    const hour = now.getUTCHours();
+    const hour = portoNovoHour(now);
 
-    // Fenêtre : 3h-5h du matin UTC
+    // Fenêtre : 3h-5h du matin (Africa/Porto-Novo)
     if (hour >= 3 && hour < 5) {
-      const dateKey = now.toISOString().slice(0, 10);
+      const dateKey = portoNovoDateKey(now);
       const nights  = _aiNights.get(discordId) || new Set();
       nights.add(dateKey);
       _aiNights.set(discordId, nights);

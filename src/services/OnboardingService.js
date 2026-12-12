@@ -106,7 +106,8 @@ async function sendSuggestions(user, session, guild) {
   const game = session.answers.jeu;
   const lines = [];
   try {
-    const lfg = await LFGPost.findOne({ closed: false, expiresAt: { $gt: Date.now() }, game: new RegExp(game.split(' ')[0], 'i') })
+    const gameToken = String(game.split(' ')[0]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const lfg = await LFGPost.findOne({ closed: false, expiresAt: { $gt: Date.now() }, game: new RegExp(gameToken, 'i') })
       .sort({ createdAt: -1 }).lean().catch(() => null);
     if (lfg) lines.push(`🎮 Un **LFG ${game}** est ouvert — rejoins-le pour trouver du monde !`);
     else lines.push(`🎮 Lance un **/lfg creer** pour ${game} si tu veux trouver des coéquipiers.`);

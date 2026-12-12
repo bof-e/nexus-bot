@@ -13,11 +13,11 @@ class WarnRepository {
    * Ajoute un avertissement et retourne la sanction automatique déclenchée, si applicable.
    */
   async add(discordId, guildId, reason, moderatorId) {
-    await Warning.create({ discordId, guildId, reason, moderator: moderatorId });
+    await Warning.create({ discordId, guildId, reason, moderator: moderatorId, type: 'warn' });
 
     // BUG FIX: utiliser le count réel depuis Warning plutôt que le compteur en cache
     // (le compteur User.warnCount peut diverger si des warns sont supprimés directement)
-    const count = await Warning.countDocuments({ discordId, guildId });
+    const count = await Warning.countDocuments({ discordId, guildId, type: { $ne: 'timeout' } });
     await User.findOneAndUpdate(
       { discordId },
       { $set: { warnCount: count } },
@@ -38,19 +38,19 @@ class WarnRepository {
 
   /** Supprime tous les avertissements d'un utilisateur (pardon admin). */
   async clear(discordId, guildId) {
-    const { deletedCount } = await Warning.deleteMany({ discordId, guildId });
+    const { deletedCount } = await Warning.deleteMany({ discordId, guildId, type: { $ne: 'timeout' } });
     await User.updateOne({ discordId }, { warnCount: 0, mutedUntil: 0 });
     return deletedCount;
   }
 
   /** Liste les avertissements d'un utilisateur. */
   async list(discordId, guildId) {
-    return Warning.find({ discordId, guildId }).sort({ createdAt: -1 }).limit(20);
+    return Warning.find({ discordId, guildId, type: { $ne: 'timeout' } }).sort({ createdAt: -1 }).limit(20);
   }
 
   /** Nombre d'avertissements actifs. */
   async count(discordId, guildId) {
-    return Warning.countDocuments({ discordId, guildId });
+    return Warning.countDocuments({ discordId, guildId, type: { $ne: 'timeout' } });
   }
 
   getThresholds() { return THRESHOLDS; }

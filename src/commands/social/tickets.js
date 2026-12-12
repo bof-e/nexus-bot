@@ -1,8 +1,26 @@
 const { SlashCommandBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, MessageFlags } = require('discord.js');
 const TicketRepository = require('../../database/TicketRepository');
 const UserRepository = require('../../database/UserRepository');
+const RateLimiter = require('../../services/ai/RateLimiter');
 const embedBuilder = require('../../utils/embedBuilder');
 const logger = require('../../utils/logger');
+
+const _openingTickets = new Set(); // verrou anti double-clic par `${guildId}:${userId}`
+
+async function fetchFullTranscript(channel, maxMessages = 1000) {
+  const all = [];
+  let before;
+  while (all.length < maxMessages) {
+    const batch = await channel.messages.fetch({ limit: 100, ...(before ? { before } : {}) }).catch(() => null);
+    if (!batch || batch.size === 0) break;
+    all.push(...batch.values());
+    if (batch.size < 100) break;
+    before = batch.last().id;
+  }
+  return all.reverse()
+    .map(m => `[${new Date(m.createdAt).toLocaleString('fr-FR')}] ${m.author?.username || 'inconnu'}: ${m.content}`)
+    .join('\n');
+}
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -48,28 +66,53 @@ module.exports = {
     if (customId === 'ticket_open') {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-      const existing = await TicketRepository.getUserActiveTicket(user.id, guild.id);
-      if (existing) {
-        return interaction.editReply({ content: `❌ Tu as déjà un ticket ouvert : <#${existing.channelId}>` });
+      const lockKey = `${guild.id}:${user.id}`;
+      if (_openingTickets.has(lockKey)) {
+        return interaction.editReply({ content: '⏳ Ouverture de ton ticket déjà en cours…' });
       }
-
-      // Récupérer la catégorie de tickets dans les settings
-      const categoryId = await UserRepository.getSetting('ticket_category_id');
-      const staffRoleId = await UserRepository.getSetting('staff_role_id');
+      _openingTickets.add(lockKey);
 
       try {
+        const existing = await TicketRepository.getUserActiveTicket(user.id, guild.id);
+        if (existing) {
+          return interaction.editReply({ content: `❌ Tu as déjà un ticket ouvert : <#${existing.channelId}>` });
+        }
+
+        // Récupérer la catégorie de tickets et le rôle staff dans les settings
+        const categoryId = await UserRepository.getSetting('ticket_category_id');
+        const staffRoleId = await UserRepository.getSetting('staff_role_id');
+        const category = categoryId ? guild.channels.cache.get(categoryId) || await guild.channels.fetch(categoryId).catch(() => null) : null;
+
+        // Hériter des permissions de la catégorie (si définie) en masquant à @everyone
+        const overwrites = [];
+        if (category?.permissionOverwrites?.cache?.size) {
+          for (const ow of category.permissionOverwrites.cache.values()) {
+            if (ow.id === guild.id) continue;
+            overwrites.push({ id: ow.id, allow: ow.allow.bitfield, deny: ow.deny.bitfield, type: ow.type });
+          }
+        }
+        overwrites.push({ id: guild.id, deny: [PermissionFlagsBits.ViewChannel] });
+        overwrites.push({ id: user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] });
+        if (staffRoleId) {
+          overwrites.push({ id: staffRoleId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] });
+        }
+        if (guild.members.me) {
+          overwrites.push({ id: guild.members.me.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels] });
+        }
+
         const ticketChannel = await guild.channels.create({
           name: `ticket-${user.username}`,
           type: ChannelType.GuildText,
           parent: categoryId || null,
-          permissionOverwrites: [
-            { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-            { id: user.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
-            ...(staffRoleId ? [{ id: staffRoleId, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }] : []),
-          ],
+          permissionOverwrites: overwrites,
         });
 
-        await TicketRepository.create(guild.id, user.id, ticketChannel.id);
+        try {
+          await TicketRepository.create(guild.id, user.id, ticketChannel.id);
+        } catch (dbErr) {
+          await ticketChannel.delete('Doublon ticket').catch(() => {});
+          throw dbErr;
+        }
 
         const embed = embedBuilder.base(0x3498DB)
           .setTitle('🎫 Nouveau Ticket')
@@ -126,6 +169,8 @@ module.exports = {
       } catch (err) {
         logger.error(`[Ticket] Erreur création : ${err.message}`);
         return interaction.editReply({ content: '❌ Erreur lors de la création du ticket.' });
+      } finally {
+        _openingTickets.delete(lockKey);
       }
     }
 
@@ -189,11 +234,8 @@ module.exports = {
       const ticket = await TicketRepository.findByChannel(channel.id);
       await TicketRepository.close(channel.id);
 
-      // Transcription simple
-      const messages = await channel.messages.fetch({ limit: 100 });
-      const transcript = messages.reverse().map(m =>
-        `[${new Date(m.createdAt).toLocaleString()}] ${m.author.username}: ${m.content}`
-      ).join('\n');
+      // Transcription complète (jusqu'à 1000 messages)
+      const transcript = await fetchFullTranscript(channel, 1000);
 
       const logChannelId = await UserRepository.getSetting('log_channel');
       if (logChannelId) {
@@ -214,11 +256,12 @@ module.exports = {
       // Résumé de fermeture (3 lignes) → logs fichier ET salon de logs Discord
       try {
         const LLMService = require('../../services/ai/LLMService');
-        const summary = await LLMService.generateOnce({
+        const rl = RateLimiter.consumeUserQuota(user.id);
+        const summary = rl.ok ? await LLMService.generateOnce({
           system: 'Résume ce ticket support en 3 lignes max : demande, réponse apportée, statut.',
           prompt: `<transcript>\n${transcript.slice(-8000)}\n</transcript>`,
           tier: 'chat', allowFallback: false,
-        }).catch(() => null);
+        }).catch(() => null) : null;
         if (summary) {
           const clean = summary.replace(/\n/g, ' | ').slice(0, 1500);
           logger.info(`[Ticket] Résumé fermeture ${channel.name} : ${clean}`);

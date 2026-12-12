@@ -4,16 +4,29 @@ const RSSUpdate = require('./models/RSSUpdate');
 
 class GameRepository {
   async startSession(discordId, gameName) {
+    // Fermer toute session déjà ouverte (ex. après redémarrage) avant d'en ouvrir une nouvelle
+    const now = Date.now();
+    await GameSession.updateMany(
+      { discordId, sessionStart: { $ne: null } },
+      [{
+        $set: {
+          duration: { $max: [0, { $floor: { $divide: [{ $subtract: [now, '$sessionStart'] }, 1000] } }] },
+          sessionStart: null,
+          playedAt: now,
+        },
+      }]
+    );
+
     await GameSession.create({
       discordId,
       gameName,
-      sessionStart: Date.now()
+      sessionStart: now
     });
 
     // Mise à jour game_stats
     await GameStat.findOneAndUpdate(
       { gameName },
-      { $inc: { sessionCount: 1 }, lastPlayed: Date.now() },
+      { $inc: { sessionCount: 1 }, lastPlayed: now },
       { upsert: true }
     );
   }

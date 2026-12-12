@@ -14,9 +14,10 @@ const logger                 = require('../../utils/logger');
  * les outils kind 'write'/'mod' produisent une PendingAction
  * avec boutons Confirmer/Annuler (jamais exécutés sans accord).
  */
-async function respond({ channelId, userText, context = {}, discordId = null, author = null, ctx = {} }) {
+async function respond({ channelId, userText, context = {}, discordId = null, author = null, ctx = {}, saveHistory = true, deferConfirmation = false }) {
   if (await UsageTracker.isOverBudget().catch(() => false)) {
-    return 'Mon budget IA du jour est atteint. Reviens demain — même sarcasme, facture plus légère.';
+    const msg = 'Mon budget IA du jour est atteint. Reviens demain — même sarcasme, facture plus légère.';
+    return deferConfirmation ? { text: msg, sendConfirmations: async () => {} } : msg;
   }
   const history = await AIConversationRepository.getHistory(channelId);
   const prefix  = buildContextPrefix(context);
@@ -83,11 +84,12 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
   }
 
   // Confirmation des actions write/mod : un message avec boutons Confirmer/Annuler
-  if (pendingWrites.length && ctx.channel) {
+  const sendConfirmations = async () => {
+    if (!pendingWrites.length || !ctx.channel) return;
     try {
       const valid = pendingWrites.filter(p => p.tool);
       if (valid.length === 1) {
-        const { id, row, content } = PendingActions.create({
+        const { row, content } = PendingActions.create({
           tool: valid[0].tool, args: valid[0].args,
           requesterId: discordId, channel: ctx.channel,
         });
@@ -105,20 +107,26 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
     } catch (e) {
       logger.warn(`[Agent] PendingActions : ${e.message}`);
     }
+  };
+
+  if (!deferConfirmation) {
+    await sendConfirmations();
   }
 
-  await AIConversationRepository.push(channelId, userText, text, author).catch(e =>
-    logger.warn(`[Agent] Historique : ${e.message}`)
-  );
+  if (saveHistory) {
+    await AIConversationRepository.push(channelId, userText, text, author).catch(e =>
+      logger.warn(`[Agent] Historique : ${e.message}`)
+    );
 
-  // Extraction de faits mémoire en tâche de fond (uniquement si consentement)
-  if (ctx.guild?.id) {
-    MemoryService.extract({
-      guildId: ctx.guild.id, discordId, userText, replyText: text,
-    }).catch(() => {});
+    // Extraction de faits mémoire en tâche de fond (uniquement si consentement)
+    if (ctx.guild?.id) {
+      MemoryService.extract({
+        guildId: ctx.guild.id, discordId, userText, replyText: text,
+      }).catch(() => {});
+    }
   }
 
-  return text;
+  return deferConfirmation ? { text, sendConfirmations } : text;
 }
 
 function buildContextPrefix({ username, serverName, game }) {

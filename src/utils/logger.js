@@ -1,4 +1,5 @@
 const { createLogger, format, transports } = require('winston');
+require('winston-daily-rotate-file');
 const path = require('path');
 
 const { combine, timestamp, printf, colorize, errors } = format;
@@ -29,10 +30,11 @@ const logger = createLogger({
       maxsize: 5 * 1024 * 1024,
       maxFiles: 3,
     }),
-    new transports.File({
-      filename: path.join('logs', 'combined.log'),
-      maxsize: 10 * 1024 * 1024,
-      maxFiles: 5,
+    new transports.DailyRotateFile({
+      filename: path.join('logs', 'combined-%DATE%.log'),
+      datePattern: 'YYYY-MM-DD',
+      maxSize: '10m',
+      maxFiles: '14d',
     }),
   ],
 });

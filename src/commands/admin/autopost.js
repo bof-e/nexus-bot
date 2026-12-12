@@ -120,7 +120,7 @@ module.exports = {
         .addFields(
           {
             name: `${statusEmoji(f.recap)} Récap XP`,
-            value: 'Classement XP toutes les 6h' + (f.recap ? '' : '\n*Désactivé*'),
+            value: 'Temps de jeu récent toutes les 6h' + (f.recap ? '' : '\n*Désactivé*'),
             inline: true,
           },
           {
@@ -153,8 +153,8 @@ module.exports = {
       logger.info('[Autopost] Récap ' + (on ? 'activé' : 'désactivé') + ' par ' + interaction.user.username);
       return interaction.editReply({
         embeds: [on
-          ? embedBuilder.success('Récap XP activé', '📊 Le classement XP sera posté automatiquement toutes les 6h.')
-          : embedBuilder.error('Récap XP désactivé', '📊 Le récap automatique est maintenant off.')],
+          ? embedBuilder.success('Récap activé', '📊 Le temps de jeu récent sera posté automatiquement toutes les 6h.')
+          : embedBuilder.error('Récap désactivé', '📊 Le récap automatique est maintenant off.')],
       });
     }
 

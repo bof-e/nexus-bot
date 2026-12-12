@@ -35,7 +35,7 @@ async function evaluate(situation, ctx) {
     targets: {},
     facts: { mood: situation.mood, ratio: situation.ratio, authors: situation.authors, voice: situation.voice },
     candidateActions: [
-      { action: 'say', params: { occasionType: 'silence.quiz' } },
+      { action: 'launchEvent', params: { eventId: 'quiz_flash', occasionType: 'silence.quiz' } },
       { action: 'say', params: { occasionType: 'silence.lfg' } },
       { action: 'callout', params: {} },
     ],

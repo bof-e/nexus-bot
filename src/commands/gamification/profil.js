@@ -31,7 +31,7 @@ module.exports = {
 
       // Optimisation : On lance toutes les requêtes DB en parallèle
       const [dbUser, gameStats, badges, clan, aniEntry, season] = await Promise.all([
-        UserRepository.findOrCreate(targetUser.id, nameToDisplay),
+        UserRepository.findOrCreate(targetUser.id, targetUser.username),
         GameRepository.getUserGameStats(targetUser.id),
         BadgeRepository.getUserBadges(targetUser.id),
         ClanRepository.findByMember(targetUser.id),

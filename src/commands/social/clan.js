@@ -18,6 +18,10 @@ module.exports = {
       .setDescription('Rejoindre un clan existant')
       .addStringOption(o => o.setName('tag').setDescription('Tag du clan').setRequired(true))
     )
+    .addSubcommand(s => s.setName('transferer')
+      .setDescription('Transférer la direction du clan (chef uniquement)')
+      .addUserOption(o => o.setName('membre').setDescription('Nouveau chef (membre du clan)').setRequired(true))
+    )
     .addSubcommand(s => s.setName('quitter').setDescription('Quitter ton clan actuel'))
     .addSubcommand(s => s.setName('info')
       .setDescription('Voir les infos d\'un clan')
@@ -57,9 +61,29 @@ module.exports = {
       const tag  = interaction.options.getString('tag').toUpperCase();
       const clan = await ClanRepository.findByTag(tag);
       if (!clan) return interaction.editReply({ embeds: [embedBuilder.error('Clan', `Aucun clan avec le tag **[${tag}]**.`)] });
+      if (clan.members.length >= ClanRepository.MAX_MEMBERS) {
+        return interaction.editReply({ embeds: [embedBuilder.error('Clan', `Ce clan est complet (**${ClanRepository.MAX_MEMBERS}** membres max).`)] });
+      }
 
       await ClanRepository.join(clan._id, interaction.user.id);
       return interaction.editReply({ embeds: [embedBuilder.success('Clan rejoint !', `Bienvenue dans **[${clan.tag}] ${clan.name}** ! 🎉`)] });
+    }
+
+    // ── transferer ─────────────────────────────────────────────────────────
+    if (sub === 'transferer') {
+      try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
+      const clan = await ClanRepository.findByMember(interaction.user.id);
+      if (!clan) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu n\'as pas de clan.')] });
+      if (clan.ownerId !== interaction.user.id) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Seul le chef peut transférer la direction.')] });
+
+      const target = interaction.options.getUser('membre');
+      if (target.bot) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Un bot ne peut pas diriger un clan.')] });
+      if (!clan.members.includes(target.id)) return interaction.editReply({ embeds: [embedBuilder.error('Clan', `<@${target.id}> n'est pas membre de ton clan.`)] });
+      if (target.id === interaction.user.id) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Tu es déjà chef.')] });
+
+      const updated = await ClanRepository.transfer(clan._id, interaction.user.id, target.id);
+      if (!updated) return interaction.editReply({ embeds: [embedBuilder.error('Clan', 'Transfert impossible — état du clan modifié entre-temps.')] });
+      return interaction.editReply({ embeds: [embedBuilder.success('Direction transférée', `<@${target.id}> est le nouveau chef de **[${clan.tag}] ${clan.name}**. 👑`)] });
     }
 
     // ── quitter ────────────────────────────────────────────────────────────

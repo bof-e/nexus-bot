@@ -1,3 +1,5 @@
+const { parseIsoPortoNovo } = require('../../utils/dateTime');
+
 module.exports = {
   name: 'createScheduledEvent',
   description: 'Crée un événement planifié Discord (gaming, ranked, session…) dans le serveur',
@@ -25,7 +27,7 @@ module.exports = {
       if (!vc || vc.type !== 2) return { error: 'salon vocal introuvable ou non vocal' };
       if (!vc.permissionsFor(ctx.member)?.has('ViewChannel')) return { error: 'salon vocal non visible par le demandeur' };
     }
-    const start = new Date(args.debut);
+    const start = parseIsoPortoNovo(args.debut);
     if (isNaN(start.getTime())) return { error: 'debut invalide (format ISO 8601)' };
     if (start.getTime() <= Date.now()) return { error: 'la date de début est dans le passé' };
     const duree = Math.min(Math.max(Number(args.duree_minutes) || 120, 15), 10080);

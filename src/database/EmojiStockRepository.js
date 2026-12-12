@@ -37,18 +37,22 @@ class EmojiStockRepository {
     await EmojiStock.updateOne({ emojiId: stock.emojiId }, { price: newPrice, history });
   }
 
-  /** Reset des usages 24h + remontée naturelle des prix (appelé par cron). */
+  /** Reset des usages 24h + retour progressif vers la base (évite l'effet boule de neige). */
   async dailyReset() {
     const stocks = await EmojiStock.find();
     for (const s of stocks) {
-      // Sans usage, le prix remonte doucement vers la base
-      // On ajoute un bonus de "rareté" aléatoire pour les emojis très peu utilisés
-      const rarityBonus = s.usageCount === 0 ? (Math.random() * 0.05) : 0;
-      const recovery = Math.round(s.price * (1.05 + rarityBonus));
-      
-      const newPrice = Math.min(PRICE_MAX, Math.max(s.price, recovery));
+      let newPrice;
+      if (s.price < BASE_PRICE) {
+        // Remontée vers BASE_PRICE sans dépasser la base (empêche le farm après chute)
+        newPrice = Math.min(BASE_PRICE, s.price + Math.max(1, Math.round((BASE_PRICE - s.price) * 0.2)));
+      } else {
+        // Légère prime de rareté si inutilisé, plafonnée à 2× BASE_PRICE
+        const rarityBonus = s.usageCount === 0 ? (Math.random() * 0.03) : 0;
+        newPrice = Math.min(BASE_PRICE * 2, Math.round(s.price * (1 + rarityBonus)));
+      }
+      newPrice = Math.max(PRICE_MIN, Math.min(PRICE_MAX, newPrice));
       const history  = [...(s.history || []), s.price].slice(-24);
-      
+
       await EmojiStock.updateOne(
         { emojiId: s.emojiId },
         { usageCount: 0, price: newPrice, history }

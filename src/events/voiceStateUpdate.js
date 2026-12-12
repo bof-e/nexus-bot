@@ -10,6 +10,7 @@ const tempChannels = new Map();
 
 // Annonce proactive des clans en vocal (fonction 'vocal_proactif')
 const _clanVoiceCache = new Map();      // discordId -> { clanId, at } (TTL 10 min)
+const _clanMetaCache = new Map();       // clanId -> { clan: { _id, name, tag }, at } (TTL 10 min)
 const _clanVoiceAnnounced = new Map();  // channelId -> timestamp (cooldown 2 h)
 const CLAN_VOICE_MIN = 3;               // membres du même clan requis
 const CLAN_VOICE_CD = 2 * 3600_000;
@@ -57,10 +58,10 @@ module.exports = {
 
     const guild = newState.guild || oldState.guild;
 
-    // Bus : faits vocaux (observationnels)
+    // Bus : faits vocaux (observationnels — jamais pour les membres en opt-out)
     try {
       const member = newState.member || oldState.member;
-      if (guild?.id && member && !member.user?.bot) {
+      if (guild?.id && member && !member.user?.bot && !VoiceTrackerService.isOptedOut(member.id)) {
         const NexusBus = require('../services/NexusBus');
         if (!oldState.channelId && newState.channelId) {
           NexusBus.publish('voice.joined', { guildId: guild.id, actors: [member.id], channelId: newState.channelId });
@@ -75,18 +76,28 @@ module.exports = {
     if (hubChannelId && newState.channelId === hubChannelId && newState.member) {
       try {
         const member = newState.member;
-        const parent = newState.channel?.parentId ?? null;
+        const parentChannel = newState.channel?.parent;
+        const parent = parentChannel?.id ?? null;
         const clan   = await ClanRepository.findByMember(member.id).catch(() => null);
         const name   = clan ? `[${clan.tag}] ${member.displayName}` : `🎮 ${member.displayName}`;
+
+        // Hérite de la confidentialité de la catégorie parente (ne force pas @everyone Connect)
+        const overwrites = [];
+        if (parentChannel?.permissionOverwrites?.cache?.size) {
+          for (const ow of parentChannel.permissionOverwrites.cache.values()) {
+            overwrites.push({ id: ow.id, allow: ow.allow.bitfield, deny: ow.deny.bitfield, type: ow.type });
+          }
+        }
+        overwrites.push({
+          id: member.id,
+          allow: [PermissionFlagsBits.ManageChannels, PermissionFlagsBits.MoveMembers, PermissionFlagsBits.MuteMembers],
+        });
 
         const tempChannel = await guild.channels.create({
           name,
           type: ChannelType.GuildVoice,
           parent,
-          permissionOverwrites: [
-            { id: member.id, allow: [PermissionFlagsBits.ManageChannels, PermissionFlagsBits.MoveMembers, PermissionFlagsBits.MuteMembers] },
-            { id: guild.id,  allow: [PermissionFlagsBits.Connect, PermissionFlagsBits.Speak] },
-          ],
+          permissionOverwrites: overwrites,
           userLimit: 10,
         });
 
@@ -141,14 +152,23 @@ module.exports = {
   },
 };
 
-/** Clan d'un membre, avec cache 10 min (findByMember fait un scan d'index). */
+/** Clan d'un membre + métadonnées clan, avec cache 10 min (évite N requêtes par mute/unmute). */
 async function _memberClanId(discordId) {
   const hit = _clanVoiceCache.get(discordId);
   if (hit && Date.now() - hit.at < 10 * 60_000) return hit.clanId;
   const clan = await ClanRepository.findByMember(discordId).catch(() => null);
   const clanId = clan?._id?.toString() || null;
   _clanVoiceCache.set(discordId, { clanId, at: Date.now() });
+  if (clan) _clanMetaCache.set(clanId, { clan: { _id: clan._id, name: clan.name, tag: clan.tag }, at: Date.now() });
   return clanId;
+}
+
+async function _clanMeta(clanId) {
+  const hit = _clanMetaCache.get(clanId);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.clan;
+  const clan = await ClanRepository.findById(clanId).select('name tag').lean().catch(() => null);
+  if (clan) _clanMetaCache.set(clanId, { clan, at: Date.now() });
+  return clan;
 }
 
 /**
@@ -203,7 +223,7 @@ async function _updateTerritory(guild, channel, channelId) {
     const current = clanCounts.get(clanId);
     if (current) current.count++;
     else {
-      const clan = await ClanRepository.findById(clanId).catch(() => null);
+      const clan = await _clanMeta(clanId);
       if (clan) clanCounts.set(clanId, { clan, count: 1 });
     }
   }
@@ -251,7 +271,7 @@ async function _updateTerritory(guild, channel, channelId) {
       try {
         require('../services/NexusBus').publish('territory.captured', {
           guildId: guild.id, clanIds: [dominant._id.toString()], channelId,
-          data: { tag: dominant.tag, name: dominant.name, clanName: dominant.name },
+          data: { tag: dominant.tag, oldTag: previousTerritory?.clanTag || null, name: dominant.name, clanName: dominant.name },
         });
         // Le salon appartient à son créateur : on annonce la capture dans le salon gaming
         const gamingId = config.channels?.gaming;

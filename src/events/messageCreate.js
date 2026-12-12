@@ -11,8 +11,25 @@ const EmojiStockRepository  = require('../database/EmojiStockRepository');
 const LogService            = require('../services/LogService');
 const UserRepository        = require('../database/UserRepository');
 
-// Anti-spam en mémoire
+// Anti-spam en mémoire + cooldown bourse par utilisateur/emoji
 const _msgHistory = new Map(); // userId -> { lastMsgs: [ts], warned: bool }
+const _emojiCooldowns = new Map(); // `${userId}:${emojiId}` -> ts
+const EMOJI_IMPACT_CD = 60_000;
+const EMOJI_MAX_PER_MSG = 3;
+let _lastCleanupAt = 0;
+
+function _cleanupMessageMaps(now) {
+  if (now - _lastCleanupAt < 10 * 60_000) return;
+  _lastCleanupAt = now;
+  for (const [uid, data] of _msgHistory) {
+    if (!data.lastMsgs.length || now - data.lastMsgs[data.lastMsgs.length - 1] > 60_000) {
+      _msgHistory.delete(uid);
+    }
+  }
+  for (const [k, ts] of _emojiCooldowns) {
+    if (now - ts > EMOJI_IMPACT_CD * 2) _emojiCooldowns.delete(k);
+  }
+}
 
 // Nettoie le texte : retire les mentions, les balises de réponse Discord, les espaces superflus.
 function cleanContent(message, clientId) {
@@ -52,15 +69,17 @@ module.exports = {
   async execute(message, client) {
     if (message.author.bot || !message.guild) return;
 
+    const now = Date.now();
+    _cleanupMessageMaps(now);
+
     // ── AUTO-MOD ──────────────────────────────────────────────────────
-    const automodEnabled = (await UserRepository.getSetting('automod_enabled')) !== '0';
+    const automodEnabled = (await UserRepository.getSettingCached('automod_enabled')) !== '0';
     if (automodEnabled && !message.member?.permissions.has('ManageMessages')) {
-      // 1. Liens — whitelist par NOM D'HOTE (phase 4), puis modération IA
+      // 1. Liens — whitelist stricte par nom d'hôte (phase 4), puis modération IA
       //    assistée si la fonction est activée (/config ia mod_lien).
-      const linkRegex = /(https?:\/\/[^\s]+)/gi;
-      const links = message.content.match(linkRegex);
-      if (links) {
-        const LinkModerator = require('../services/ai/LinkModerator');
+      const LinkModerator = require('../services/ai/LinkModerator');
+      const links = LinkModerator.extractLinks(message.content);
+      if (links.length) {
         const suspicious = links.filter(l => !LinkModerator.whitelisted(l));
         if (suspicious.length > 0) {
           const verdict = await LinkModerator.moderateMessage(message).catch(() => 'delete');
@@ -80,7 +99,6 @@ module.exports = {
       }
 
       // 2. Anti-Spam
-      const now = Date.now();
       const userData = _msgHistory.get(message.author.id) || { lastMsgs: [], warned: false };
       userData.lastMsgs.push(now);
       // Garder uniquement les 5 derniers messages des 10 dernières secondes
@@ -92,7 +110,9 @@ module.exports = {
           userData.warned = true;
           _msgHistory.set(message.author.id, userData);
           await LogService.logAutoMod(message.guild, message.author, 'Spam (vitesse)', message.content);
-          return message.channel.send(`⚠️ <@${message.author.id}>, calme-toi sur le spam !`).then(m => setTimeout(() => m.delete().catch(() => {}), 5000));
+          return message.channel.send(`⚠️ <@${message.author.id}>, calme-toi sur le spam !`)
+            .then(m => setTimeout(() => m.delete().catch(() => {}), 5000))
+            .catch(() => {});
         }
         return;
       }
@@ -100,11 +120,15 @@ module.exports = {
       _msgHistory.set(message.author.id, userData);
     }
 
-    // ── Tracking emojis pour la Bourse ───────────────────────────────
+    // ── Tracking emojis pour la Bourse (plafonné par message et par minute) ──
     const emojiMatches = message.content.matchAll(/<a?:([\w]+):(\d+)>/g);
     const countedEmojiIds = new Set();
     for (const m of emojiMatches) {
+      if (countedEmojiIds.size >= EMOJI_MAX_PER_MSG) break;
       if (countedEmojiIds.has(m[2]) || !message.guild.emojis.cache.has(m[2])) continue;
+      const cdKey = `${message.author.id}:${m[2]}`;
+      if (now - (_emojiCooldowns.get(cdKey) || 0) < EMOJI_IMPACT_CD) continue;
+      _emojiCooldowns.set(cdKey, now);
       countedEmojiIds.add(m[2]);
       EmojiStockRepository.recordUsage(m[2], m[1]).catch(err => logger.error(`[Bourse] Erreur recordUsage : ${err.message}`));
     }
@@ -121,6 +145,11 @@ module.exports = {
 
     // Capteur de rythme (O(1), mémoire) — tout message humain du serveur
     try { require('../services/PulseService').recordMessage(message.guildId, message.channelId, message.author.id); } catch {}
+    try {
+      require('../services/NexusBus').publish('message.activity', {
+        guildId: message.guildId, channelId: message.channelId, actors: [message.author.id],
+      });
+    } catch {}
 
     // ── Réponse IA ───────────────────────────────────────────────────
     if (!LLMService.enabled) return;
@@ -198,7 +227,7 @@ module.exports = {
         }
       }
 
-      const reply = await AgentService.respond({
+      const { text: reply, sendConfirmations } = await AgentService.respond({
         channelId: message.channel.id,
         userText: effectiveText || userText,
         context: {
@@ -214,6 +243,7 @@ module.exports = {
           member:  message.member,
           user:    message.author,
         },
+        deferConfirmation: true,
       });
 
       if (reply) await ShadowBadgeService.onAIInteraction(message.author.id).catch(() => {});
@@ -221,6 +251,7 @@ module.exports = {
 
       await sendSafeReply(message, reply)
         .catch(err => logger.warn(`[AI] Envoi impossible : ${err.message}`));
+      await sendConfirmations().catch(() => {});
 
       // Proposition unique de consentement mémoire (phase 3). Ne jamais la
       // proposer si cette fonctionnalité est désactivée pour ce bot.

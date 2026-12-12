@@ -69,8 +69,9 @@ class RSSService {
     const text = (summary || `${item.title} — ${raw.slice(0, 200)}`).slice(0, 300);
 
     const MemoryItem = require('../database/models/MemoryItem');
+    const targetGuild = guildId || config.guildId || 'global';
     await MemoryItem.create({
-      guildId: guildId || config.guildId || 'global',
+      guildId: targetGuild,
       kind: 'kb_chunk',
       discordId: null,
       category: 'autre',
@@ -79,6 +80,12 @@ class RSSService {
       status: 'pending',
       expiresAt: new Date(Date.now() + 90 * 86_400_000),
     });
+    try {
+      require('./NexusBus').publish('patch.indexed', {
+        guildId: targetGuild,
+        data: { game, title: item.title || '' },
+      });
+    } catch {}
     logger.info(`[RSS] Patch note indexé dans la KB : ${game}`);
   }
 }

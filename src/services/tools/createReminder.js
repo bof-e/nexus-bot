@@ -1,4 +1,5 @@
 const UserReminder = require('../../database/models/UserReminder');
+const { parseIsoPortoNovo } = require('../../utils/dateTime');
 
 module.exports = {
   name: 'createReminder',
@@ -18,7 +19,7 @@ module.exports = {
   async execute(args, ctx) {
     let remindAt;
     if (args.remind_at) {
-      remindAt = new Date(args.remind_at).getTime();
+      remindAt = parseIsoPortoNovo(args.remind_at).getTime();
       if (isNaN(remindAt)) return { error: 'remind_at invalide (format ISO 8601)' };
     } else {
       remindAt = Date.now() + (Number(args.dans_minutes) || 60) * 60000;

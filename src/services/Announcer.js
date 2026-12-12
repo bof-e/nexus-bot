@@ -80,9 +80,16 @@ async function flush(discordId) {
   } catch (e) {
     logger.warn(`[Announcer] flush ${discordId} : ${e.message}`);
   }
-  // Les faits restants (>MAX_FACTS) repartent en file avec un nouveau minuteur
-  if (p.facts.length) scheduleFlush(discordId);
-  else pending.delete(discordId);
+  // On conserve lastSentAt en mémoire pour garantir la limite 10 min par membre.
+  if (p.facts.length) {
+    scheduleFlush(discordId);
+  } else if (pending.size > 200) {
+    for (const [uid, entry] of pending) {
+      if (!entry.facts.length && !entry.timer && now - entry.lastSentAt > MIN_INTERVAL_MS * 2) {
+        pending.delete(uid);
+      }
+    }
+  }
 }
 
 function init(c) {

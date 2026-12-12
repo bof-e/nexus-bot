@@ -38,23 +38,39 @@ async function propose({ channel, challenger, target }) {
   if (!challenger || !target || challenger.id === target.id || target.bot) {
     return { ok: false, reason: 'cible invalide' };
   }
+  const expiresAt = Date.now() + PICK_TTL;
   const embed = embedBuilder.duelChallenge(challenger, target)
     .setFooter({ text: 'Nexus organise la belle — 90 secondes pour accepter' });
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(`govduel:ok:${challenger.id}:${target.id}`)
+    new ButtonBuilder().setCustomId(`govduel:ok:${challenger.id}:${target.id}:${expiresAt}`)
       .setLabel(`Accepter (${target.username})`).setStyle(ButtonStyle.Success)
   );
   const message = await channel.send({ embeds: [embed], components: [row] });
+  const t = setTimeout(() => {
+    message.edit({
+      content: `⌛ **Défi expiré** — <@${target.id}> n'a pas répondu à temps.`,
+      components: [],
+    }).catch(() => {});
+  }, PICK_TTL);
+  t.unref?.();
   return { ok: true, message };
 }
 
 /** Routeur des boutons govduel:* (interactionCreate). */
 async function handleButton(interaction) {
   const id = interaction.customId;
-  const parts = id.split(':'); // govduel:ok:a:b | govduel:pick:a:b:i
+  const parts = id.split(':'); // govduel:ok:a:b:exp | govduel:pick:a:b:i
 
   if (parts[1] === 'ok') {
-    const [, , aId, bId] = parts;
+    const [, , aId, bId, expStr] = parts;
+    const exp = expStr ? Number(expStr) : 0;
+    if (exp && Date.now() > exp) {
+      await interaction.update({
+        content: `⌛ **Défi expiré** — délai d'acceptation dépassé.`,
+        components: [],
+      }).catch(() => {});
+      return;
+    }
     if (interaction.user.id !== bId) {
       return interaction.reply({ content: '❌ Ce défi ne t\'est pas adressé.', flags: MessageFlags.Ephemeral }).catch(() => {});
     }

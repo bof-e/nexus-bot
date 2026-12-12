@@ -1,4 +1,5 @@
 const MissionProgress = require('./models/MissionProgress');
+const { portoNovoDateKey, portoNovoWeekKey } = require('../utils/dateTime');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Catalogue de missions
@@ -72,16 +73,8 @@ const MISSIONS = {
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers de période
 // ─────────────────────────────────────────────────────────────────────────────
-function getDailyKey()  {
-  const d = new Date();
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
-}
-function getWeeklyKey() {
-  const d = new Date();
-  const start = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  const week = Math.ceil(((d - start) / 86400000 + start.getUTCDay() + 1) / 7);
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2,'0')}`;
-}
+function getDailyKey()  { return portoNovoDateKey(); }
+function getWeeklyKey() { return portoNovoWeekKey(); }
 function periodKey(type) { return type === 'daily' ? getDailyKey() : getWeeklyKey(); }
 
 class MissionRepository {
@@ -159,17 +152,13 @@ class MissionRepository {
   /** Nettoie les progressions expirées (quotidiennes ET hebdomadaires). */
   async cleanup() {
     // Clés quotidiennes : format "2025-05-01" — comparaison alphabétique OK
-    const dailyCutoff = new Date(Date.now() - 14 * 24 * 3600_000)
-      .toISOString().slice(0, 10);
+    const dailyCutoff = portoNovoDateKey(new Date(Date.now() - 14 * 24 * 3600_000));
 
     // Clés hebdomadaires : format "2025-W18" — comparaison alphabétique KO avec les dates
     // On calcule les 2 dernières semaines et on exclut les clés encore valides
     const validWeeks = new Set();
     for (let i = 0; i < 2; i++) {
-      const d = new Date(Date.now() - i * 7 * 24 * 3600_000);
-      const start = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-      const week  = Math.ceil(((d - start) / 86400000 + start.getUTCDay() + 1) / 7);
-      validWeeks.add(`${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`);
+      validWeeks.add(portoNovoWeekKey(new Date(Date.now() - i * 7 * 24 * 3600_000)));
     }
 
     // Supprimer les missions quotidiennes trop anciennes

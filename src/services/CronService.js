@@ -16,16 +16,7 @@ const logger = require('../utils/logger');
 const Giveaway = require('../database/models/Giveaway');
 const UserReminder = require('../database/models/UserReminder');
 const MemoryService = require('./MemoryService');
-
-const TIMEZONE = 'Africa/Porto-Novo';
-
-function portoNovoDateParts(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(date);
-  const value = type => Number(parts.find(part => part.type === type)?.value);
-  return { year: value('year'), month: value('month'), day: value('day') };
-}
+const { TIMEZONE, portoNovoDateParts, portoNovoHour } = require('../utils/dateTime');
 
 class CronService {
   start(client) {
@@ -74,8 +65,11 @@ class CronService {
       }
     });
 
-    // Reset quotidien de la bourse aux emojis (minuit UTC)
+    // Reset quotidien de la bourse aux emojis (minuit Porto-Novo)
     schedule('0 0 * * *', () => this._resetBourse());
+
+    // Démarrage automatique des tournois arrivés à l'heure de début
+    schedule('* * * * *', () => this._checkTournaments(client));
 
     // Vérification des contrats expirés toutes les 30 minutes
     schedule('*/30 * * * *', () => this._expireContracts(client));
@@ -164,7 +158,7 @@ class CronService {
         // Heure de pointe vocale en heure de Cotonou
         const byHour = {};
         for (const s of voiceSessions) {
-          const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Porto-Novo', hour: 'numeric', hour12: false }).format(new Date(s.joinedAt))) % 24;
+          const h = portoNovoHour(new Date(s.joinedAt));
           byHour[h] = (byHour[h] || 0) + s.durationSec;
         }
         const peak = Object.entries(byHour).sort((a, b) => b[1] - a[1])[0];
@@ -249,14 +243,14 @@ class CronService {
       const channel = await client.channels.fetch(channelId).catch(() => null);
       if (!channel?.isTextBased()) return;
 
-      const VoicePair = require('../database/models/VoicePair');
       const VoiceSession = require('../database/models/VoiceSession');
       const VoiceTerritory = require('../database/models/VoiceTerritory');
       const UserRepository = require('../database/UserRepository');
 
       const since = Date.now() - 7 * 86400000;
-      const [topDuos, topVocal, territories, topXP] = await Promise.all([
-        VoicePair.find({}).sort({ secondsTogether: -1 }).limit(3).lean().catch(() => []),
+      const [recentVoice, topVocal, territories, topXP] = await Promise.all([
+        VoiceSession.find({ guildId: guild.id, leftAt: { $gte: since } })
+          .select('discordId channelId joinedAt leftAt').lean().catch(() => []),
         VoiceSession.aggregate([
           { $match: { leftAt: { $gte: since } } },
           { $group: { _id: '$discordId', total: { $sum: '$durationSec' } } },
@@ -265,20 +259,20 @@ class CronService {
         VoiceTerritory.find({ capturedAt: { $gte: new Date(since) } }).sort({ capturedAt: -1 }).limit(5).lean().catch(() => []),
         UserRepository.topByXP(5).catch(() => []),
       ]);
+      const topDuos = computeWeeklyDuos(recentVoice).slice(0, 3);
 
       // Ce que le Gouverneur a fait cette semaine (agrégats, phase 4)
       let initiativesLine = '';
       try {
         const InitiativeLog = require('../database/models/InitiativeLog');
-        const sinceTs = new Date(since);
         const [sent, outcomes, topTypes] = await Promise.all([
-          InitiativeLog.countDocuments({ status: 'sent', sentAt: { $gte: sinceTs } }),
+          InitiativeLog.countDocuments({ status: 'sent', sentAt: { $gte: since } }),
           InitiativeLog.aggregate([
-            { $match: { status: 'sent', 'outcome.score': { $exists: true }, sentAt: { $gte: sinceTs } } },
+            { $match: { status: 'sent', 'outcome.score': { $exists: true }, sentAt: { $gte: since } } },
             { $group: { _id: null, avg: { $avg: '$outcome.score' }, n: { $sum: 1 } } },
           ]).catch(() => []),
           InitiativeLog.aggregate([
-            { $match: { status: 'sent', sentAt: { $gte: sinceTs } } },
+            { $match: { status: 'sent', sentAt: { $gte: since } } },
             { $group: { _id: '$type', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 3 },
           ]).catch(() => []),
         ]);
@@ -319,22 +313,35 @@ class CronService {
 
   async _checkUserReminders(client) {
     try {
-      const due = await UserReminder.find({ sent: false, remindAt: { $lte: Date.now() } }).limit(20);
+      const now = Date.now();
+      const due = await UserReminder.find({ sent: false, remindAt: { $lte: now } }).limit(20);
       for (const r of due) {
         try {
           const channel = await client.channels.fetch(r.channelId).catch(() => null);
-          if (channel?.isTextBased()) {
-            await channel.send({ embeds: [embedBuilder.base(0xF1C40F)
-              .setTitle('⏰ Rappel personnel')
-              .setDescription(`<@${r.discordId}> — ${r.message}`)
-              .setTimestamp()] }).catch(() => {});
+          if (!channel?.isTextBased()) {
+            // Abandonner si le salon est introuvable depuis plus de 24h
+            if (now - r.remindAt > 24 * 3600_000) {
+              r.sent = true;
+              await r.save().catch(() => {});
+            }
+            continue;
           }
+          await channel.send({
+            content: `<@${r.discordId}>`,
+            embeds: [embedBuilder.base(0xF1C40F)
+              .setTitle('⏰ Rappel personnel')
+              .setDescription(r.message)
+              .setTimestamp()],
+            allowedMentions: { users: [r.discordId] },
+          });
           r.sent = true;
           await r.save();
         } catch (e) {
           logger.warn(`[Cron] Rappel ${r._id} : ${e.message}`);
-          r.sent = true;
-          await r.save().catch(() => {});
+          if (e.code === 10003 || now - r.remindAt > 24 * 3600_000) {
+            r.sent = true;
+            await r.save().catch(() => {});
+          }
         }
       }
     } catch (e) {
@@ -394,6 +401,14 @@ class CronService {
           .setTitle('🎉 Giveaway — Gagnants annoncés')
           .setDescription(`Félicitations à ${winners.map(w => `<@${w}>`).join(', ')} qui gagne(nt) **${g.prize}** !`)
           .setTimestamp()] });
+        try {
+          require('./NexusBus').publish('giveaway.ended', {
+            guildId: channel.guild?.id || null,
+            channelId: channel.id,
+            actors: winners,
+            data: { prize: g.prize, messageId: g.messageId },
+          });
+        } catch {}
       } catch (err) {
         logger.error(`[Cron] Erreur giveaway ${g._id}: ${err.message}`);
       }
@@ -583,6 +598,67 @@ class CronService {
       }
     }
   }
+
+  async _checkTournaments(client) {
+    try {
+      const Tournament = require('../database/models/Tournament');
+      const { buildBracket, progressEmbed } = require('../commands/social/tournoi');
+      const due = await Tournament.find({ status: 'inscriptions', startsAt: { $lte: new Date() } }).limit(10);
+      for (const t of due) {
+        if (t.players.length < 2) {
+          // Pas assez de joueurs après 24h de retard -> annuler
+          if (Date.now() - t.startsAt.getTime() > 24 * 3600_000) {
+            t.status = 'termine';
+            await t.save().catch(() => {});
+          }
+          continue;
+        }
+        const bracket = buildBracket(t.players, t.format);
+        const started = await Tournament.findOneAndUpdate(
+          { _id: t._id, status: 'inscriptions' },
+          { $set: { status: 'en_cours', bracket } },
+          { new: true }
+        );
+        if (!started) continue;
+        const ch = await client.channels.fetch(started.channelId).catch(() => null);
+        if (ch?.isTextBased()) {
+          const msg = started.messageId ? await ch.messages.fetch(started.messageId).catch(() => null) : null;
+          if (msg) await msg.edit({ embeds: [progressEmbed(started)], components: [] }).catch(() => {});
+          else await ch.send({ embeds: [progressEmbed(started)] }).catch(() => {});
+        }
+        logger.info(`[Cron] Tournoi ${started._id} démarré automatiquement (${started.players.length} joueurs)`);
+      }
+    } catch (e) {
+      logger.warn(`[Cron] Tournois auto : ${e.message}`);
+    }
+  }
 }
 
-module.exports = new CronService();
+/** Calcule les duos vocaux sur la fenêtre des sessions récentes (en secondes). */
+function computeWeeklyDuos(sessions) {
+  const byChannel = new Map();
+  for (const s of sessions || []) {
+    if (!s.channelId || !s.discordId || !s.joinedAt || !s.leftAt || s.leftAt <= s.joinedAt) continue;
+    if (!byChannel.has(s.channelId)) byChannel.set(s.channelId, []);
+    byChannel.get(s.channelId).push(s);
+  }
+  const pairs = new Map();
+  for (const list of byChannel.values()) {
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j];
+        if (a.discordId === b.discordId) continue;
+        const overlap = Math.min(a.leftAt, b.leftAt) - Math.max(a.joinedAt, b.joinedAt);
+        if (overlap <= 0) continue;
+        const [userA, userB] = a.discordId < b.discordId ? [a.discordId, b.discordId] : [b.discordId, a.discordId];
+        const key = `${userA}:${userB}`;
+        pairs.set(key, { userA, userB, secondsTogether: (pairs.get(key)?.secondsTogether || 0) + Math.round(overlap / 1000) });
+      }
+    }
+  }
+  return [...pairs.values()].sort((x, y) => y.secondsTogether - x.secondsTogether);
+}
+
+const instance = new CronService();
+instance.computeWeeklyDuos = computeWeeklyDuos;
+module.exports = instance;

@@ -23,7 +23,7 @@ module.exports = {
       '🎮 Temps de jeu':    ['first_hour', 'marathon', 'nocturnal'],
       '🗳️ Participation':   ['voter', 'democrat'],
       '🔥 Régularité':      ['loyal', 'addict'],
-      '⚔️ Duels':           ['fighter', 'champion'],
+      '⚔️ Duels':           ['fighter', 'champion', 'undefeated'],
       '✨ Niveaux':         ['lvl5', 'lvl15', 'lvl30'],
     };
 

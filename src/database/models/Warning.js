@@ -5,6 +5,7 @@ const warningSchema = new mongoose.Schema({
   guildId:    { type: String, required: true },
   reason:     { type: String, default: 'Aucune raison spécifiée' },
   moderator:  { type: String, required: true }, // discordId du modérateur
+  type:       { type: String, enum: ['warn', 'timeout'], default: 'warn' },
   createdAt:  { type: Date,   default: Date.now },
 });
 

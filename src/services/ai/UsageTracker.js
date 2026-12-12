@@ -1,6 +1,7 @@
 const AIUsage = require('../../database/models/AIUsage');
 const config  = require('../../../config');
 const logger  = require('../../utils/logger');
+const { portoNovoDateKey } = require('../../utils/dateTime');
 
 // Tarifs DeepSeek par million de tokens (heures pleines — estimation haute).
 // Entrée : 0,30 $ (0,006 $ en cache), sortie : 1,20 $.
@@ -9,7 +10,7 @@ const PRICE_INPUT_CACHE = 0.006 / 1_000_000;
 const PRICE_OUTPUT      = 1.20 / 1_000_000;
 
 function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+  return portoNovoDateKey();
 }
 
 /**

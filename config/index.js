@@ -17,6 +17,7 @@ module.exports = {
   guildId: process.env.GUILD_ID || null,
   mongoUri: process.env.MONGODB_URI,
   port: parseInt(process.env.PORT || '3000', 10),
+  adminApiKey: process.env.ADMIN_API_KEY || null,
   isDev: process.env.NODE_ENV !== 'production',
 
   channels: {
@@ -87,8 +88,8 @@ module.exports = {
     dailyBonusStreak:  2,   // multiplicateur par jour de streak
     participateEvent:  50,
     winDuel:           30,
-    firstMessageDay:   10,
-    cooldownMessage:   60,  // secondes entre 2 gains de XP par message
+    perMessage:        5,
+    cooldownMessage:   120, // secondes entre 2 gains de XP par message
   },
 
   // Niveaux : XP requis = niveau² × 100
@@ -137,5 +138,6 @@ module.exports = {
     'bourse:acheter': 30,
     'bourse:vendre': 30,
     'bourse:cours': 30,
+    tournoi: 60,
   },
 };

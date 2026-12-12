@@ -1,9 +1,8 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-const UserRepository = require('../../database/UserRepository');
-const embedBuilder   = require('../../utils/embedBuilder');
+const UserRepository  = require('../../database/UserRepository');
+const CooldownManager = require('../../services/CooldownManager');
+const embedBuilder    = require('../../utils/embedBuilder');
 
-// Cooldown en mémoire : 1 rep par cible par 24h par utilisateur
-const _repCooldowns = new Map();
 const REP_CD = 24 * 3600_000;
 
 module.exports = {
@@ -24,19 +23,17 @@ module.exports = {
       return interaction.reply({ embeds: [embedBuilder.error('Rep', 'Les bots n\'ont pas besoin de réputation.')], flags: MessageFlags.Ephemeral });
     }
 
-    const cdKey = `${interaction.user.id}:${target.id}`;
-    const last  = _repCooldowns.get(cdKey) || 0;
-    const diff  = Date.now() - last;
-
-    if (diff < REP_CD) {
-      const remaining = Math.ceil((REP_CD - diff) / 3600_000);
+    const cdKey = `rep:${interaction.user.id}:${target.id}`;
+    const cd = await CooldownManager.claimPersistent(cdKey, REP_CD);
+    if (!cd.ok) {
+      const remaining = Math.ceil(cd.remainingMs / 3600_000);
       return interaction.reply({
         embeds: [embedBuilder.error('Cooldown', `Tu as déjà rep <@${target.id}> récemment. Réessaie dans **${remaining}h**`)],
         flags: MessageFlags.Ephemeral,
       });
     }
 
-    _repCooldowns.set(cdKey, Date.now());
+    await UserRepository.findOrCreate(target.id, target.username);
     const newRep = await UserRepository.addReputation(target.id, 1);
 
     return interaction.reply({

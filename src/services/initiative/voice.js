@@ -30,26 +30,11 @@ const FAMILY_REGISTER = {
 // Retourne { text, title?, color?, named? } — named = ids à mentionner (<@id>).
 const TEMPLATES = {
   // ── Reconnaître ──────────────────────────────────────────────
-  'level.round': [
-    f => ({ text: `Niveau **${f.level}**, ${f.name}. On ne fait pas semblant : c'est du costaud.`, named: [f.userId] }),
-    f => ({ text: `Le palier ${f.level} de ${f.name} est atteint. Le grind paie, visiblement.`, named: [f.userId] }),
-  ],
-  'badge.secret': [
-    f => ({ text: `👻 **${f.badge}** pour ${f.name} — le badge que tu ne savais pas chercher. Bien joué.`, named: [f.userId] }),
-    f => ({ text: `Personne ne l'a vu venir : **${f.badge}** vient de tomber sur ${f.name}. Secret assumé.`, named: [f.userId] }),
-  ],
-  'badge.normal': [
-    f => ({ text: `Badge **${f.badge}** décroché par ${f.name}. Le collectionneur avance.`, named: [f.userId] }),
-  ],
-  'raid.victory': [
-    f => ({ text: `Le boss est tombé. MVP : **${f.mvp}** (${f.dmg} dégâts). Le reste de la salle peut ranger ses larmes.`, named: f.mvpId ? [f.mvpId] : [] }),
-    f => ({ text: `Raid terminé. ${f.mvp} a porté l'équipe sur son dos — ${f.dmg} dégâts, chiffre qui fait taire les critiques.`, named: f.mvpId ? [f.mvpId] : [] }),
-  ],
   'territory.captured': [
-    f => ({ text: `**[${f.tag}] ${f.clanName}** vient de prendre le territoire aux mains de **[${f.oldTag}]**. Dix minutes pour réagir.`, named: [] }),
+    f => ({ text: `**[${f.tag}] ${f.clanName}** vient de prendre le territoire${f.oldTag ? ` aux mains de **[${f.oldTag}]**` : ''}. Dix minutes pour réagir.`, named: [] }),
   ],
   'streak.long': [
-    f => ({ text: `🔥 **${f.days} jours** d'affilée pour ${f.name}. Respect. Sérieusements.`, named: [f.userId] }),
+    f => ({ text: `🔥 **${f.days} jours** d'affilée pour ${f.name}. Respect. Sérieusement.`, named: [f.userId] }),
   ],
   // ── Réveiller ────────────────────────────────────────────────
   'silence.quiz': [
@@ -105,7 +90,7 @@ const TEMPLATES = {
   ],
   'story.beat': [
     f => ({ text: `Chapitre ${f.day}/${f.total} : **${f.name}** est de retour, plus fort qu'hier. Les statistiques de dégâts montent, l'ambiance descend.`, title: '📖 Chapitre en cours' }),
-    f => ({ text: `Il est ${f.day}h du matin et **${f.name}** rôde encore. Chapitre ${f.day}/${f.total}. La prochaine étape approche — ou pas.`, title: '📖 Chapitre en cours' }),
+    f => ({ text: `Jour ${f.day}/${f.total} : **${f.name}** rôde encore. La prochaine étape approche — ou pas.`, title: '📖 Chapitre en cours' }),
   ],
   'story.finale': [
     f => ({ text: `Dernier chapitre : **${f.name}** tombe… ou fait semblant. Le serveur a tenu ${f.total} jours. Verdict au prochain récap — et au classement.`, title: '📖 Épilogue' }),

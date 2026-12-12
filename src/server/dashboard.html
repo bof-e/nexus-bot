@@ -220,7 +220,7 @@ const fmtUsd = n => '$' + (n ?? 0).toFixed(4);
 const fmtTime = ms => ms ? new Date(ms).toLocaleString('fr-FR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
 const fmtUptime = s => { s=Math.floor(s); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60); return (d?d+'j ':'')+(h?h+'h ':'')+m+'min'; };
 
-let KEY = localStorage.getItem('nexus_dash_key') || '';
+let KEY = sessionStorage.getItem('nexus_dash_key') || '';
 let TAB = 'overview';
 let D = { dash:null, init:null, feats:null, settings:null, health:null };
 let DET_SEL = new Set(), CH_SEL = new Set();
@@ -244,11 +244,11 @@ const putSetting = (key, value) => api('/api/settings/' + encodeURIComponent(key
 function saveKey() {
   KEY = $('keyInput').value.trim();
   if (!KEY) return;
-  localStorage.setItem('nexus_dash_key', KEY);
+  sessionStorage.setItem('nexus_dash_key', KEY);
   $('err').textContent = '';
   boot();
 }
-function logout() { localStorage.removeItem('nexus_dash_key'); location.reload(); }
+function logout() { sessionStorage.removeItem('nexus_dash_key'); location.reload(); }
 
 /* ── Santé bot (partout) ────────────────────────────── */
 async function refreshHealth() {

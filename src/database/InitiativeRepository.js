@@ -147,10 +147,15 @@ class InitiativeRepository {
     return w;
   }
 
-  /** Types suspendus : poids < 0.4 pendant 14 j (phase 4). */
+  /** Types suspendus : poids < 0.4 pendant au plus 14 j ; au-delà de 14 j ils sont réactivés. */
   async suspendedTypes() {
-    const cutoff = Date.now() - 14 * 86400_000;
-    const docs = await InitiativeStat.find({ key: /^type:/, weight: { $lt: 0.4 }, updatedAt: { $lt: new Date(cutoff) } }).lean();
+    const cutoff = new Date(Date.now() - 14 * 86400_000);
+    // Réactivation périodique après 14 jours de pause pour éviter une suspension définitive
+    await InitiativeStat.updateMany(
+      { key: /^type:/, weight: { $lt: 0.4 }, updatedAt: { $lt: cutoff } },
+      { $set: { weight: 0.6, updatedAt: new Date() } }
+    ).catch(() => {});
+    const docs = await InitiativeStat.find({ key: /^type:/, weight: { $lt: 0.4 }, updatedAt: { $gte: cutoff } }).lean();
     return new Set(docs.map(d => d.key.slice(5)));
   }
 
