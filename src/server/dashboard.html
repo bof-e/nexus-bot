@@ -165,6 +165,139 @@
   .kv { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; font-size: 13px; }
   .kv dt { color: var(--faint); } .kv dd { font-variant-numeric: tabular-nums; }
   .empty { color: var(--faint); text-align: center; padding: 30px; font-size: 13px; }
+
+  /* ════════════════════════════════════════════════════
+     THÈME V2 — glassmorphism, couleurs vives, mode clair
+     ════════════════════════════════════════════════════ */
+  :root {
+    --grad: linear-gradient(135deg, #5865f2 0%, #bc8cff 50%, #39c5cf 100%);
+    --grad-btn: linear-gradient(135deg, #5865f2, #7b5cff);
+    --pink: #ff7ad9; --lime: #7bed6f; --teal: #2ed6c4;
+    --glass: rgba(21, 26, 36, .58);
+    --glass-strong: rgba(16, 20, 29, .72);
+    --border-glass: rgba(255, 255, 255, .10);
+    --glow: rgba(88, 101, 242, .35);
+    --bg-orb1: rgba(88, 101, 242, .20);
+    --bg-orb2: rgba(188, 140, 255, .16);
+    --bg-orb3: rgba(57, 197, 207, .14);
+  }
+  html[data-theme="light"] {
+    --glass: rgba(255, 255, 255, .62);
+    --glass-strong: rgba(255, 255, 255, .78);
+    --border-glass: rgba(15, 23, 42, .10);
+    --glow: rgba(88, 101, 242, .22);
+    --bg-orb1: rgba(88, 101, 242, .14);
+    --bg-orb2: rgba(188, 140, 255, .16);
+    --bg-orb3: rgba(57, 197, 207, .16);
+    --card2: #eef1f8; --border: #dde3ee; --border2: #c9d2e4;
+    --text: #1b2333; --muted: #5a6580; --faint: #8b95ab;
+    --bg: #eef1f8;
+  }
+
+  /* Fond : dégradé profond + orbes flous animés */
+  body {
+    background:
+      radial-gradient(900px 500px at 85% -10%, var(--bg-orb2), transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, var(--bg-orb3), transparent 60%),
+      radial-gradient(700px 420px at 55% 120%, var(--bg-orb1), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    transition: background .35s;
+  }
+  html[data-theme="light"] body { background-color: #eef1f8; }
+  html[data-theme="dark"] body { background-color: #0b0e14; }
+
+  /* Glass : panneaux, cartes, champs */
+  .panel, .kpi, aside, #login .box, .toast {
+    background: var(--glass) !important;
+    backdrop-filter: blur(16px) saturate(1.5);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    border-color: var(--border-glass) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .06);
+  }
+  html[data-theme="light"] .panel, html[data-theme="light"] .kpi,
+  html[data-theme="light"] aside, html[data-theme="light"] #login .box {
+    box-shadow: 0 8px 32px rgba(30, 50, 90, .10), inset 0 1px 0 rgba(255, 255, 255, .7);
+  }
+  .panel { position: relative; overflow: hidden; }
+  .panel::before {
+    content: ''; position: absolute; inset: 0 0 auto 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+    pointer-events: none;
+  }
+  html[data-theme="light"] .panel::before { background: linear-gradient(90deg, transparent, rgba(88,101,242,.35), transparent); }
+
+  /* Titres & texte */
+  .topbar h1 {
+    background: var(--grad);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #login h2 { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* KPI : valeurs colorées par variante + halo */
+  .kpi { transition: transform .18s, box-shadow .18s; }
+  .kpi:hover { transform: translateY(-2px); box-shadow: 0 12px 36px var(--glow), inset 0 1px 0 rgba(255,255,255,.06); }
+  .kpi.cyan .value { color: var(--cyan); }
+  .kpi.pink .value { color: var(--pink); }
+  .kpi.lime .value { color: var(--lime); }
+  .kpi.teal .value { color: var(--teal); }
+  .kpi .value { text-shadow: 0 0 22px currentColor; }
+
+  /* Boutons & navigation */
+  button.btn {
+    background: var(--grad-btn); border: none; color: #fff;
+    box-shadow: 0 4px 18px var(--glow);
+    transition: transform .15s, box-shadow .15s, filter .15s;
+  }
+  button.btn:hover { transform: translateY(-1px); filter: brightness(1.12); box-shadow: 0 6px 24px var(--glow); }
+  button.btn.ghost {
+    background: var(--glass); border: 1px solid var(--border-glass); color: var(--muted);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  button.btn.ghost:hover { color: var(--text); border-color: var(--accent); }
+  nav button.active {
+    background: var(--grad-btn); color: #fff;
+    box-shadow: 0 4px 16px var(--glow);
+  }
+  nav button:hover { background: var(--card); }
+  html[data-theme="light"] nav button:hover { background: rgba(88,101,242,.08); }
+  .seg button.on.off, .seg button.on.shadow, .seg button.on.live { backdrop-filter: blur(8px); }
+
+  /* Pills & chips plus vivantes */
+  .pill.live { background: linear-gradient(135deg, rgba(63,185,80,.25), rgba(63,185,80,.10)); }
+  .pill.warn { background: linear-gradient(135deg, rgba(210,153,34,.28), rgba(210,153,34,.10)); }
+  .pill.bad  { background: linear-gradient(135deg, rgba(248,81,73,.25), rgba(248,81,73,.10)); }
+  .pill.info { background: linear-gradient(135deg, rgba(88,101,242,.30), rgba(57,197,207,.15)); color: #aab4ff; }
+  .pill.off  { background: linear-gradient(135deg, rgba(248,81,73,.22), rgba(248,81,73,.08)); }
+  .chip.on { background: linear-gradient(135deg, rgba(88,101,242,.30), rgba(188,140,255,.18)); border-color: var(--accent); box-shadow: 0 0 12px var(--glow); }
+
+  /* Barres & tableaux */
+  .bar.a { background: linear-gradient(180deg, #7b8cff, #3940b8); box-shadow: 0 0 12px rgba(88,101,242,.5); }
+  .bar.v { background: linear-gradient(180deg, #bc8cff, #5d3fa8); box-shadow: 0 0 12px rgba(188,140,255,.45); }
+  .bar.c { background: linear-gradient(180deg, #39c5cf, #1f8f96); box-shadow: 0 0 12px rgba(57,197,207,.45); }
+  .bar.p { background: linear-gradient(180deg, var(--pink), #a83a86); }
+  .bar.g { background: linear-gradient(180deg, var(--lime), #2f9e44); }
+  th { background: linear-gradient(90deg, rgba(88,101,242,.16), rgba(57,197,207,.10)); }
+  tbody tr:hover td { background: rgba(88,101,242,.10); }
+  html[data-theme="light"] tbody tr:hover td { background: rgba(88,101,242,.07); }
+  .scroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--accent), var(--purple)); border-radius: 4px; }
+
+  /* Champs & focus */
+  select, input[type=text], input[type=password] {
+    background: var(--glass); border: 1px solid var(--border-glass);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); outline: none; }
+  .switch input:checked + .sl { background: var(--grad-btn); box-shadow: 0 0 10px var(--glow); }
+
+  /* Toasts colorés */
+  .toast { border-left: 3px solid var(--lime); }
+  .toast.err { border-left-color: var(--red); }
+
+  /* Sélecteur de thème */
+  #themeBtn { font-size: 15px; padding: 8px 12px; }
 </style>
 </head>
 <body>
@@ -206,6 +339,7 @@
           <option value="7">7 jours</option>
           <option value="30" selected>30 jours</option>
         </select>
+        <button class="btn ghost" id="themeBtn" onclick="toggleTheme()" title="Basculer sombre / clair">🌓</button>
         <button class="btn ghost" onclick="loadTab()" title="Recharger les données">⟳ Actualiser</button>
         <span id="updatedAt" style="font-size:11px;color:var(--faint)"></span>
         <button class="btn ghost" onclick="logout()">Déconnexion</button>
@@ -312,10 +446,10 @@ function vOverview() {
     <div class="grid">
       <div class="kpi accent"><div class="label">Actes d'activité</div><div class="value">${fmt(t.activeMembers)}</div><div class="sub">personnes-jour · moy. ${d.days?Math.round(t.activeMembers/d.days):0}/jour</div></div>
       <div class="kpi green"><div class="label">Nouveaux</div><div class="value">${fmt(t.newMembers)}</div><div class="sub">arrivées sur la période</div></div>
-      <div class="kpi purple"><div class="label">Vocal</div><div class="value">${(t.voiceMinutes/60).toFixed(1)}<span style="font-size:15px;color:var(--muted)"> h</span></div><div class="sub">${fmt(t.voiceMinutes)} minutes</div></div>
+      <div class="kpi cyan"><div class="label">Vocal</div><div class="value">${(t.voiceMinutes/60).toFixed(1)}<span style="font-size:15px;color:var(--muted)"> h</span></div><div class="sub">${fmt(t.voiceMinutes)} minutes</div></div>
       <div class="kpi orange"><div class="label">Requêtes IA</div><div class="value">${fmt(t.aiRequests)}</div><div class="sub">appels LLM</div></div>
-      <div class="kpi ${t.aiCostUsd>1?'red':''}"><div class="label">Coût IA</div><div class="value">${fmtUsd(t.aiCostUsd)}</div><div class="sub">estimation ${d.days} j</div></div>
-      <div class="kpi ${t.sanctions?'red':''}"><div class="label">Sanctions</div><div class="value">${fmt(t.sanctions)}</div><div class="sub">warn / mute / ban</div></div>
+      <div class="kpi ${t.aiCostUsd>1?'red':'teal'}"><div class="label">Coût IA</div><div class="value">${fmtUsd(t.aiCostUsd)}</div><div class="sub">estimation ${d.days} j</div></div>
+      <div class="kpi ${t.sanctions?'red':'lime'}"><div class="label">Sanctions</div><div class="value">${fmt(t.sanctions)}</div><div class="sub">warn / mute / ban</div></div>
     </div>
     <div class="cols-2">
       <div class="panel">
@@ -367,12 +501,12 @@ function vServer() {
   $('content').innerHTML = `
     <div class="grid">
       <div class="kpi accent"><div class="label">Membres Discord</div><div class="value">${fmt(guildMembers)}</div><div class="sub">${s.guilds.map(g=>esc(g.name)).join(', ') || '—'}</div></div>
-      <div class="kpi"><div class="label">Utilisateurs suivis</div><div class="value">${fmt(s.users)}</div><div class="sub">profils en base</div></div>
+      <div class="kpi cyan"><div class="label">Utilisateurs suivis</div><div class="value">${fmt(s.users)}</div><div class="sub">profils en base</div></div>
       <div class="kpi orange"><div class="label">Coins en circulation</div><div class="value">${fmt(s.totalCoins)}</div><div class="sub">🪙</div></div>
       <div class="kpi purple"><div class="label">Clans</div><div class="value">${fmt(s.clans)}</div><div class="sub">${fmt(s.territories)} territoires</div></div>
-      <div class="kpi green"><div class="label">En vocal</div><div class="value">${fmt(s.voiceNow)}</div><div class="sub">membres connectés</div></div>
-      <div class="kpi ${s.openTickets?'orange':''}"><div class="label">Tickets ouverts</div><div class="value">${fmt(s.openTickets)}</div><div class="sub">${fmt(s.giveaways.length)} giveaway(s) en cours</div></div>
-      <div class="kpi ${s.activeEvents.length?'accent':''}"><div class="label">Événements aléatoires</div><div class="value">${s.activeEvents.length}</div><div class="sub">en cours maintenant</div></div>
+      <div class="kpi lime"><div class="label">En vocal</div><div class="value">${fmt(s.voiceNow)}</div><div class="sub">membres connectés</div></div>
+      <div class="kpi teal"><div class="label">Tickets ouverts</div><div class="value">${fmt(s.openTickets)}</div><div class="sub">${fmt(s.giveaways.length)} giveaway(s) en cours</div></div>
+      <div class="kpi pink"><div class="label">Événements aléatoires</div><div class="value">${s.activeEvents.length}</div><div class="sub">en cours maintenant</div></div>
     </div>
 
     <div class="cols-2">
@@ -399,11 +533,11 @@ function vServer() {
     <div class="panel">
       <div class="panel-head"><h2>Aujourd'hui — ${esc(t.date||'')} (Porto-Novo)</h2><span class="hint">agrégat DailyStats</span></div>
       <div class="grid" style="margin-bottom:0">
-        <div class="kpi"><div class="label">Actifs</div><div class="value">${fmt(t.activeMembers)}</div></div>
-        <div class="kpi green"><div class="label">Nouveaux</div><div class="value">${fmt(t.newMembers)}</div></div>
+        <div class="kpi accent"><div class="label">Actifs</div><div class="value">${fmt(t.activeMembers)}</div></div>
+        <div class="kpi lime"><div class="label">Nouveaux</div><div class="value">${fmt(t.newMembers)}</div></div>
         <div class="kpi purple"><div class="label">Vocal</div><div class="value">${((t.voiceMinutes||0)/60).toFixed(1)}<span style="font-size:15px;color:var(--muted)"> h</span></div></div>
-        <div class="kpi orange"><div class="label">Requêtes IA</div><div class="value">${fmt(t.aiRequests)}</div><div class="sub">${fmtUsd(t.aiCostUsd)}</div></div>
-        <div class="kpi ${t.sanctions?'red':''}"><div class="label">Sanctions</div><div class="value">${fmt(t.sanctions)}</div></div>
+        <div class="kpi pink"><div class="label">Requêtes IA</div><div class="value">${fmt(t.aiRequests)}</div><div class="sub">${fmtUsd(t.aiCostUsd)}</div></div>
+        <div class="kpi ${t.sanctions?'red':'teal'}"><div class="label">Sanctions</div><div class="value">${fmt(t.sanctions)}</div></div>
       </div>
     </div>`;
 }
@@ -609,7 +743,25 @@ setInterval(() => {
   if (['overview', 'server', 'activity'].includes(TAB)) loadTab();
 }, 60000);
 
+/* ── Thème sombre / clair (glass) ────────────────────── */
+const THEME_KEY = 'nexus_theme';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem(THEME_KEY, t);
+  const b = $('themeBtn');
+  if (b) b.textContent = t === 'light' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+  applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+}
+(function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY)
+    || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.dataset.theme = saved;
+})();
+
 async function boot() {
+  applyTheme(document.documentElement.dataset.theme || 'dark');
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   await refreshHealth();
   // précharge initiatives pour la carte résumé de l'overview
