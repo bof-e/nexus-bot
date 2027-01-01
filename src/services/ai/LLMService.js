@@ -27,10 +27,10 @@ const primary = config.ai.deepseekKey
 // Chacun n'existe que si sa clé et son modèle sont configurés.
 const fallbacks = [];
 if (config.ai.fallbackEnabled && config.ai.geminiKey && config.ai.models.fallback) {
-  fallbacks.push({ ...mkProvider(config.ai.geminiKey, config.ai.geminiBaseUrl, 'gemini'), model: config.ai.models.fallback });
+  fallbacks.push({ ...mkProvider(config.ai.geminiKey, config.ai.geminiBaseUrl, 'gemini'), model: config.ai.models.fallback, cooldownUntil: 0 });
 }
 if (config.ai.openrouterKey && config.ai.models.openrouter) {
-  fallbacks.push({ ...mkProvider(config.ai.openrouterKey, config.ai.openrouterBaseUrl, 'openrouter'), model: config.ai.models.openrouter });
+  fallbacks.push({ ...mkProvider(config.ai.openrouterKey, config.ai.openrouterBaseUrl, 'openrouter'), model: config.ai.models.openrouter, cooldownUntil: 0 });
 }
 
 const state = {
@@ -38,6 +38,9 @@ const state = {
   fallbackUntil: primary ? 0 : Infinity, // sans DeepSeek, les secours servent seuls
   lastSwitchAt:  null,
   lastAlertAt:   0,
+  lastCallAt:    null,
+  lastProvider:  null,
+  lastError:     null,
   // Index du secours actif dans `fallbacks` (-1 = principal)
   activeFallback: -1,
 };
@@ -96,15 +99,19 @@ function sanitizeMessage(m) {
 }
 
 async function tryProvider(provider, params, tier) {
+  const model = modelFor(provider, tier);
   const cleanParams = {
     ...params,
     messages: params.messages?.map(sanitizeMessage),
   };
-  // DeepSeek : le mode réflexion impose de renvoyer reasoning_content des
-  // tours précédents quand des tools sont utilisés — on le désactive pour
-  // éviter les 400 et la latence. Sans effet sur les autres providers.
-  if (provider.name === 'deepseek') cleanParams.thinking = { type: 'disabled' };
-  const res = await provider.client.chat.completions.create({ ...cleanParams, model: modelFor(provider, tier) });
+  // DeepSeek : désactiver thinking uniquement sur les modèles reasoner quand des tools sont actifs
+  if (provider.name === 'deepseek' && /reasoner/i.test(model)) {
+    cleanParams.thinking = { type: 'disabled' };
+  }
+  const res = await provider.client.chat.completions.create({ ...cleanParams, model });
+  state.lastCallAt = new Date();
+  state.lastProvider = provider.name;
+  state.lastError = null;
   return { message: res.choices[0].message, usage: res.usage, provider: provider.name };
 }
 
@@ -119,9 +126,11 @@ async function complete(params, { allowFallback = true, tier = 'chat' } = {}) {
   const useFallbacks = fallbacks.length > 0 && (!primary || inFallbackWindow);
 
   if (useFallbacks) {
-    // Essaie chaque secours dans l'ordre ; le premier qui répond gagne.
+    // Essaie chaque secours disponible (hors cooldown 60s) ; le premier qui répond gagne.
     let lastErr = null;
+    const now = Date.now();
     for (const fb of fallbacks) {
+      if (fb.cooldownUntil && now < fb.cooldownUntil) continue;
       try {
         const r = await tryProvider(fb, params, tier);
         state.activeFallback = fallbacks.indexOf(fb);
@@ -129,7 +138,9 @@ async function complete(params, { allowFallback = true, tier = 'chat' } = {}) {
       } catch (err) {
         err.kind = classify(err);
         lastErr = err;
+        state.lastError = { kind: err.kind, message: String(err.message || '').slice(0, 140), at: new Date(), provider: fb.name };
         if (err.kind === 'bad_request') throw err; // même requête → inutile d'essayer les autres
+        fb.cooldownUntil = Date.now() + 60_000;
       }
     }
     if (lastErr) throw lastErr;
@@ -147,7 +158,17 @@ async function complete(params, { allowFallback = true, tier = 'chat' } = {}) {
   } catch (err) {
     const kind = classify(err);
     err.kind = kind;
-    if (kind === 'bad_request') throw err;
+    state.lastError = { kind, message: String(err.message || '').slice(0, 140), at: new Date(), provider: primary.name };
+    if (kind === 'bad_request') {
+      // Si le modèle configuré est rejeté, tenter la chaîne de secours si autorisé
+      if (fallbacks.length && allowFallback) {
+        alertOnce(`DeepSeek a rejeté la requête (modèle ${modelFor(primary, tier)} ?) : bascule secours.`);
+        state.fallbackUntil = Date.now() + COOLDOWN;
+        state.lastSwitchAt = new Date();
+        return complete(params, { allowFallback, tier });
+      }
+      throw err;
+    }
 
     // solde ou clé : bascule immédiate ; transient : après AFTER échecs
     state.failures += (kind === 'balance' || kind === 'auth') ? AFTER : 1;
@@ -260,6 +281,9 @@ function status() {
       : (fallbacks.length ? (activeName || fallbacks[0].name) : null),
     modelChat:   config.ai.models.chat,
     modelSmart:  config.ai.models.smart,
+    lastCallAt:  state.lastCallAt,
+    lastProvider: state.lastProvider,
+    lastError:   state.lastError,
     fallback: {
       configured: fallbacks.length > 0,
       providers:  fallbacks.map(f => f.name),

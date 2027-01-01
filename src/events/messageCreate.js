@@ -269,13 +269,19 @@ module.exports = {
       }
     } catch (err) {
       logger.error(`[AI] Génération échouée : ${err.message}`);
-      if (LLMService.isHardDown(err)) {
+      if (err?.kind === 'budget') {
+        await sendSafeReply(message, 'Mon budget IA du jour est atteint. Reviens demain — même sarcasme, facture plus légère.')
+          .catch(() => {});
+      } else if (LLMService.isHardDown(err)) {
         await sendSafeReply(message, 'Mon cerveau est hors ligne, un admin a été prévenu.')
+          .catch(() => {});
+      } else {
+        await sendSafeReply(message, 'Je lag un peu sur cette requête — réessaie dans quelques secondes.')
           .catch(() => {});
       }
     } finally {
       clearInterval(typing);
-      RateLimiter.release(message.channel.id);
+      RateLimiter.release(message.channel.id, message.author.id);
     }
   },
 };

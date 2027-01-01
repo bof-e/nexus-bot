@@ -1,10 +1,11 @@
 const crypto = require('crypto');
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits } = require('discord.js');
+const PendingAction = require('../../database/models/PendingAction');
 const ToolRegistry = require('./ToolRegistry');
 const LogService = require('../LogService');
 const logger = require('../../utils/logger');
 
-// Actions write/mod en attente de confirmation : id -> { tool, args, requesterId, expiresAt }
+// Actions write/mod en attente de confirmation : id -> { entries: [{ tool, args }], requesterId, expiresAt }
 const pending = new Map();
 const TTL_MS = 2 * 60_000;
 
@@ -16,13 +17,25 @@ setInterval(() => {
   }
 }, 60_000).unref();
 
+function persistPending(id, requesterId, entries, expiresAt) {
+  PendingAction.create({
+    actionId: id,
+    requesterId,
+    entries: entries.map(it => ({ toolName: it.tool.name, args: it.args })),
+    expiresAt: new Date(expiresAt),
+  }).catch(() => {});
+}
+
 /**
- * Crée une action en attente et renvoie { id, row, preview }.
+ * Crée une action en attente et renvoie { id, row, content }.
  * Le message avec les boutons doit être envoyé par l'appelant.
  */
 function create({ tool, args, requesterId, previewText, channel }) {
   const id = crypto.randomUUID().slice(0, 8);
-  pending.set(id, { tool, args, requesterId, expiresAt: Date.now() + TTL_MS });
+  const expiresAt = Date.now() + TTL_MS;
+  const entries = [{ tool, args }];
+  pending.set(id, { entries, requesterId, expiresAt });
+  persistPending(id, requesterId, entries, expiresAt);
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId(`ai:confirm:${id}`).setLabel('Confirmer').setStyle(ButtonStyle.Success),
@@ -36,10 +49,11 @@ function create({ tool, args, requesterId, previewText, channel }) {
 
 /** Regroupe plusieurs actions dans un seul aperçu (un seul message, une paire de boutons). */
 function createBatch({ items, requesterId }) {
-  // items: [{ tool, args, previewText }]
   const id = crypto.randomUUID().slice(0, 8);
+  const expiresAt = Date.now() + TTL_MS;
   const entries = items.map(it => ({ tool: it.tool, args: it.args }));
-  pending.set(id, { batch: entries, requesterId, expiresAt: Date.now() + TTL_MS });
+  pending.set(id, { entries, requesterId, expiresAt, isBatch: true });
+  persistPending(id, requesterId, entries, expiresAt);
 
   const lines = items.map((it, i) => `${i + 1}. **${it.tool.name}** — ${it.previewText || it.tool.preview?.(it.args) || ''}`);
   const row = new ActionRowBuilder().addComponents(
@@ -56,7 +70,27 @@ function createBatch({ items, requesterId }) {
  */
 async function handleButton(interaction) {
   const [, decision, id] = interaction.customId.split(':');
-  const entry = pending.get(id);
+  let entry = pending.get(id);
+
+  if (!entry) {
+    const doc = await PendingAction.findOneAndDelete({ actionId: id }).lean().catch(() => null);
+    if (doc && new Date(doc.expiresAt).getTime() >= Date.now()) {
+      const rebuilt = (doc.entries || [])
+        .map(e => ({ tool: ToolRegistry.get(e.toolName), args: e.args }))
+        .filter(e => e.tool);
+      if (rebuilt.length) {
+        entry = {
+          entries: rebuilt,
+          requesterId: doc.requesterId,
+          expiresAt: new Date(doc.expiresAt).getTime(),
+          isBatch: rebuilt.length > 1,
+        };
+      }
+    }
+  } else {
+    PendingAction.deleteOne({ actionId: id }).catch(() => {});
+  }
+
   if (!entry || Date.now() > entry.expiresAt) {
     pending.delete(id);
     return interaction.update({ content: 'Action expirée (2 min dépassées).', components: [] }).catch(() => {});
@@ -72,13 +106,14 @@ async function handleButton(interaction) {
 
   try {
     await interaction.deferUpdate();
-    if (entry.batch) {
+    const ctx = { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user, discordId: interaction.user.id };
+
+    if (entry.isBatch || entry.entries.length > 1) {
       const results = [];
-      for (const it of entry.batch) {
+      for (const it of entry.entries) {
         const perms = it.tool.requiredPermissions || [];
         const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(PermissionFlagsBits[p]));
         if (!permOk) { results.push(`❌ ${it.tool.name} : permissions insuffisantes`); continue; }
-        const ctx = { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user, discordId: interaction.user.id };
         try {
           const res = await it.tool.execute(it.args, ctx);
           results.push(`✅ ${it.tool.name} : ${res?.summary || 'exécuté'}`);
@@ -90,14 +125,13 @@ async function handleButton(interaction) {
       return interaction.editReply({ content: results.join('\n'), components: [] }).catch(() => {});
     }
 
-    const { tool, args } = entry;
+    const { tool, args } = entry.entries[0];
     const perms = tool.requiredPermissions || [];
     const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(PermissionFlagsBits[p]));
     if (!permOk) {
       return interaction.editReply({ content: 'Permissions insuffisantes au moment de l\'exécution.', components: [] }).catch(() => {});
     }
 
-    const ctx = { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user, discordId: interaction.user.id };
     const res = await tool.execute(args, ctx);
     await LogService.log(interaction.guild, 'AGENT_IA', tool.name, `Par <@${interaction.user.id}> : ${JSON.stringify(args).slice(0, 400)}`).catch(() => {});
     return interaction.editReply({ content: res?.summary || 'Action exécutée.', components: [] }).catch(() => {});

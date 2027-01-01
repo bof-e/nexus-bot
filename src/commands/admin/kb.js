@@ -74,10 +74,11 @@ module.exports = {
             });
           }
           const source = `kb:${safeName}`;
+          const itemStatus = require('../../services/EmbeddingService').enabled() ? 'pending' : 'ready';
           await MemoryItem.deleteMany({ guildId: interaction.guildId, kind: 'kb_chunk', source });
           const docs = chunks.map(c => ({
             guildId: interaction.guildId, kind: 'kb_chunk', discordId: null,
-            category: 'autre', text: c, source, status: 'pending',
+            category: 'autre', text: c, source, status: itemStatus,
           }));
           await MemoryItem.insertMany(docs);
           return interaction.reply({
@@ -133,9 +134,10 @@ module.exports = {
     const text = interaction.fields.getTextInputValue('kb_text').trim();
     const source = `kb:manuel_${Date.now()}`;
     const chunks = chunkText(text);
+    const itemStatus = require('../../services/EmbeddingService').enabled() ? 'pending' : 'ready';
     const docs = chunks.map(c => ({
       guildId: interaction.guildId, kind: 'kb_chunk', discordId: null,
-      category: 'autre', text: c, source, status: 'pending',
+      category: 'autre', text: c, source, status: itemStatus,
     }));
     await MemoryItem.insertMany(docs);
     return interaction.editReply({

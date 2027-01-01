@@ -54,7 +54,7 @@ class AIConversationRepository {
 
     if (evicted) {
       this._summarizeEvicted(channelId, evicted, before?.summary || '')
-        .catch(() => {});
+        .catch(e => logger.debug(`[AIConv] Résumé éviction ignoré : ${e.message}`));
     }
   }
 

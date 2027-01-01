@@ -4,11 +4,17 @@ const UsageTracker = require('./ai/UsageTracker');
 const logger = require('../utils/logger');
 
 let client = null;
-let warned = false;
+let lastWarnAt = 0;
+let lastError = null;
+let lastErrorAt = null;
+
+function apiKey() {
+  return config.ai.geminiKey || process.env.GEMINI_API_KEY || null;
+}
 
 function getClient() {
   if (client) return client;
-  const key = process.env.GEMINI_API_KEY;
+  const key = apiKey();
   if (!key) return null;
   client = new GoogleGenAI({ apiKey: key });
   return client;
@@ -31,7 +37,18 @@ function cacheSet(key, vector) {
 }
 
 function enabled() {
-  return config.ai.memoryEnabled !== false && !!process.env.GEMINI_API_KEY;
+  return config.ai.memoryEnabled !== false && !!apiKey();
+}
+
+function status() {
+  return {
+    enabled: enabled(),
+    model: config.ai.embeddingModel,
+    dim: config.ai.embeddingDim,
+    cacheSize: cache.size,
+    lastError,
+    lastErrorAt,
+  };
 }
 
 /**
@@ -56,6 +73,7 @@ async function embed(texts, mode = 'document') {
     const vectors = (res.embeddings || []).map(e => e.values);
     if (vectors.length !== texts.length) return null;
 
+    lastError = null;
     // Comptage dans AIUsage (embeddingCalls)
     UsageTracker.recordEmbeddingCalls(texts.length).catch(() => {});
 
@@ -64,9 +82,11 @@ async function embed(texts, mode = 'document') {
     }
     return vectors;
   } catch (e) {
-    if (!warned) {
-      warned = true;
-      logger.warn(`[Embedding] Indisponible : ${e.message} — repli mots-clés actif`);
+    lastError = String(e.message || 'erreur inconnue').slice(0, 140);
+    lastErrorAt = new Date();
+    if (Date.now() - lastWarnAt > 3600_000) {
+      lastWarnAt = Date.now();
+      logger.warn(`[Embedding] Indisponible : ${lastError} — repli mots-clés actif`);
     }
     return null;
   }
@@ -80,4 +100,4 @@ async function embedQuery(text) {
   return vector || null;
 }
 
-module.exports = { embed, embedQuery, enabled };
+module.exports = { embed, embedQuery, enabled, status };

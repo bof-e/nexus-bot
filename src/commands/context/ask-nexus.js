@@ -46,10 +46,13 @@ module.exports = {
       await sendConfirmations().catch(() => {});
     } catch (e) {
       logger.error(`[CtxMenu] Demander à Nexus : ${e.message}`);
-      return interaction.editReply({ content: 'Erreur lors de la génération.' }).catch(() => {});
+      const msg = e?.kind === 'budget'
+        ? 'Budget IA quotidien atteint — réessaie demain.'
+        : 'Erreur lors de la génération — réessaie dans quelques secondes.';
+      return interaction.editReply({ content: msg }).catch(() => {});
     } finally {
       if (typing) clearInterval(typing);
-      RateLimiter.release(interaction.channelId);
+      RateLimiter.release(interaction.channelId, interaction.user.id);
     }
   },
 };

@@ -45,11 +45,15 @@ class UsageTracker {
     }
 
     try {
-      await AIUsage.findOneAndUpdate(
+      const doc = await AIUsage.findOneAndUpdate(
         { date: todayKey() },
         { $inc: inc },
-        { upsert: true }
-      );
+        { upsert: true, new: true }
+      ).lean();
+      this._budgetCache = {
+        at: Date.now(),
+        value: (doc?.estimatedUsd ?? 0) >= config.ai.dailyBudgetUsd,
+      };
     } catch (e) {
       logger.warn(`[UsageTracker] ${e.message}`);
     }

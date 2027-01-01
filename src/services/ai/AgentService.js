@@ -32,6 +32,7 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
   const tools = ToolRegistry.listFor(ctx.member);
   const pendingWrites = [];
   let text = null;
+  let isFallbackError = false;
 
   for (let round = 0; round < config.ai.maxToolRounds; round++) {
     const { message, provider } = await LLMService.chatCompletion({ messages, tools });
@@ -81,6 +82,7 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
 
   if (text === null) {
     text = 'Trop de réflexion pour un seul message. Reformule, noob.';
+    isFallbackError = true;
   }
 
   // Confirmation des actions write/mod : un message avec boutons Confirmer/Annuler
@@ -113,13 +115,13 @@ async function respond({ channelId, userText, context = {}, discordId = null, au
     await sendConfirmations();
   }
 
-  if (saveHistory) {
+  if (saveHistory && !isFallbackError) {
     await AIConversationRepository.push(channelId, userText, text, author).catch(e =>
       logger.warn(`[Agent] Historique : ${e.message}`)
     );
 
     // Extraction de faits mémoire en tâche de fond (uniquement si consentement)
-    if (ctx.guild?.id) {
+    if (ctx.guild?.id && String(userText || '').trim().length >= 25) {
       MemoryService.extract({
         guildId: ctx.guild.id, discordId, userText, replyText: text,
       }).catch(() => {});

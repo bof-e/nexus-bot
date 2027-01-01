@@ -51,8 +51,8 @@ module.exports = {
     openrouterBaseUrl: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
 
     models: {
-      chat:        process.env.AI_MODEL_CHAT        || 'deepseek-flash',
-      smart:       process.env.AI_MODEL_SMART       || 'deepseek-flash',
+      chat:        process.env.AI_MODEL_CHAT        || 'deepseek-chat',
+      smart:       process.env.AI_MODEL_SMART       || 'deepseek-chat',
       fallback:    process.env.AI_MODEL_FALLBACK    || null,
       openrouter:  process.env.AI_MODEL_OPENROUTER  || 'deepseek/deepseek-chat-v3.1:free',
     },
@@ -65,6 +65,7 @@ module.exports = {
     userCooldownSec: Number(process.env.AI_USER_COOLDOWN_SEC || 5),
     dailyUserLimit:  Number(process.env.AI_DAILY_USER_LIMIT  || 100),
     dailyBudgetUsd:  Number(process.env.AI_DAILY_BUDGET_USD  || 1.00),
+    maxConcurrentPerChannel: Number(process.env.AI_CHANNEL_CONCURRENCY || 2),
 
     memoryEnabled:    process.env.MEMORY_ENABLED !== 'false',
     embeddingModel:   process.env.EMBEDDING_MODEL || 'gemini-embedding-2',

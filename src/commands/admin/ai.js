@@ -144,12 +144,32 @@ module.exports = {
         fallbackLine += ` · dernière bascule <t:${Math.floor(st.fallback.lastSwitchAt.getTime() / 1000)}:R>`;
       }
 
-      // Nombre de faits mémorisés (phase 3 — 0 tant que MemoryItem n'existe pas)
-      let memoryCount = '—';
+      // Mémoire & Embeddings
+      let memoryLine = '—';
       try {
         const MemoryItem = require('../../database/models/MemoryItem');
-        memoryCount = String(await MemoryItem.countDocuments({ kind: 'user_fact' }));
+        const EmbeddingService = require('../../services/EmbeddingService');
+        const [factsReady, factsPending, kbReady, kbPending] = await Promise.all([
+          MemoryItem.countDocuments({ kind: 'user_fact', status: 'ready' }),
+          MemoryItem.countDocuments({ kind: 'user_fact', status: 'pending' }),
+          MemoryItem.countDocuments({ kind: 'kb_chunk', status: 'ready' }),
+          MemoryItem.countDocuments({ kind: 'kb_chunk', status: 'pending' }),
+        ]);
+        const emb = EmbeddingService.status();
+        const embTxt = emb.enabled
+          ? (emb.lastError ? `⚠️ ${emb.lastError.slice(0, 60)}` : `✅ ${emb.model} (cache ${emb.cacheSize})`)
+          : '❌ Désactivés (repli $text)';
+        memoryLine = `Faits : **${factsReady}** prêts / ${factsPending} en attente\nKB : **${kbReady}** prêts / ${kbPending} en attente\nEmbeddings : ${embTxt}`;
       } catch { /* modèle pas encore créé */ }
+
+      const ToolRegistry = require('../../services/ai/ToolRegistry');
+      const tStats = ToolRegistry.getStats();
+      const lastCallLine = st.lastCallAt
+        ? `${st.lastProvider || '?'} (<t:${Math.floor(new Date(st.lastCallAt).getTime() / 1000)}:R>)`
+        : '_Aucun depuis le démarrage_';
+      const lastErrLine = st.lastError
+        ? `\n⚠️ Dernière erreur (${st.lastError.provider || '?'}/${st.lastError.kind}) : ${st.lastError.message.slice(0, 80)}`
+        : '';
 
       // Pouls du serveur (phase 1 — capteur d'ambiance)
       let pulseLine = '_Capteur indisponible_';
@@ -172,12 +192,13 @@ module.exports = {
           { name: 'Clé Gemini',          value: st.geminiKey ? '✅ Configurée' : '❌ Manquante', inline: true },
           { name: 'Clé OpenRouter',      value: st.openrouterKey ? '✅ Configurée' : '❌ Manquante', inline: true },
           { name: 'Secours',             value: fallbackLine + (st.fallback.providers?.length ? ` (${st.fallback.providers.join(' → ')})` : ''), inline: false },
+          { name: 'Dernier appel & Outils', value: `Appel : ${lastCallLine}${lastErrLine}\nOutils : **${tStats.calls}** appels · ${tStats.errors} err. · ${tStats.timeouts} timeouts`, inline: false },
           { name: 'Consommation du jour', value: today
               ? `**${today.requests ?? 0}** requêtes · ${((today.inputTokens ?? 0) + (today.outputTokens ?? 0)).toLocaleString()} tokens · ~${(today.estimatedUsd ?? 0).toFixed(4)} $`
               : '_Aucune requête aujourd\'hui_', inline: false },
           { name: 'Recherche web',       value: searchBackend, inline: false },
           { name: 'Salon IA dédié',      value: aiChannel, inline: false },
-          { name: 'Faits mémorisés',     value: memoryCount, inline: true },
+          { name: 'Mémoire & Embeddings', value: memoryLine, inline: false },
           { name: 'Pouls du serveur',     value: pulseLine, inline: false },
         );
 

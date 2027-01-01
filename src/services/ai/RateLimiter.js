@@ -5,13 +5,15 @@ const { portoNovoDateKey } = require('../../utils/dateTime');
  * Limitation de débit IA :
  * - cooldown par membre (silencieux)
  * - quota quotidien par membre
- * - une seule génération en cours par salon
+ * - concurrence bornée par salon (maxConcurrentPerChannel, défaut 2) + 1 requête simultanée par (salon, membre)
  */
 class RateLimiter {
   constructor() {
     this._cooldowns  = new Map(); // userId -> timestamp
     this._daily      = new Map(); // 'YYYY-MM-DD:userId' -> count
-    this._channels   = new Set(); // channelIds avec une génération en cours
+    this._inFlight   = new Set(); // `${channelId}:${userId}`
+    this._chanCounts = new Map(); // channelId -> active count
+    this._dailyNotified = new Set();
   }
 
   _dayKey() {
@@ -45,8 +47,13 @@ class RateLimiter {
 
   /** Enregistre le début d'une génération autorisée. */
   acquire(userId, channelId) {
-    if (this._channels.has(channelId)) return false;
-    this._channels.add(channelId);
+    const pairKey = `${channelId}:${userId}`;
+    const maxPerChan = Math.max(1, config.ai.maxConcurrentPerChannel || 2);
+    const currentChan = this._chanCounts.get(channelId) || 0;
+    if (this._inFlight.has(pairKey) || currentChan >= maxPerChan) return false;
+
+    this._inFlight.add(pairKey);
+    this._chanCounts.set(channelId, currentChan + 1);
     this._cooldowns.set(userId, Date.now());
     const dayKey = `${this._dayKey()}:${userId}`;
     this._daily.set(dayKey, (this._daily.get(dayKey) || 0) + 1);
@@ -63,8 +70,20 @@ class RateLimiter {
     return { ok: true };
   }
 
-  release(channelId) {
-    this._channels.delete(channelId);
+  release(channelId, userId = null) {
+    if (userId) {
+      const pairKey = `${channelId}:${userId}`;
+      if (!this._inFlight.delete(pairKey)) return;
+      const next = (this._chanCounts.get(channelId) || 1) - 1;
+      if (next <= 0) this._chanCounts.delete(channelId);
+      else this._chanCounts.set(channelId, next);
+      return;
+    }
+    // Rétrocompatibilité si release(channelId) est appelé sans userId
+    for (const k of this._inFlight) {
+      if (k.startsWith(`${channelId}:`)) this._inFlight.delete(k);
+    }
+    this._chanCounts.delete(channelId);
   }
 
   /** Message utilisateur quand le quota journalier est atteint. */

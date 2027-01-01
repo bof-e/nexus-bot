@@ -87,6 +87,7 @@ async function finish(user, session, guild) {
 }
 
 async function saveFacts(user, session) {
+  const itemStatus = require('./EmbeddingService').enabled() ? 'pending' : 'ready';
   const facts = [];
   for (const q of QUESTIONS) {
     const value = session.answers[q.key];
@@ -94,7 +95,7 @@ async function saveFacts(user, session) {
     facts.push({
       guildId: session.guildId, kind: 'user_fact', discordId: user.id,
       category: q.category, text: `${q.category} : ${value}`,
-      source: 'onboarding', status: 'pending',
+      source: 'onboarding', status: itemStatus,
     });
   }
   if (facts.length) await MemoryItem.insertMany(facts).catch(e => logger.warn(`[Onboarding] faits : ${e.message}`));
