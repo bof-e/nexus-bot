@@ -5,7 +5,11 @@ const gameSessionSchema = new mongoose.Schema({
   gameName: { type: String, required: true },
   duration: { type: Number, default: 0 },
   sessionStart: { type: Number },
-  playedAt: { type: Number, default: () => Date.now() }
+  playedAt: { type: Number, default: () => Date.now() },
+  // Dernier moment où le bot a observé le joueur en train de jouer (heartbeat).
+  lastSeenAt: { type: Number },
+  // XP/mission crédités une seule fois pour la session (borne atomique).
+  xpAwarded: { type: Boolean, default: false }
 });
 
 gameSessionSchema.index({ discordId: 1 });

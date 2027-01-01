@@ -90,7 +90,10 @@ async function bootstrap() {
     logger.info(`[Process] Arrêt ${signal} demandé`);
     try { await require('./database/ClanRepository').flushDailyXP(); } catch (e) { logger.warn(`[Process] flush XP clan : ${e.message}`); }
     try { await require('./services/VoiceTrackerService').shutdown(); } catch (e) { logger.warn(`[Process] fermeture vocal : ${e.message}`); }
-    try { await require('./database/GameRepository').closeOpenSessions(); } catch (e) { logger.warn(`[Process] fermeture jeux : ${e.message}`); }
+    // Ne pas clôturer les sessions de jeu ouvertes : on horodate seulement le
+    // dernier moment vu en jeu. Elles seront reprises ou clôturées proprement
+    // au redémarrage (GameSessionService.reconcileOnStartup).
+    try { await require('./database/GameRepository').touchOpenSessions(); } catch (e) { logger.warn(`[Process] horodatage jeux : ${e.message}`); }
     try { client.destroy(); } catch {}
     process.exit(0);
   };

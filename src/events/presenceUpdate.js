@@ -3,7 +3,9 @@ const UserRepository = require('../database/UserRepository');
 const GameRepository = require('../database/GameRepository');
 const MissionRepository = require('../database/MissionRepository');
 const XPService = require('../services/XPService');
+const GameSessionService = require('../services/GameSessionService');
 const randomResponses = require('../utils/randomResponses');
+const { portoNovoHour } = require('../utils/dateTime');
 const config = require('../../config');
 const logger = require('../utils/logger');
 
@@ -94,12 +96,21 @@ module.exports = {
         if (_isDuplicate(`${user.id}:start:${newGame.name}`)) return;
 
         await UserRepository.findOrCreate(user.id, user.username);
-        await GameRepository.startSession(user.id, newGame.name);
+        const started = await GameRepository.startSession(user.id, newGame.name);
+        // Session déjà ouverte pour ce jeu (reconnexion/redémarrage) :
+        // pas de nouvelle annonce ni de doublon en base.
+        if (started.resumed) return;
+        // D'éventuelles sessions restées ouvertes sur un autre jeu ont été
+        // clôturées par startSession : créditer leur XP une seule fois.
+        for (const closed of started.closed || []) {
+          await GameSessionService.creditSession(closed.session, { guild, username: user.username });
+        }
         try { require('../services/NexusBus').publish('game.started', { guildId: guild?.id || null, actors: [user.id], data: { game: newGame.name } }); } catch {}
 
         const description = randomResponses.get('startPlaying', newGame.name, {
           user: user.username,
           game: newGame.name,
+          hourLocal: portoNovoHour(),
         });
 
         const embed = new EmbedBuilder()
@@ -113,13 +124,15 @@ module.exports = {
       } else if (isStop) {
         if (_isDuplicate(`${user.id}:stop:${oldGame.name}`)) return;
 
-        const { duration } = await _closeSession(user, oldGame.name, guild, channel, notificationsEnabled);
-        const durationStr = _formatDuration(duration);
+        const closeResult = await _closeSession(user, oldGame.name, guild, channel, notificationsEnabled);
+        if (closeResult.duration == null) return;
+        const durationStr = _formatDuration(closeResult.duration);
 
         const description = randomResponses.get('stopPlaying', null, {
           user: user.username,
           game: oldGame.name,
           duration: durationStr,
+          durationSec: closeResult.duration,
         });
 
         const embed = new EmbedBuilder()
@@ -134,7 +147,10 @@ module.exports = {
         if (_isDuplicate(`${user.id}:switch:${oldGame.name}:${newGame.name}`)) return;
 
         await _closeSession(user, oldGame.name, guild, channel, notificationsEnabled);
-        await GameRepository.startSession(user.id, newGame.name);
+        const started = await GameRepository.startSession(user.id, newGame.name);
+        for (const closed of started.closed || []) {
+          await GameSessionService.creditSession(closed.session, { guild, username: user.username });
+        }
         try {
           require('../services/NexusBus').publish('game.started', { guildId: guild?.id || null, actors: [user.id], data: { game: newGame.name } });
         } catch {}
@@ -160,16 +176,16 @@ module.exports = {
 };
 
 async function _closeSession(user, gameName, guild, channel, notificationsEnabled) {
-  const duration = await GameRepository.endSession(user.id, gameName);
+  const result = await GameRepository.endSession(user.id, gameName);
+  if (!result) {
+    logger.debug(`[Presence] Aucune session ouverte pour ${user.username} / ${gameName}`);
+    return { duration: null };
+  }
+
+  const { duration, session } = result;
   try { require('../services/NexusBus').publish('game.stopped', { guildId: guild?.id || null, actors: [user.id], data: { game: gameName, duration } }); } catch {}
 
-  const rawXP    = Math.floor((duration / 60) * config.xp.perMinutePlaying);
-  const hoursCap = Math.max(1, Math.ceil(duration / 3600));
-  const xpEarned = Math.min(rawXP, config.xp.maxPerHourPlaying * hoursCap);
-  if (xpEarned > 0) {
-    await XPService.progressMission(user.id, user.username, 'game_minutes', Math.floor(duration / 60), guild);
-    await XPService.addXP(user.id, user.username, xpEarned, guild);
-  }
+  await GameSessionService.creditSession(session, { guild, username: user.username });
 
   const userStats = await GameRepository.getUserGameStats(user.id);
   const totalAllGames = Object.values(userStats).reduce((sum, sec) => sum + (sec || 0), 0);

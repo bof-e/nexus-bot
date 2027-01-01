@@ -1,7 +1,6 @@
 const CronService        = require('../services/CronService');
 const RandomEventService = require('../services/RandomEventService');
 const PollRepository = require('../database/PollRepository');
-const GameRepository = require('../database/GameRepository');
 const config = require('../../config');
 const logger = require('../utils/logger');
 
@@ -12,14 +11,16 @@ module.exports = {
   async execute(client) {
     logger.info(`✅ Nexus connecté en tant que ${client.user.username}`);
 
-    // Nettoyage des sessions orphelines
+    // Réconciliation des sessions de jeu ouvertes : on conserve celles encore
+    // en cours et on clôture les autres avec leur durée réelle (jamais 0s).
     try {
-      const cleaned = await GameRepository.cleanOrphanSessions();
-      if (cleaned.modifiedCount > 0) {
-        logger.warn(`[Ready] ${cleaned.modifiedCount} session(s) orpheline(s) nettoyée(s)`);
+      const GameSessionService = require('../services/GameSessionService');
+      const { kept, closed } = await GameSessionService.reconcileOnStartup(client);
+      if (kept.length || closed.length) {
+        logger.info(`[Ready] Sessions de jeu réconciliées : ${kept.length} conservée(s), ${closed.length} clôturée(s)`);
       }
     } catch (e) {
-      logger.error(`[Ready] Erreur nettoyage sessions : ${e.message}`);
+      logger.error(`[Ready] Erreur réconciliation sessions de jeu : ${e.message}`);
     }
 
     // Sondages expirés pendant le downtime

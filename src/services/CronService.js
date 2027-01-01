@@ -24,6 +24,12 @@ class CronService {
     // Récap toutes les 6h
     schedule('0 */6 * * *', () => this._sendRecap(client, 6));
 
+    // Heartbeat des sessions de jeu actives (lastSeenAt + clôture si présence disparue)
+    schedule('* * * * *', () => {
+      require('./GameSessionService').syncActiveSessions(client)
+        .catch(e => logger.warn(`[Cron] Heartbeat jeux : ${e.message}`));
+    });
+
     // Rappels toutes les 6h (si activés)
     schedule('0 */6 * * *', () => this._sendReminder(client));
 
@@ -242,6 +248,7 @@ class CronService {
       if (!channelId) return;
       const channel = await client.channels.fetch(channelId).catch(() => null);
       if (!channel?.isTextBased()) return;
+      const guild = channel.guild;
 
       const VoiceSession = require('../database/models/VoiceSession');
       const VoiceTerritory = require('../database/models/VoiceTerritory');
@@ -282,7 +289,6 @@ class CronService {
           (topTypes.length ? ` — types : ${topTypes.map(t => `${t._id}×${t.n}`).join(', ')}` : '');
       } catch {}
 
-      const guild = channel.guild;
       const nameOf = (id) => guild?.members?.cache?.get(id)?.displayName || `<@${id}>`;
       const data = {
         topDuos: topDuos.map(p => ({ a: nameOf(p.userA), b: nameOf(p.userB), heures: Math.round(p.secondsTogether / 36) / 100 })),
