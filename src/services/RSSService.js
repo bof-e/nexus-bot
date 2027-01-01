@@ -1,3 +1,5 @@
+const dns = require('dns').promises;
+const net = require('net');
 const Parser = require('rss-parser');
 const GameRepository = require('../database/GameRepository');
 const RSSFeedRepository = require('../database/RSSFeedRepository');
@@ -14,21 +16,78 @@ const parser = new Parser({
   },
 });
 
-/** Bloque les hôtes locaux/privés (anti-SSRF). */
+/** Vérifie si une IP (v4 ou v6) ou un hostname est privé/local/réservé (anti-SSRF). */
+function isPrivateIP(ip) {
+  const addr = String(ip || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!addr) return true;
+  if (addr.startsWith('::ffff:')) return isPrivateIP(addr.slice(7));
+  if (addr === '::' || addr === '::1' || addr.startsWith('fc') || addr.startsWith('fd') || addr.startsWith('fe80:')) return true;
+  const ipv4 = addr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [, a, b] = ipv4.map(Number);
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10
+    if (a === 169 && b === 254) return true;           // link-local
+    if (a === 172 && b >= 16 && b <= 31) return true;  // RFC1918
+    if (a === 192 && b === 0) return true;             // IETF protocol assignments
+    if (a === 192 && b === 168) return true;           // RFC1918
+    if (a === 198 && (b === 18 || b === 19)) return true; // benchmarking
+    if (a >= 224) return true;                         // multicast / reserved
+    return false;
+  }
+  return net.isIP(addr) === 6 ? false : true;
+}
+
+/** Bloque les hôtes locaux/privés (anti-SSRF synchrone). */
 function isPrivateHost(hostname) {
   const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
   if (!h) return true;
   if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return true;
-  if (h === '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:')) return true;
-  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const [, a, b] = ipv4.map(Number);
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-  }
+  if (net.isIP(h)) return isPrivateIP(h);
   return false;
+}
+
+/** Résout le DNS et vérifie qu'aucune IP retournée n'est privée/réservée. */
+async function assertPublicHost(hostname) {
+  if (isPrivateHost(hostname)) throw new Error('Hôte local ou privé interdit.');
+  if (net.isIP(hostname)) return;
+  const records = await dns.lookup(hostname, { all: true });
+  if (!records?.length) throw new Error('Hôte introuvable.');
+  for (const r of records) {
+    if (isPrivateIP(r.address)) throw new Error('Résolution DNS vers une IP privée interdite.');
+  }
+}
+
+/** Récupère et parse un flux RSS/Atom en validant DNS et redirections (anti-SSRF). */
+async function fetchAndParseFeed(rawUrl, maxRedirects = 3) {
+  let currentUrl = rawUrl;
+  for (let i = 0; i <= maxRedirects; i++) {
+    const parsed = new URL(currentUrl);
+    if (!['http:', 'https:'].includes(parsed.protocol)) {
+      throw new Error('Protocole non autorisé.');
+    }
+    await assertPublicHost(parsed.hostname);
+
+    const res = await fetch(currentUrl, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10_000),
+      headers: {
+        'User-Agent': 'NexusBot/3.0 (+https://github.com/bof-e/nexus-bot)',
+        'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+      },
+    });
+
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) throw new Error(`Redirection HTTP ${res.status} sans cible.`);
+      currentUrl = new URL(loc, currentUrl).toString();
+      continue;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const xml = await res.text();
+    return parser.parseString(xml);
+  }
+  throw new Error('Trop de redirections.');
 }
 
 /**
@@ -140,7 +199,7 @@ class RSSService {
     const norm = normalizeFeedUrl(rawUrl);
     if (!norm.ok) return { ok: false, reason: norm.reason };
     try {
-      const feed = await parser.parseURL(norm.url);
+      const feed = await fetchAndParseFeed(norm.url);
       const latest = feed?.items?.[0] ? extractItemMeta(feed.items[0]) : null;
       return {
         ok: true,
@@ -195,7 +254,7 @@ class RSSService {
   async _checkFeed(client, feed) {
     const game = feed.gameName;
     try {
-      const parsed = await parser.parseURL(feed.url);
+      const parsed = await fetchAndParseFeed(feed.url);
       const latestItem = parsed?.items?.[0];
       if (!latestItem) {
         await RSSFeedRepository.markSuccess(feed._id, {});
@@ -292,7 +351,7 @@ class RSSService {
 
     let parsed;
     try {
-      parsed = await parser.parseURL(feed.url);
+      parsed = await fetchAndParseFeed(feed.url);
     } catch (e) {
       return { ok: false, reason: `Impossible de lire le flux de **${feed.gameName}** (${e.message}).` };
     }

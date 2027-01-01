@@ -419,21 +419,28 @@ class RandomEventService {
   _attachPluie(channel, msg, claimers, timeMs) {
     const MAX_CLAIMERS = 10;
     const collector = msg.createMessageComponentCollector({
-      filter: i => i.customId === 'evt_coins_claim',
+      filter: i => i.customId === 'evt_coins_claim' && i.message?.id === msg.id && i.guildId === channel.guild?.id,
       time: timeMs,
     });
 
     collector.on('collect', async i => {
       try {
+        await i.deferReply({ flags: MessageFlags.Ephemeral });
         if (claimers.has(i.user.id)) {
-          return i.reply({ content: '❌ Tu as déjà récupéré ta part !', flags: MessageFlags.Ephemeral }).catch(() => {});
+          return i.editReply({ content: '❌ Tu as déjà récupéré ta part !' }).catch(() => {});
         }
         claimers.add(i.user.id);
-        await this._updateState(msg.id, { claimers: [...claimers] });
-        const amount = Math.floor(Math.random() * 131) + 20; // 20–150
-        await UserRepository.addCoins(i.user.id, amount, i.user.username);
-        await XPService.addXP(i.user.id, i.user.username, config.xp.participateEvent, channel.guild);
-        await i.reply({ content: `💰 Tu as récupéré **${amount} coins** et **+${config.xp.participateEvent} XP** ! Bien joué !`, flags: MessageFlags.Ephemeral }).catch(() => {});
+        try {
+          await this._updateState(msg.id, { claimers: [...claimers] });
+          const amount = Math.floor(Math.random() * 131) + 20; // 20–150
+          await UserRepository.addCoins(i.user.id, amount, i.user.username);
+          await XPService.addXP(i.user.id, i.user.username, config.xp.participateEvent, channel.guild);
+          await i.editReply({ content: `💰 Tu as récupéré **${amount} coins** et **+${config.xp.participateEvent} XP** ! Bien joué !` }).catch(() => {});
+        } catch (dbErr) {
+          claimers.delete(i.user.id);
+          await i.editReply({ content: '❌ Erreur lors de la récupération, réessaie.' }).catch(() => {});
+          throw dbErr;
+        }
         if (claimers.size >= MAX_CLAIMERS) collector.stop('full');
       } catch (err) {
         logger.warn(`[Events] Erreur collecteur pluie_de_coins : ${err.message}`);

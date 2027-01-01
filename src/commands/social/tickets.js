@@ -1,11 +1,13 @@
 const { SlashCommandBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, MessageFlags } = require('discord.js');
 const TicketRepository = require('../../database/TicketRepository');
 const UserRepository = require('../../database/UserRepository');
+const CooldownManager = require('../../services/CooldownManager');
 const RateLimiter = require('../../services/ai/RateLimiter');
 const embedBuilder = require('../../utils/embedBuilder');
 const logger = require('../../utils/logger');
 
 const _openingTickets = new Set(); // verrou anti double-clic par `${guildId}:${userId}`
+const TICKET_OPEN_COOLDOWN_SEC = 60;
 
 async function fetchFullTranscript(channel, maxMessages = 1000) {
   const all = [];
@@ -70,6 +72,10 @@ module.exports = {
       if (_openingTickets.has(lockKey)) {
         return interaction.editReply({ content: '⏳ Ouverture de ton ticket déjà en cours…' });
       }
+      const cd = await CooldownManager.claimPersistent(user.id, `ticket_open_${guild.id}`, TICKET_OPEN_COOLDOWN_SEC).catch(() => ({ ok: true }));
+      if (!cd.ok) {
+        return interaction.editReply({ content: `⏳ Patiente encore **${cd.remainingSec}s** avant d'ouvrir un autre ticket.` });
+      }
       _openingTickets.add(lockKey);
 
       try {
@@ -78,9 +84,9 @@ module.exports = {
           return interaction.editReply({ content: `❌ Tu as déjà un ticket ouvert : <#${existing.channelId}>` });
         }
 
-        // Récupérer la catégorie de tickets et le rôle staff dans les settings
-        const categoryId = await UserRepository.getSetting('ticket_category_id');
-        const staffRoleId = await UserRepository.getSetting('staff_role_id');
+        // Récupérer la catégorie de tickets et le rôle staff dans les settings (par guilde avec fallback global)
+        const categoryId = await UserRepository.getSetting(`ticket_category_id:${guild.id}`) || await UserRepository.getSetting('ticket_category_id');
+        const staffRoleId = await UserRepository.getSetting(`staff_role_id:${guild.id}`) || await UserRepository.getSetting('staff_role_id');
         const category = categoryId ? guild.channels.cache.get(categoryId) || await guild.channels.fetch(categoryId).catch(() => null) : null;
 
         // Hériter des permissions de la catégorie (si définie) en masquant à @everyone
@@ -183,7 +189,10 @@ module.exports = {
       if (!ticket) return interaction.reply({ content: 'Erreur : Ticket introuvable en base.', flags: MessageFlags.Ephemeral });
       if (ticket.status !== 'open') return interaction.reply({ content: 'Ce ticket est déjà pris en charge.', flags: MessageFlags.Ephemeral });
 
-      await TicketRepository.claim(channel.id, user.id);
+      const claimed = await TicketRepository.claim(channel.id, user.id);
+      if (!claimed) {
+        return interaction.reply({ content: 'Ce ticket est déjà pris en charge ou fermé.', flags: MessageFlags.Ephemeral });
+      }
 
       const embed = interaction.message.embeds[0];
       const newEmbed = embedBuilder.base(0x2ECC71)
@@ -232,7 +241,23 @@ module.exports = {
     if (customId === 'ticket_close') {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const ticket = await TicketRepository.findByChannel(channel.id);
-      await TicketRepository.close(channel.id);
+      if (!ticket) {
+        return interaction.editReply({ content: '❌ Ticket introuvable en base.' });
+      }
+      const staffRoleId = await UserRepository.getSetting(`staff_role_id:${guild.id}`) || await UserRepository.getSetting('staff_role_id');
+      const isCreator = ticket.userId === user.id;
+      const isStaff = interaction.member.permissions.has(PermissionFlagsBits.ManageMessages)
+        || (staffRoleId && interaction.member.roles.cache.has(staffRoleId));
+      if (!isCreator && !isStaff) {
+        return interaction.editReply({ content: '❌ Seul le créateur du ticket ou la modération peut le fermer.' });
+      }
+      if (ticket.status === 'closed') {
+        return interaction.editReply({ content: '🔒 Ce ticket est déjà fermé.' });
+      }
+      const closed = await TicketRepository.close(channel.id);
+      if (!closed) {
+        return interaction.editReply({ content: '🔒 Fermeture déjà en cours pour ce ticket.' });
+      }
 
       // Transcription complète (jusqu'à 1000 messages)
       const transcript = await fetchFullTranscript(channel, 1000);
@@ -244,8 +269,9 @@ module.exports = {
           if (logChannel?.isTextBased()) {
             const attachment = { attachment: Buffer.from(transcript, 'utf-8'), name: `transcript-${channel.name}.txt` };
             await logChannel.send({
-              content: `🔒 **Ticket Fermé** : ${channel.name}\n👤 **Ouvert par** : <@${ticket?.userId || 'inconnu'}>\n✋ **Pris en charge par** : <@${ticket?.claimedBy || 'Personne'}>`,
-              files: [attachment]
+              content: `🔒 **Ticket Fermé** : ${channel.name}\n👤 **Ouvert par** : <@${ticket.userId || 'inconnu'}>\n✋ **Pris en charge par** : ${ticket.claimedBy ? `<@${ticket.claimedBy}>` : 'Personne'}`,
+              files: [attachment],
+              allowedMentions: { parse: [] },
             });
           }
         } catch (e) {

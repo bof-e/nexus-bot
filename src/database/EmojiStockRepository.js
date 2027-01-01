@@ -71,39 +71,81 @@ class EmojiStockRepository {
     return stocks.length;
   }
 
-  /** Achat de parts. Retourne { success, cost, newBalance, price }. */
+  /** Met à jour le prix du marché de façon atomique (optimistic retry) pour ne pas perdre d'impact concurrent. */
+  async _applyPriceImpact(emojiId, direction, shares) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const current = await EmojiStock.findOne({ emojiId }).lean();
+      if (!current) return null;
+      const nextPrice = direction === 'buy'
+        ? this._priceAfterBuy(current.price, shares)
+        : this._priceAfterSell(current.price, shares);
+      if (nextPrice === current.price) return nextPrice;
+
+      const updated = await EmojiStock.findOneAndUpdate(
+        { emojiId, price: current.price },
+        {
+          $set: { price: nextPrice, updatedAt: new Date() },
+          $push: { history: { $each: [current.price], $slice: -24 } },
+        },
+        { new: true }
+      );
+      if (updated) return updated.price;
+    }
+    return null;
+  }
+
+  /** Achat de parts (atomique sur la position et le prix). Retourne { success, cost, newBalance, price, newPrice }. */
   async buy(discordId, emojiId, shares, UserRepository) {
-    const stock = await EmojiStock.findOne({ emojiId });
+    const stock = await EmojiStock.findOne({ emojiId }).lean();
     if (!stock) return { success: false, error: 'emoji_unknown' };
 
     const cost   = stock.price * shares;
     const result = await UserRepository.spendCoins(discordId, cost);
     if (!result.success) return { success: false, error: 'insufficient_coins', balance: result.balance, cost };
 
-    // Mise à jour de la position
-    await EmojiPosition.findOneAndUpdate(
-      { discordId, emojiId },
-      { $setOnInsert: { shares: 0, avgPrice: 0 } },
-      { upsert: true }
-    );
-    const pos = await EmojiPosition.findOne({ discordId, emojiId });
-    const totalShares   = (pos?.shares ?? 0) + shares;
-    const newAvgPrice   = (((pos?.shares ?? 0) * (pos?.avgPrice ?? 0)) + cost) / totalShares;
-    await EmojiPosition.updateOne({ discordId, emojiId }, { shares: totalShares, avgPrice: Math.round(newAvgPrice) });
-
-    // Impact de marché : l'achat fait monter le prix pour les prochains acheteurs
-    const newPrice = this._priceAfterBuy(stock.price, shares);
-    if (newPrice !== stock.price) {
-      const history = [...(stock.history || []), stock.price].slice(-24);
-      await EmojiStock.updateOne({ emojiId }, { price: newPrice, history }).catch(() => {});
+    // Mise à jour atomique de la position (optimistic locking + upsert initial)
+    let posUpdated = false;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const existing = await EmojiPosition.findOne({ discordId, emojiId }).lean();
+      if (!existing) {
+        try {
+          await EmojiPosition.create({ discordId, emojiId, shares, avgPrice: stock.price });
+          posUpdated = true;
+          break;
+        } catch (err) {
+          if (err?.code === 11000) continue; // insertion concurrente -> réessayer en update
+          throw err;
+        }
+      }
+      const totalShares = existing.shares + shares;
+      const newAvgPrice = Math.round(((existing.shares * existing.avgPrice) + cost) / totalShares);
+      const updated = await EmojiPosition.findOneAndUpdate(
+        { _id: existing._id, shares: existing.shares, avgPrice: existing.avgPrice },
+        { $set: { shares: totalShares, avgPrice: newAvgPrice } },
+        { new: true }
+      );
+      if (updated) {
+        posUpdated = true;
+        break;
+      }
     }
+    if (!posUpdated) {
+      await EmojiPosition.updateOne(
+        { discordId, emojiId },
+        { $inc: { shares }, $setOnInsert: { avgPrice: stock.price } },
+        { upsert: true }
+      );
+    }
+
+    // Impact de marché atomique : l'achat fait monter le prix pour les prochains acheteurs
+    const newPrice = (await this._applyPriceImpact(emojiId, 'buy', shares).catch(() => null)) ?? stock.price;
 
     return { success: true, cost, newBalance: result.balance, price: stock.price, newPrice };
   }
 
-  /** Vente de parts. Retourne { success, gained, price, newPrice }. */
+  /** Vente de parts (atomique sur la position et le prix). Retourne { success, gained, price, newPrice }. */
   async sell(discordId, emojiId, shares, UserRepository) {
-    const stock = await EmojiStock.findOne({ emojiId });
+    const stock = await EmojiStock.findOne({ emojiId }).lean();
     if (!stock) return { success: false, error: 'emoji_unknown' };
     const pos = await EmojiPosition.findOneAndUpdate(
       { discordId, emojiId, shares: { $gte: shares } },
@@ -117,15 +159,11 @@ class EmojiStockRepository {
 
     const gained   = stock.price * shares;
     const newShares = pos.shares - shares;
-    if (newShares <= 0) await EmojiPosition.deleteOne({ _id: pos._id, shares: 0 });
+    if (newShares <= 0) await EmojiPosition.deleteOne({ _id: pos._id, shares: { $lte: 0 } });
     await UserRepository.addCoins(discordId, gained);
 
-    // Impact de marché : la vente fait baisser le prix
-    const newPrice = this._priceAfterSell(stock.price, shares);
-    if (newPrice !== stock.price) {
-      const history = [...(stock.history || []), stock.price].slice(-24);
-      await EmojiStock.updateOne({ emojiId }, { price: newPrice, history }).catch(() => {});
-    }
+    // Impact de marché atomique : la vente fait baisser le prix
+    const newPrice = (await this._applyPriceImpact(emojiId, 'sell', shares).catch(() => null)) ?? stock.price;
 
     return { success: true, gained, price: stock.price, newPrice, profit: gained - (pos.avgPrice * shares) };
   }

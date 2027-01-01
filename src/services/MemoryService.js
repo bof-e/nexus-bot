@@ -194,14 +194,14 @@ async function searchAllUserFacts({ guildId, query, requesterId }) {
         { $vectorSearch: {
             index: 'memory_vector', path: 'embedding', queryVector: vector,
             numCandidates: 100, limit: 8,
-            filter: { guildId, kind: 'user_fact', status: 'ready', discordId: { $in: consentedIds } },
+            filter: { guildId, kind: 'user_fact', status: 'ready', category: { $in: SHAREABLE_CATEGORIES }, discordId: { $in: consentedIds } },
         } },
         { $project: { text: 1, category: 1, source: 1, discordId: 1, score: { $meta: 'vectorSearchScore' } } },
         { $match: { score: { $gte: VECTOR_THRESHOLD } } },
       ]);
     } catch {}
   }
-  return MemoryItem.find({ guildId, kind: 'user_fact', discordId: { $in: consentedIds }, $text: { $search: query } })
+  return MemoryItem.find({ guildId, kind: 'user_fact', category: { $in: SHAREABLE_CATEGORIES }, discordId: { $in: consentedIds }, $text: { $search: query } })
     .limit(8).select('text category source discordId');
 }
 

@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const embedBuilder = require('../../utils/embedBuilder');
 const logger = require('../../utils/logger');
+const { isSafeAssignableRole } = require('../../utils/roleSafety');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -29,15 +30,10 @@ module.exports = {
       }
     }
 
-    const botHighest = interaction.guild.members.me?.roles.highest;
-    const unsafe = roles.find(({ role }) =>
-      role.managed || role.permissions.has(PermissionFlagsBits.Administrator) ||
-      role.permissions.has(PermissionFlagsBits.ManageGuild) ||
-      role.position >= interaction.member.roles.highest.position ||
-      (botHighest && role.position >= botHighest.position)
-    );
+    const unsafe = roles.find(({ role }) => !isSafeAssignableRole(role, interaction.guild, interaction.member).ok);
     if (unsafe) {
-      return interaction.reply({ content: `Le rôle **${unsafe.role.name}** ne peut pas être distribué par bouton.`, flags: MessageFlags.Ephemeral });
+      const check = isSafeAssignableRole(unsafe.role, interaction.guild, interaction.member);
+      return interaction.reply({ content: `❌ ${check.reason}`, flags: MessageFlags.Ephemeral });
     }
 
     const embed = embedBuilder.base(0x9B59B6)
@@ -68,10 +64,9 @@ module.exports = {
     if (!role) {
       return interaction.reply({ content: '❌ Rôle introuvable.', flags: MessageFlags.Ephemeral });
     }
-    const botHighest = interaction.guild.members.me?.roles.highest;
-    if (role.managed || role.permissions.has(PermissionFlagsBits.Administrator) ||
-      role.permissions.has(PermissionFlagsBits.ManageGuild) || (botHighest && role.position >= botHighest.position)) {
-      return interaction.reply({ content: 'Ce rôle ne peut pas être attribué par bouton.', flags: MessageFlags.Ephemeral });
+    const safety = isSafeAssignableRole(role, interaction.guild);
+    if (!safety.ok) {
+      return interaction.reply({ content: `❌ ${safety.reason}`, flags: MessageFlags.Ephemeral });
     }
 
     try {

@@ -116,8 +116,24 @@ class UserRepository {
   async transferCoins(senderId, recipientId, amount, recipientUsername, { dailyLimit = 2000, taxRate = 0.05 } = {}) {
     const today = portoNovoDateKey();
     const sender = await User.findOne({ discordId: senderId }).select('transferDay transferAmountDay coins').lean();
-    const usedToday = sender?.transferDay === today ? (sender.transferAmountDay || 0) : 0;
-    if (usedToday + amount > dailyLimit) {
+    if (!sender) return { success: false, balance: 0 };
+
+    if (sender.transferDay !== today) {
+      await User.updateOne(
+        { discordId: senderId, transferDay: sender.transferDay },
+        { $set: { transferDay: today, transferAmountDay: 0 } }
+      );
+    }
+
+    // Réservation atomique du quota journalier avant débit
+    const reserved = await User.findOneAndUpdate(
+      { discordId: senderId, transferDay: today, transferAmountDay: { $lte: dailyLimit - amount } },
+      { $inc: { transferAmountDay: amount } },
+      { new: true }
+    );
+    if (!reserved) {
+      const fresh = await User.findOne({ discordId: senderId }).select('transferDay transferAmountDay').lean();
+      const usedToday = fresh?.transferDay === today ? (fresh.transferAmountDay || 0) : 0;
       return {
         success: false,
         reason: 'daily_limit',
@@ -128,21 +144,19 @@ class UserRepository {
 
     await this.findOrCreate(recipientId, recipientUsername);
     const debit = await this.spendCoins(senderId, amount);
-    if (!debit.success) return debit;
+    if (!debit.success) {
+      await User.updateOne({ discordId: senderId, transferDay: today }, { $inc: { transferAmountDay: -amount } }).catch(() => {});
+      return debit;
+    }
 
     const tax = amount >= 20 ? Math.floor(amount * taxRate) : 0;
     const netAmount = amount - tax;
 
     try {
-      await User.updateOne(
-        { discordId: senderId },
-        sender?.transferDay === today
-          ? { $inc: { transferAmountDay: amount } }
-          : { $set: { transferDay: today, transferAmountDay: amount } }
-      );
       const balance = await this.addCoins(recipientId, netAmount, recipientUsername);
       return { success: true, senderBalance: debit.balance, recipientBalance: balance, netAmount, tax };
     } catch (error) {
+      await User.updateOne({ discordId: senderId, transferDay: today }, { $inc: { transferAmountDay: -amount } }).catch(() => {});
       try { await this.addCoins(senderId, amount); } catch (refundError) {
         error.refundError = refundError;
       }

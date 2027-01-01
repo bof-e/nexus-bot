@@ -1,6 +1,9 @@
 const { SlashCommandBuilder, PermissionFlagsBits, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const embedBuilder = require('../../utils/embedBuilder');
 const UserRepository = require('../../database/UserRepository');
+const { isSafeAssignableRole } = require('../../utils/roleSafety');
+
+const verifyRoleKey = (guildId) => `verify_role_id:${guildId}`;
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -21,7 +24,12 @@ module.exports = {
       const channel = interaction.options.getChannel('salon');
       const role = interaction.options.getRole('role');
 
-      await UserRepository.setSetting('verify_role_id', role.id);
+      const safety = isSafeAssignableRole(role, interaction.guild, interaction.member);
+      if (!safety.ok) {
+        return interaction.reply({ content: `❌ ${safety.reason}`, flags: MessageFlags.Ephemeral });
+      }
+
+      await UserRepository.setSetting(verifyRoleKey(interaction.guildId), role.id);
 
       const embed = embedBuilder.base(0x2ECC71)
         .setTitle('✅ Vérification des membres')
@@ -44,11 +52,16 @@ module.exports = {
   async handleButton(interaction) {
     if (interaction.customId !== 'verify_member') return;
 
-    const roleId = await UserRepository.getSetting('verify_role_id');
+    const roleId = await UserRepository.getSetting(verifyRoleKey(interaction.guildId));
     if (!roleId) return interaction.reply({ content: '❌ Erreur : Système non configuré.', flags: MessageFlags.Ephemeral });
 
     const role = interaction.guild.roles.cache.get(roleId);
     if (!role) return interaction.reply({ content: '❌ Erreur : Rôle introuvable.', flags: MessageFlags.Ephemeral });
+
+    const safety = isSafeAssignableRole(role, interaction.guild);
+    if (!safety.ok) {
+      return interaction.reply({ content: `❌ ${safety.reason}`, flags: MessageFlags.Ephemeral });
+    }
 
     try {
       if (interaction.member.roles.cache.has(roleId)) {

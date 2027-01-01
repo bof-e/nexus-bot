@@ -145,7 +145,14 @@ module.exports = {
     try { await interaction.deferReply({ flags: MessageFlags.Ephemeral }); } catch { return; }
 
     const sugg = await SuggestionRepository.vote(id, interaction.user.id, action === 'up' ? 'up' : 'down');
-    if (!sugg) return interaction.editReply({ embeds: [embedBuilder.error('Erreur', 'Suggestion introuvable.')] });
+    if (!sugg) {
+      const existing = await SuggestionRepository.getById(id).catch(() => null);
+      if (!existing) return interaction.editReply({ embeds: [embedBuilder.error('Erreur', 'Suggestion introuvable.')] });
+      if (existing.discordId === interaction.user.id) {
+        return interaction.editReply({ embeds: [embedBuilder.error('Vote refusé', 'Tu ne peux pas voter pour ta propre suggestion.')] });
+      }
+      return interaction.editReply({ embeds: [embedBuilder.error('Vote fermé', 'Cette suggestion a déjà été traitée.')] });
+    }
 
     // Shadow badge contrarian : suggestions distinctes downvoltées aujourd'hui
     if (action === 'down') {

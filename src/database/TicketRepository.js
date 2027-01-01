@@ -19,7 +19,7 @@ class TicketRepository {
 
   async close(channelId) {
     return Ticket.findOneAndUpdate(
-      { channelId },
+      { channelId, status: { $ne: 'closed' } },
       { status: 'closed', closedAt: Date.now() },
       { new: true }
     );

@@ -248,6 +248,9 @@ async function getVoiceInfo(mode, args = {}, ctx = {}) {
   }
 
   if (mode === 'duos') {
+    if (targetId !== discordId && !requester?.permissions?.has(PermissionFlagsBits.ManageMessages)) {
+      return 'Tu ne peux consulter que tes propres duos vocaux.';
+    }
     const limit = Math.min(Number(args.limit) || 5, 10);
     const pairs = await VoicePair.find({
       guildId: guild.id,

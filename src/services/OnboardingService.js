@@ -140,14 +140,22 @@ async function handleButton(interaction) {
       return interaction.reply({ content: 'Ce choix ne t\'appartient pas.', flags: MessageFlags.Ephemeral });
     }
     const session = _sessions.get(userId);
+    if (!session || session.expiresAt < Date.now()) {
+      _sessions.delete(userId);
+      return interaction.reply({ content: 'Cette session d\'accueil a expiré.', flags: MessageFlags.Ephemeral });
+    }
     _sessions.delete(userId);
     await interaction.deferUpdate().catch(() => {});
     if (choice === 'oui') {
-      await saveFacts(interaction.user, session).catch(() => {});
-      await interaction.user.send({ content: '✅ Mémoire activée — Nexus se souviendra de tes réponses.' }).catch(() => {});
+      try {
+        await saveFacts(interaction.user, session);
+        await interaction.user.send({ content: '✅ Mémoire activée — Nexus se souviendra de tes réponses.' }).catch(() => {});
+      } catch {
+        await interaction.user.send({ content: '⚠️ Impossible d\'enregistrer ta mémoire pour le moment.' }).catch(() => {});
+      }
     }
-    const guild = interaction.client.guilds.cache.get(session?.guildId) || interaction.guild;
-    if (session && guild) await sendSuggestions(interaction.user, session, guild);
+    const guild = interaction.client.guilds.cache.get(session.guildId) || interaction.guild;
+    if (guild) await sendSuggestions(interaction.user, session, guild);
     return;
   }
 

@@ -174,7 +174,8 @@ function startServer(client) {
       }), { activeMembers: 0, newMembers: 0, voiceMinutes: 0, aiRequests: 0, aiCostUsd: 0, sanctions: 0 });
       res.json({ days: rows.length, windowDays: days, totals, daily: rows });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      logger.error(`[Server] API error : ${err.message}`);
+      res.status(500).json({ error: 'Erreur interne' });
     }
   });
 
@@ -187,7 +188,8 @@ function startServer(client) {
       const all = await Setting.find({});
       res.json(all);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      logger.error(`[Server] API error : ${err.message}`);
+      res.status(500).json({ error: 'Erreur interne' });
     }
   });
 
@@ -198,7 +200,8 @@ function startServer(client) {
       const Features = require('./services/ai/Features');
       res.json({ features: Features.FEATURES, enabled: await Features.status() });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      logger.error(`[Server] API error : ${err.message}`);
+      res.status(500).json({ error: 'Erreur interne' });
     }
   });
 
@@ -220,7 +223,8 @@ function startServer(client) {
       try { require('./services/initiative/InitiativeGovernor')._modeCache = { at: 0, value: 'off' }; } catch {}
       res.json({ ok: true, key, value });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      logger.error(`[Server] API error : ${err.message}`);
+      res.status(500).json({ error: 'Erreur interne' });
     }
   });
 
@@ -284,7 +288,8 @@ function startServer(client) {
         selectedChannels: chRaw ? chRaw.split(',').filter(Boolean) : [],
       });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      logger.error(`[Server] API error : ${err.message}`);
+      res.status(500).json({ error: 'Erreur interne' });
     }
   });
 
@@ -365,7 +370,8 @@ function startServer(client) {
         },
       });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      logger.error(`[Server] API error : ${err.message}`);
+      res.status(500).json({ error: 'Erreur interne' });
     }
   });
 

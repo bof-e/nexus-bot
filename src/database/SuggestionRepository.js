@@ -8,18 +8,14 @@ class SuggestionRepository {
     return Suggestion.findByIdAndUpdate(id, { messageId, channelId }, { new: true });
   }
   async vote(id, discordId, type) {
-    const s = await Suggestion.findById(id);
-    if (!s) return null;
-    // Retirer vote opposé si existant
-    if (type === 'up') {
-      s.downvotes = s.downvotes.filter(u => u !== discordId);
-      if (!s.upvotes.includes(discordId)) s.upvotes.push(discordId);
-    } else {
-      s.upvotes = s.upvotes.filter(u => u !== discordId);
-      if (!s.downvotes.includes(discordId)) s.downvotes.push(discordId);
-    }
-    await s.save();
-    return s;
+    const update = type === 'up'
+      ? { $pull: { downvotes: discordId }, $addToSet: { upvotes: discordId } }
+      : { $pull: { upvotes: discordId }, $addToSet: { downvotes: discordId } };
+    return Suggestion.findOneAndUpdate(
+      { _id: id, status: 'pending', discordId: { $ne: discordId } },
+      update,
+      { new: true }
+    );
   }
   async setStatus(id, status, adminNote = '') {
     return Suggestion.findByIdAndUpdate(id, { status, adminNote }, { new: true });

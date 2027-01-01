@@ -82,7 +82,7 @@ module.exports = {
       }
       // Boutons gérés par collecteurs locaux : si aucun collecteur n'acquitte sous 1,5s,
       // renvoyer une réponse éphémère pour éviter l'échec silencieux côté Discord.
-      if (id.startsWith('evt_') || id.startsWith('duel_') || id.startsWith('quiz_')) {
+      if (id.startsWith('duel_') || id.startsWith('quiz_')) {
         setTimeout(() => {
           if (!interaction.replied && !interaction.deferred) {
             interaction.reply({ content: '⏳ Cette interaction a expiré ou ne t\'est pas destinée.', flags: MessageFlags.Ephemeral }).catch(() => {});

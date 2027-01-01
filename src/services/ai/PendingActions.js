@@ -7,6 +7,7 @@ const logger = require('../../utils/logger');
 
 // Actions write/mod en attente de confirmation : id -> { entries: [{ tool, args }], requesterId, expiresAt }
 const pending = new Map();
+const inFlight = new Set(); // verrou synchrone contre double-clic pendant le claim DB
 const TTL_MS = 2 * 60_000;
 
 // Nettoyage périodique des actions expirées
@@ -99,22 +100,21 @@ async function handleButton(interaction) {
     return interaction.reply({ content: 'Seul l\'auteur de la demande peut confirmer.', flags: MessageFlags.Ephemeral });
   }
 
-  pending.delete(id);
-  if (wasInMemory) {
-    PendingAction.deleteOne({ actionId: id }).catch(() => {});
-  } else {
-    // Claim atomique en base après redémarrage pour éviter toute double exécution
+  if (inFlight.has(id)) {
+    return interaction.reply({ content: 'Action déjà en cours de traitement.', flags: MessageFlags.Ephemeral }).catch(() => {});
+  }
+  inFlight.add(id);
+  try {
+    pending.delete(id);
     const claimed = await PendingAction.findOneAndDelete({ actionId: id, requesterId: interaction.user.id }).lean().catch(() => null);
-    if (!claimed) {
+    if (!wasInMemory && !claimed) {
       return interaction.update({ content: 'Action déjà traitée ou expirée.', components: [] }).catch(() => {});
     }
-  }
 
-  if (decision === 'cancel') {
-    return interaction.update({ content: 'Action annulée.', components: [] }).catch(() => {});
-  }
+    if (decision === 'cancel') {
+      return interaction.update({ content: 'Action annulée.', components: [] }).catch(() => {});
+    }
 
-  try {
     await interaction.deferUpdate();
     const ctx = { guild: interaction.guild, channel: interaction.channel, member: interaction.member, user: interaction.user, discordId: interaction.user.id };
 
@@ -142,6 +142,8 @@ async function handleButton(interaction) {
   } catch (e) {
     logger.error(`[PendingActions] Exécution : ${e.message}`);
     return interaction.editReply({ content: `Erreur lors de l'exécution : ${e.message}`, components: [] }).catch(() => {});
+  } finally {
+    inFlight.delete(id);
   }
 }
 

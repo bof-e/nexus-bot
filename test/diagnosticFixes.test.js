@@ -6,6 +6,13 @@ const giveawayCmd = require('../src/commands/social/giveaway');
 const PendingAction = require('../src/database/models/PendingAction');
 const ToolRegistry = require('../src/services/ai/ToolRegistry');
 const PendingActions = require('../src/services/ai/PendingActions');
+const { PermissionFlagsBits } = require('discord.js');
+const { isSafeAssignableRole } = require('../src/utils/roleSafety');
+const RSSService = require('../src/services/RSSService');
+const Suggestion = require('../src/database/models/Suggestion');
+const SuggestionRepository = require('../src/database/SuggestionRepository');
+const Ticket = require('../src/database/models/Ticket');
+const TicketRepository = require('../src/database/TicketRepository');
 
 test('giveaway.handleButton : enregistre un nouveau participant sans faux positif', async () => {
   const origFindOneAndUpdate = Giveaway.findOneAndUpdate;
@@ -124,6 +131,110 @@ test('PendingActions.handleButton : un tiers ne supprime pas une action persist�
     PendingAction.findOne = origFindOne;
     PendingAction.findOneAndDelete = origFindOneAndDelete;
     PendingAction.deleteOne = origDeleteOne;
+    ToolRegistry.run = origRun;
+  }
+});
+
+test('roleSafety.isSafeAssignableRole : bloque permissions sensibles et hiérarchie', () => {
+  const guild = {
+    id: 'g1',
+    ownerId: 'owner1',
+    members: { me: { roles: { highest: { position: 10 } } } },
+  };
+  const actor = { id: 'mod1', roles: { highest: { position: 8 } } };
+
+  const adminRole = { id: 'r1', name: 'Admin', managed: false, position: 2, permissions: { has: p => p === PermissionFlagsBits.Administrator } };
+  assert.equal(isSafeAssignableRole(adminRole, guild, actor).ok, false);
+
+  const manageRoles = { id: 'r2', name: 'Mod', managed: false, position: 2, permissions: { has: p => p === PermissionFlagsBits.ManageRoles } };
+  assert.equal(isSafeAssignableRole(manageRoles, guild, actor).ok, false);
+
+  const tooHigh = { id: 'r3', name: 'High', managed: false, position: 9, permissions: { has: () => false } };
+  assert.equal(isSafeAssignableRole(tooHigh, guild, actor).ok, false);
+
+  const safe = { id: 'r4', name: 'Membre', managed: false, position: 3, permissions: { has: () => false } };
+  assert.equal(isSafeAssignableRole(safe, guild, actor).ok, true);
+});
+
+test('RSSService.normalizeFeedUrl : bloque CGNAT, benchmarking et IPv4-mappée IPv6', () => {
+  assert.equal(RSSService.normalizeFeedUrl('http://100.64.0.1/feed').ok, false);
+  assert.equal(RSSService.normalizeFeedUrl('http://198.18.0.1/feed').ok, false);
+  assert.equal(RSSService.normalizeFeedUrl('http://[::ffff:127.0.0.1]/feed').ok, false);
+});
+
+test('SuggestionRepository.vote : filtre status pending et interdit l\'auto-vote', async () => {
+  const orig = Suggestion.findOneAndUpdate;
+  let capturedFilter = null;
+  try {
+    Suggestion.findOneAndUpdate = async (filter) => {
+      capturedFilter = filter;
+      return null;
+    };
+    const res = await SuggestionRepository.vote('s1', 'u1', 'up');
+    assert.equal(res, null);
+    assert.equal(capturedFilter.status, 'pending');
+    assert.deepEqual(capturedFilter.discordId, { $ne: 'u1' });
+  } finally {
+    Suggestion.findOneAndUpdate = orig;
+  }
+});
+
+test('TicketRepository.close : filtre status != closed pour idempotence', async () => {
+  const orig = Ticket.findOneAndUpdate;
+  let capturedFilter = null;
+  try {
+    Ticket.findOneAndUpdate = async (filter) => {
+      capturedFilter = filter;
+      return null;
+    };
+    const res = await TicketRepository.close('chan1');
+    assert.equal(res, null);
+    assert.deepEqual(capturedFilter.status, { $ne: 'closed' });
+  } finally {
+    Ticket.findOneAndUpdate = orig;
+  }
+});
+
+test('PendingActions.handleButton : bloque double-clic simultané même en mémoire', async () => {
+  const origCreate = PendingAction.create;
+  const origFindOneAndDelete = PendingAction.findOneAndDelete;
+  const origRun = ToolRegistry.run;
+  let execCount = 0;
+
+  try {
+    PendingAction.create = async () => ({});
+    PendingAction.findOneAndDelete = () => ({ lean: async () => ({}) });
+    ToolRegistry.run = async () => {
+      execCount++;
+      await new Promise(r => setTimeout(r, 40));
+      return { summary: 'done' };
+    };
+
+    const { id } = PendingActions.create({
+      tool: { name: 'getProfile', preview: () => '' },
+      args: {},
+      requesterId: 'u1',
+    });
+
+    const replies = [];
+    const mkInt = () => ({
+      customId: `ai:confirm:${id}`,
+      user: { id: 'u1' },
+      deferUpdate: async () => {},
+      editReply: async (p) => { replies.push(p.content); },
+      reply: async (p) => { replies.push(p.content); },
+      update: async (p) => { replies.push(p.content); },
+    });
+
+    await Promise.all([
+      PendingActions.handleButton(mkInt()),
+      PendingActions.handleButton(mkInt()),
+    ]);
+
+    assert.equal(execCount, 1);
+  } finally {
+    PendingAction.create = origCreate;
+    PendingAction.findOneAndDelete = origFindOneAndDelete;
     ToolRegistry.run = origRun;
   }
 });
