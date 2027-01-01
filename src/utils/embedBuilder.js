@@ -1,4 +1,5 @@
 const { EmbedBuilder } = require('discord.js');
+const randomResponses = require('./randomResponses');
 
 const COLORS = {
   xp:      0x7F77DD, // Violet Nexus
@@ -35,24 +36,25 @@ function base(color = COLORS.info) {
 function error(title, description) {
   return base(COLORS.error)
     .setTitle(`${EMOJIS.error} ${title}`)
-    .setDescription(description);
+    .setDescription(String(description || '').slice(0, 4000));
 }
 
 function success(title, description) {
   return base(COLORS.success)
     .setTitle(`${EMOJIS.success} ${title}`)
-    .setDescription(description);
+    .setDescription(String(description || '').slice(0, 4000));
 }
 
-function profile(user, dbUser, stats, badges) {
+function profile(user, dbUser, stats = {}, badges = []) {
   const { levelFromXP, progressPercent, progressBar, rankName, xpForNextLevel } = require('./levelCalc');
-  const level = levelFromXP(dbUser.xp);
-  const pct = progressPercent(dbUser.xp);
+  const xp = dbUser?.xp || 0;
+  const level = levelFromXP(xp);
+  const pct = progressPercent(xp);
   const bar = progressBar(pct);
   const rank = rankName(level);
   const nextXP = xpForNextLevel(level);
 
-  const topGames = Object.entries(stats)
+  const topGames = Object.entries(stats || {})
     .filter(([k]) => !k.endsWith('_start'))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
@@ -60,34 +62,53 @@ function profile(user, dbUser, stats, badges) {
       const h = Math.floor(secs / 3600);
       const m = Math.floor((secs % 3600) / 60);
       const medal = ['🥇', '🥈', '🥉'][i] || '▫️';
-      return `${medal} **${game}** — ${h}h ${m}m`;
+      return `${medal} **${game}** · ${h}h ${m}m`;
     });
 
   const badgeDisplay = badges.length
-    ? badges.slice(0, 6).map(b => b.emoji).join(' ')
-    : '_Aucun badge pour l\'instant_';
+    ? `${badges.slice(0, 8).map(b => b.emoji).join(' ')} (${badges.length})`
+    : '_Aucun badge débloqué_';
 
   const nameToDisplay = user.displayName || user.username;
+  const coins = (dbUser?.coins ?? 0).toLocaleString();
+  const rep = dbUser?.reputation ?? 0;
+  const streak = dbUser?.dailyStreak ?? 0;
+  const createdTs = dbUser?.createdAt ? Math.floor(dbUser.createdAt / 1000) : Math.floor(Date.now() / 1000);
 
   return base(COLORS.xp)
     .setAuthor({ name: `Profil de ${nameToDisplay}`, iconURL: user.displayAvatarURL() })
     .setThumbnail(user.displayAvatarURL({ size: 128 }))
     .addFields(
-      { name: `✨ Niveau ${level} — ${rank}`, value: `\`${bar}\` **${pct}%**\n(${dbUser.xp.toLocaleString()} / ${nextXP.toLocaleString()} XP)`, inline: false },
-      { name: '🏆 Top jeux', value: topGames.length ? topGames.join('\n') : '_Aucune session enregistrée_', inline: true },
-      { name: '🏅 Badges', value: badgeDisplay, inline: true },
-      { name: '📊 Statistiques', value: `🔥 Streak : **${dbUser.dailyStreak}j**\n📅 Arrivée : <t:${Math.floor(dbUser.createdAt / 1000)}:D>`, inline: false },
+      {
+        name: `✨ Niveau ${level} — ${rank}`,
+        value: `\`${bar}\` **${pct}%**\n${xp.toLocaleString()} / ${nextXP.toLocaleString()} XP`,
+        inline: false,
+      },
+      {
+        name: '💼 Économie & Social',
+        value: `🪙 **${coins}** coins\n⭐ **${rep}** réputation\n🔥 **${streak} j** de streak`,
+        inline: true,
+      },
+      {
+        name: '🎮 Top jeux',
+        value: topGames.length ? topGames.join('\n') : '_Aucune session_',
+        inline: true,
+      },
+      {
+        name: '🏅 Badges',
+        value: `${badgeDisplay}\n📅 Membre depuis <t:${createdTs}:D>`,
+        inline: false,
+      },
     )
-    .setFooter({ text: `ID: ${user.id} · Nexus Systems` });
+    .setFooter({ text: `Nexus · Profil (${user.id})` });
 }
 
 function leaderboard(entries, guildName) {
   const medals = ['🥇', '🥈', '🥉'];
-  const { levelFromXP, rankName } = require('./levelCalc');
+  const { levelFromXP } = require('./levelCalc');
 
   const lines = entries.map((e, i) => {
     const level = levelFromXP(e.xp);
-    const rank = rankName(level);
     const medal = medals[i] || `**${i + 1}.**`;
     return `${medal} <@${e.discordId}> — Nv.**${level}** · ${e.xp.toLocaleString()} XP`;
   });
@@ -95,17 +116,20 @@ function leaderboard(entries, guildName) {
   return base(COLORS.gold)
     .setTitle(`${EMOJIS.trophy} Classement — ${guildName}`)
     .setDescription(lines.join('\n') || '_Aucun membre classé_')
-    .setFooter({ text: 'Nexus · Mis à jour en temps réel' });
+    .setFooter({ text: 'Nexus · Classement XP' });
 }
 
 function quiz(question, rarityColor = COLORS.gaming, timeoutSec = 30) {
+  const typeLabel = question.type === 'multiple_choice' ? 'QCM' : 'Réponse libre';
   return base(rarityColor)
-    .setTitle(`🧠 Quiz : ${question.category} [${question.rarity}]`)
-    .setDescription(`**${question.question}**\n\n` +
-      `📊 Difficulté : **${question.difficulty}**\n` +
-      `✨ Récompense : **${question.xp} XP**\n` +
-      `⏰ Temps : **${timeoutSec}s**`)
-    .setFooter({ text: `Type: ${question.type} · Nexus Quiz` });
+    .setTitle(`🧠 Quiz · ${question.category}`)
+    .setDescription(`**${question.question}**`)
+    .addFields(
+      { name: '⭐ Rareté', value: `${question.rarity || 'Normal'} (${question.difficulty || 'Standard'})`, inline: true },
+      { name: '✨ Récompense', value: `**+${question.xp} XP**`, inline: true },
+      { name: '⏰ Temps', value: `**${timeoutSec}s**`, inline: true },
+    )
+    .setFooter({ text: `Nexus · Quiz (${typeLabel})` });
 }
 
 function poll(question, options, timeLabel = 'Expire dans 24h', multiple = false) {
@@ -116,7 +140,7 @@ function poll(question, options, timeLabel = 'Expire dans 24h', multiple = false
     .setTitle(`${EMOJIS.stats} Sondage : ${question}`)
     .setDescription(options.map((opt, i) => `${numberEmoji(i)} ${opt}`).join('\n'))
     .addFields({ name: '⚙️ Mode', value: modeLabel, inline: false })
-    .setFooter({ text: timeLabel });
+    .setFooter({ text: `Nexus · ${timeLabel}` });
 }
 
 function numberEmoji(i) {
@@ -124,19 +148,10 @@ function numberEmoji(i) {
   return emojis[i] ?? `${i + 1}.`;
 }
 
-// ─── Helpers embed finaux ───────────────────────────────────────────────────
-
-/**
- * BUG FIX: pollResult retournait toujours '...' — implémentation réelle des résultats.
- * @param {string} question
- * @param {string[]} options
- * @param {Collection} reactions - message.reactions.cache de Discord.js
- */
 function pollResult(question, options, reactions) {
   const lines = options.map((opt, i) => {
     const emoji   = numberEmoji(i);
     const reaction = reactions?.find(rx => rx.emoji.name === emoji);
-    // -1 pour retirer la réaction initiale du bot lui-même
     const count   = Math.max(0, (reaction?.count ?? 1) - 1);
     return `${emoji} **${opt}** — ${count} vote${count !== 1 ? 's' : ''}`;
   });
@@ -147,22 +162,16 @@ function pollResult(question, options, reactions) {
   return base(COLORS.success)
     .setTitle(`${EMOJIS.stats} Résultats : ${question}`)
     .setDescription(lines.join('\n'))
-    .setFooter({ text: `${total} vote${total !== 1 ? 's' : ''} au total · Sondage clôturé` })
-    .setTimestamp();
+    .setFooter({ text: `Nexus · ${total} vote${total !== 1 ? 's' : ''} · Sondage clôturé` });
 }
 
-/**
- * BUG FIX: recap retournait toujours '...' — résumé des sessions gaming sur la période.
- * @param {number} hours   - Fenêtre en heures
- * @param {Object} gameData - { gameName: { count, totalSeconds, lastPlayed } }
- */
 function recap(hours, gameData) {
   const entries = Object.entries(gameData).sort((a, b) => b[1].count - a[1].count).slice(0, 5);
   if (!entries.length) {
     return base(COLORS.info)
       .setTitle(`${EMOJIS.stats} Récap Gaming — ${hours}h`)
-      .setDescription('_Aucune session de jeu dans cette période._')
-      .setTimestamp();
+      .setDescription('_Aucune session de jeu sur cette période._')
+      .setFooter({ text: 'Nexus · Récap automatique' });
   }
   const medals = ['🥇', '🥈', '🥉'];
   const lines = entries.map(([game, data], i) => {
@@ -174,73 +183,115 @@ function recap(hours, gameData) {
   return base(COLORS.info)
     .setTitle(`${EMOJIS.stats} Récap Gaming — ${hours}h`)
     .setDescription(lines.join('\n'))
-    .setFooter({ text: 'Nexus · Récap automatique' })
-    .setTimestamp();
+    .setFooter({ text: 'Nexus · Récap automatique' });
 }
 
-/**
- * BUG FIX: topGames retournait toujours '...' — classement des jeux les plus joués.
- * @param {number} hours   - Fenêtre en heures
- * @param {Array}  entries - [[gameName, { count, totalSeconds }], ...]
- */
 function topGames(hours, entries) {
   if (!entries.length) {
     return base(COLORS.gold)
       .setTitle(`📈 Top 5 jeux — ${hours}h`)
-      .setDescription('_Aucune activité de jeu dans cette période._')
-      .setTimestamp();
+      .setDescription('_Aucune activité de jeu sur cette période._')
+      .setFooter({ text: 'Nexus · Stats quotidiennes' });
   }
   const medals = ['🥇', '🥈', '🥉'];
   const lines = entries.map(([game, data], i) => {
     const medal = medals[i] || `**${i + 1}.**`;
-    return `${medal} **${game}** — ${data.count} session${data.count > 1 ? 's' : ''}`;
+    const secs = data.totalSeconds || 0;
+    const dur = secs > 0 ? ` · ${Math.floor(secs / 3600)}h ${Math.floor((secs % 3600) / 60)}m` : '';
+    return `${medal} **${game}** — ${data.count} session${data.count > 1 ? 's' : ''}${dur}`;
   });
   return base(COLORS.gold)
     .setTitle(`📈 Top 5 jeux — ${hours}h`)
     .setDescription(lines.join('\n'))
-    .setFooter({ text: 'Nexus · Stats quotidiennes' })
-    .setTimestamp();
+    .setFooter({ text: 'Nexus · Stats quotidiennes' });
 }
 
-module.exports = { 
+function gameUpdate(game, title, link, summary = '') {
+  const parts = [`**${title}**`];
+  if (summary) parts.push(`\n${String(summary).slice(0, 1200)}`);
+  if (link) parts.push(`\n[🔗 Lire l'annonce complète](${link})`);
+  return base(COLORS.event)
+    .setTitle(`🔔 Actualité — ${game}`)
+    .setDescription(parts.join('').slice(0, 4000))
+    .setFooter({ text: 'Nexus · Veille RSS' });
+}
+
+function duelChallenge(challenger, target) {
+  return base(COLORS.event)
+    .setTitle('⚔️ Duel — Pierre · Feuille · Ciseaux')
+    .setDescription(
+      `<@${challenger.id}> défie <@${target.id}> en duel !\n\n` +
+      'Choisissez votre coup en privé une fois le défi accepté.'
+    )
+    .setFooter({ text: 'Nexus · Duels' });
+}
+
+function duelResult(winner, loser, winnerChoice = null, loserChoice = null, xp = 0) {
+  const line = randomResponses.get('duelWin', null, {
+    winner: winner.username || winner.displayName || 'Vainqueur',
+    loser: loser.username || loser.displayName || 'Adversaire',
+    xp,
+  });
+  const embed = base(COLORS.gold)
+    .setTitle('🏆 Duel terminé')
+    .setDescription(line)
+    .addFields(
+      { name: '🥇 Vainqueur', value: `<@${winner.id}>${winnerChoice ? ` (${winnerChoice})` : ''}`, inline: true },
+      { name: '🥈 Adversaire', value: `<@${loser.id}>${loserChoice ? ` (${loserChoice})` : ''}`, inline: true },
+    )
+    .setFooter({ text: 'Nexus · Duels' });
+  if (xp > 0) embed.addFields({ name: '✨ Gain', value: `**+${xp} XP**`, inline: true });
+  return embed;
+}
+
+function welcome(user, memberCount = 0) {
+  const name = user.displayName || user.username;
+  const intro = randomResponses.get('welcome', null, { user: name });
+  const embed = base(COLORS.success)
+    .setTitle('👋 Bienvenue sur le serveur')
+    .setDescription(intro)
+    .addFields({
+      name: '🧭 Pour bien démarrer',
+      value: '• `/profil` pour voir ta fiche\n• `/daily` pour ton bonus quotidien\n• `/aide` pour toutes les commandes',
+      inline: false,
+    })
+    .setFooter({
+      text: memberCount > 0 ? `Nexus · Membre #${memberCount}` : 'Nexus · Accueil',
+    });
+  if (typeof user.displayAvatarURL === 'function') {
+    embed.setThumbnail(user.displayAvatarURL({ size: 128 }));
+  }
+  return embed;
+}
+
+function aniboard(entries, guildName) {
+  if (!entries.length) {
+    return base(0xE8366A)
+      .setTitle('🎌 AniList — ' + guildName)
+      .setDescription('_Aucune donnée disponible._')
+      .setFooter({ text: 'Nexus · AniList' });
+  }
+  const MEDALS = ['🥇', '🥈', '🥉'];
+  const lines = entries.map((e, i) => {
+    const h = Math.floor(e.minutesWatched / 60);
+    const m = e.minutesWatched % 60;
+    const medal = MEDALS[i] || `**${i + 1}.**`;
+    return `${medal} **[${e.username}](${e.siteUrl})** — ${h}h ${m}m · ${e.episodesWatched} ép. · ${e.completed} séries`;
+  });
+  return base(0xE8366A)
+    .setTitle('🎌 AniList — ' + guildName)
+    .setDescription(lines.join('\n'))
+    .setFooter({ text: 'Nexus · Classement AniList · /register pour rejoindre' });
+}
+
+module.exports = {
   base, error, success, profile, leaderboard, quiz, poll, numberEmoji, COLORS, EMOJIS,
   pollResult,
   recap,
   topGames,
-  gameUpdate: (g, t, l, summary = '') => {
-    const desc = [
-      `**${t}**`,
-      summary ? `\n${String(summary).slice(0, 1200)}` : '',
-      l ? `\n[🔗 Lire l'annonce complète](${l})` : '',
-    ].filter(Boolean).join('');
-    return base(COLORS.event)
-      .setTitle(`🔔 Mise à jour — ${g}`)
-      .setDescription(desc.slice(0, 4000))
-      .setTimestamp();
-  },
-  duelChallenge: (c, t) => base(COLORS.event).setTitle('⚔️ Défi lancé !').setDescription(`<@${c.id}> vs <@${t.id}>`),
-  duelResult: (w, l, wc, lc, xp) => base(COLORS.gold).setTitle('⚔️ Résultat du duel').setDescription(`<@${w.id}> a gagné !`),
-  welcome: (u, x) => {
-    const name = u.displayName || u.username;
-    return base(COLORS.success).setTitle('👋 Bienvenue !').setDescription(`Salut ${name} !`);
-  },
-  // BUG FIX: aniboard était un stub vide — les stats ne s'affichaient jamais
-  aniboard: (entries, guildName) => {
-    if (!entries.length) {
-      return base(0xE8366A).setTitle('🎌 AniList — ' + guildName)
-        .setDescription('_Aucune donnée disponible._');
-    }
-    const MEDALS = ['🥇', '🥈', '🥉'];
-    const lines = entries.map((e, i) => {
-      const h = Math.floor(e.minutesWatched / 60);
-      const m = e.minutesWatched % 60;
-      const medal = MEDALS[i] || `**${i + 1}.**`;
-      return `${medal} **[${e.username}](${e.siteUrl})** — ${h}h ${m}m · ${e.episodesWatched} ép. · ${e.completed} séries`;
-    });
-    return base(0xE8366A)
-      .setTitle('🎌 AniList — ' + guildName)
-      .setDescription(lines.join('\n'))
-      .setFooter({ text: 'Nexus · Classement AniList · /register pour rejoindre' })
-      .setTimestamp();
-  }
+  gameUpdate,
+  duelChallenge,
+  duelResult,
+  welcome,
+  aniboard,
 };

@@ -12,7 +12,7 @@ const SESSION_TTL = 15 * 60_000;
 const QUESTIONS = [
   {
     key: 'jeu',
-    title: '🎮 Quel(s) jeu(x) tu joues mainly ?',
+    title: '🎮 À quel(s) jeu(x) joues-tu le plus souvent ?',
     choices: ['Valorant', 'League of Legends', 'Fortnite', 'Minecraft', 'Apex Legends'],
     category: 'jeu',
   },

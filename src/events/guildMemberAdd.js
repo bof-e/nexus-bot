@@ -18,7 +18,7 @@ module.exports = {
         : member.guild.systemChannel;
 
       if (welcomeChannel?.isTextBased()) {
-        const welcomeEmbed = embedBuilder.welcome(member.user, 0);
+        const welcomeEmbed = embedBuilder.welcome(member.user, member.guild?.memberCount || 0);
         await welcomeChannel.send({ content: `<@${member.user.id}>`, embeds: [welcomeEmbed] }).catch(() => {});
       }
 
@@ -28,7 +28,7 @@ module.exports = {
         const OnboardingService = require('../services/OnboardingService');
         await OnboardingService.start(member);
       } else if (!welcomeChannel?.isTextBased()) {
-        const dmEmbed = embedBuilder.welcome(member.user, 0);
+        const dmEmbed = embedBuilder.welcome(member.user, member.guild?.memberCount || 0);
         await member.user.send({ embeds: [dmEmbed] }).catch(() => {
           logger.debug(`[Welcome] DM impossible pour ${member.user.username}`);
         });

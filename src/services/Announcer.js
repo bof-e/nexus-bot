@@ -21,17 +21,17 @@ function factText(evt) {
   const d = evt.data || {};
   switch (evt.type) {
     case 'level.up':
-      return `⬆️ **Niveau ${d.level}** atteint — rang ${d.rank || ''}`.trim();
+      return { kind: 'level', text: `⬆️ **Niveau ${d.level}** atteint${d.rank ? ` — rang **${d.rank}**` : ''}` };
     case 'badge.awarded': {
       const b = d.badge || {};
       const label = b.name || b.emoji || '???';
       const shown = b.emoji && !label.startsWith(b.emoji) ? `${b.emoji} ${label}` : label;
-      if (d.secret || b.shadow) return `🏅 Badge secret débloqué : **${shown}** — le badge que tu ne savais pas chercher`;
-      return `🏅 Badge débloqué : **${shown}**`;
+      if (d.secret || b.shadow) return { kind: 'secret', text: `🎭 Badge secret débloqué : **${shown}**` };
+      return { kind: 'badge', text: `🏅 Badge débloqué : **${shown}**` };
     }
     case 'mission.completed': {
       const m = d.mission || {};
-      return `🎯 Mission **${m.name || m.key || 'terminée'}** accomplie !`;
+      return { kind: 'mission', text: `🎯 Mission **${m.name || m.key || 'terminée'}** accomplie` };
     }
     default:
       return null;
@@ -70,11 +70,22 @@ async function flush(discordId) {
     const channel = await client.channels.fetch(channelId).catch(() => null);
     if (!channel) { pending.delete(discordId); return; }
 
-    const lines = facts.map(f => `• ${f}`).join('\n');
+    const lines = facts.map(f => `• ${typeof f === 'string' ? f : f.text}`).join('\n');
+    const kinds = new Set(facts.map(f => (typeof f === 'string' ? 'mixed' : f.kind)));
+    const hasSecret = kinds.has('secret');
+    const hasLevel = kinds.has('level');
+    const color = hasSecret ? 0x9B59B6 : hasLevel ? 0xF1C40F : 0x2ECC71;
+    const title = hasSecret
+      ? '🎭 Exploit secret débloqué'
+      : hasLevel
+        ? '⬆️ Progression validée'
+        : '🎯 Objectif accompli';
+
     const embed = new EmbedBuilder()
-      .setColor(0xEF9F27)
-      .setTitle('🎉 Exploit du serveur')
+      .setColor(color)
+      .setTitle(title)
       .setDescription(`<@${discordId}>\n${lines}`)
+      .setFooter({ text: 'Nexus · Reconnaissances' })
       .setTimestamp();
     await channel.send({ embeds: [embed], allowedMentions: { users: [discordId] } }).catch(() => {});
   } catch (e) {
