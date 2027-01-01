@@ -154,17 +154,61 @@ function startServer(client) {
     }
   });
 
-  // Dashboard santé communauté : JSON des 30 derniers jours (ADMIN_API_KEY requis)
+  // Endpoint JSON Leaderboard (top XP + top Coins) pour le dashboard
+  app.get('/api/leaderboard', rateLimit, async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const limit = Math.min(25, Math.max(3, parseInt(req.query.limit, 10) || 15));
+      const [topXP, topCoins, agg] = await Promise.all([
+        UserRepository.topByXP(limit),
+        User.find({}).sort({ coins: -1 }).limit(limit).select('discordId username xp coins').lean(),
+        User.aggregate([
+          { $group: { _id: null, totalXP: { $sum: '$xp' }, totalCoins: { $sum: { $ifNull: ['$coins', 0] } }, count: { $sum: 1 } } },
+        ]),
+      ]);
+      const global = agg[0] || { totalXP: 0, totalCoins: 0, count: 0 };
+      const mapUser = (u) => {
+        const level = levelFromXP(u.xp || 0);
+        return {
+          discordId: u.discordId,
+          username: u.username || 'Inconnu',
+          xp: u.xp || 0,
+          coins: u.coins || 0,
+          level,
+          rank: rankName(level),
+        };
+      };
+      res.json({
+        membersCount: global.count,
+        totalXP: global.totalXP,
+        totalCoins: global.totalCoins,
+        byXP: topXP.map(mapUser),
+        byCoins: topCoins.map(mapUser),
+      });
+    } catch (err) {
+      logger.error(`[Server] API error : ${err.message}`);
+      res.status(500).json({ error: 'Erreur interne' });
+    }
+  });
+
+  // Dashboard santé communauté : JSON des 7/30/90 derniers jours + période précédente
   app.get('/api/dashboard', rateLimit, async (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const DailyStats = require('./database/models/DailyStats');
-      const days = [7, 30].includes(parseInt(req.query.days, 10)) ? parseInt(req.query.days, 10) : 30;
+      const days = [7, 30, 90].includes(parseInt(req.query.days, 10)) ? parseInt(req.query.days, 10) : 30;
       const since = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
+      const prevSince = new Date(Date.now() - days * 2 * 86400_000).toISOString().slice(0, 10);
       const guildId = req.query.guildId ? String(req.query.guildId) : client.guilds.cache.first()?.id;
       const filter = guildId ? { guildId, date: { $gte: since } } : { date: { $gte: since } };
-      const rows = await DailyStats.find(filter).sort({ date: -1 }).lean();
-      const totals = rows.reduce((a, r) => ({
+      const prevFilter = guildId
+        ? { guildId, date: { $gte: prevSince, $lt: since } }
+        : { date: { $gte: prevSince, $lt: since } };
+      const [rows, prevRows] = await Promise.all([
+        DailyStats.find(filter).sort({ date: -1 }).lean(),
+        DailyStats.find(prevFilter).lean(),
+      ]);
+      const sumRows = (list) => list.reduce((a, r) => ({
         activeMembers: a.activeMembers + r.activeMembers,
         newMembers: a.newMembers + r.newMembers,
         voiceMinutes: a.voiceMinutes + r.voiceMinutes,
@@ -172,7 +216,13 @@ function startServer(client) {
         aiCostUsd: a.aiCostUsd + r.aiCostUsd,
         sanctions: a.sanctions + r.sanctions,
       }), { activeMembers: 0, newMembers: 0, voiceMinutes: 0, aiRequests: 0, aiCostUsd: 0, sanctions: 0 });
-      res.json({ days: rows.length, windowDays: days, totals, daily: rows });
+      res.json({
+        days: rows.length,
+        windowDays: days,
+        totals: sumRows(rows),
+        previousTotals: prevRows.length ? sumRows(prevRows) : null,
+        daily: rows,
+      });
     } catch (err) {
       logger.error(`[Server] API error : ${err.message}`);
       res.status(500).json({ error: 'Erreur interne' });
@@ -307,17 +357,18 @@ function startServer(client) {
 
       const now = Date.now();
       const todayKey = require('./utils/dateTime').portoNovoDateKey();
+      const guildId = req.query.guildId ? String(req.query.guildId) : null;
 
       const [userCount, coinsAgg, clanCount, openTickets, activeGiveaways,
              territories, activeEvents, todayRows] = await Promise.all([
         User.countDocuments(),
         User.aggregate([{ $group: { _id: null, total: { $sum: { $ifNull: ['$coins', 0] } } } }]),
         Clan.countDocuments(),
-        Ticket.countDocuments({ status: 'open' }),
+        Ticket.countDocuments(guildId ? { guildId, status: 'open' } : { status: 'open' }),
         Giveaway.find({ ended: false, endsAt: { $gt: now } }).sort({ endsAt: 1 }).limit(20).lean(),
-        VoiceTerritory.countDocuments(),
-        ActiveEvent.find({ endsAt: { $gt: new Date() } }).sort({ endsAt: 1 }).lean(),
-        DailyStats.find({ date: todayKey }).lean(),
+        VoiceTerritory.countDocuments(guildId ? { guildId } : {}),
+        ActiveEvent.find({ ...(guildId ? { guildId } : {}), endsAt: { $gt: new Date() } }).sort({ endsAt: 1 }).lean(),
+        DailyStats.find(guildId ? { guildId, date: todayKey } : { date: todayKey }).lean(),
       ]);
 
       // Vocaux en direct via le cache Discord (pas de requête API)
@@ -327,6 +378,7 @@ function startServer(client) {
       const voiceChannels = [];
       let voiceNow = 0;
       for (const g of client.guilds.cache.values()) {
+        if (guildId && g.id !== guildId) continue;
         for (const c of g.channels.cache.values()) {
           if (c.type === ChannelType.GuildVoice && c.members.size > 0) {
             voiceNow += c.members.size;
