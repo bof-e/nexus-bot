@@ -653,6 +653,22 @@ Affiche tes contrats actifs en tant que mercenaire avec leur progression.
 
 ---
 
+### `/rss ajouter <jeu> <url> [salon]`
+### `/rss supprimer <jeu>`
+### `/rss basculer <jeu> <actif>`
+### `/rss lister`
+### `/rss verifier [jeu]`
+### `/rss salon <salon>`
+### `/rss resumer <jeu>`
+
+**Ce que ça fait** : Gestion dynamique des flux RSS/Atom de jeux en base de données (sans toucher au code) et résumés IA des patch notes.
+
+- `/rss ajouter` accepte une URL RSS/Atom, un lien de page magasin Steam ou le raccourci `steam:<appId>` (ex. `steam:230410`), et valide le flux avant enregistrement.
+- `/rss salon` (ou `/config salon`) définit le salon par défaut des annonces RSS.
+- Activez `/config ia rss_ia true` pour inclure un résumé IA en français dans chaque annonce Discord (également indexé dans la base de connaissance pour `@Nexus` et les quiz patch).
+
+---
+
 ### `/ai salon [canal]`
 ### `/ai reset <portée>`
 ### `/ai statut`

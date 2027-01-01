@@ -207,7 +207,17 @@ module.exports = {
   pollResult,
   recap,
   topGames,
-  gameUpdate: (g, t, l) => base(COLORS.event).setTitle(`🔔 Mise à jour — ${g}`).setDescription(`**${t}**\n[Lien](${l})`),
+  gameUpdate: (g, t, l, summary = '') => {
+    const desc = [
+      `**${t}**`,
+      summary ? `\n${String(summary).slice(0, 1200)}` : '',
+      l ? `\n[🔗 Lire l'annonce complète](${l})` : '',
+    ].filter(Boolean).join('');
+    return base(COLORS.event)
+      .setTitle(`🔔 Mise à jour — ${g}`)
+      .setDescription(desc.slice(0, 4000))
+      .setTimestamp();
+  },
   duelChallenge: (c, t) => base(COLORS.event).setTitle('⚔️ Défi lancé !').setDescription(`<@${c.id}> vs <@${t.id}>`),
   duelResult: (w, l, wc, lc, xp) => base(COLORS.gold).setTitle('⚔️ Résultat du duel').setDescription(`<@${w.id}> a gagné !`),
   welcome: (u, x) => {

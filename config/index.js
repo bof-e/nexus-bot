@@ -98,9 +98,9 @@ module.exports = {
     rolesAt: { 5: 'rookie', 15: 'veteran', 30: 'legend' },
   },
 
-  // RSS feeds
+  // RSS feeds (seed initial si la collection RSSFeed est vide)
   rssFeeds: {
-    'Warframe':        'https://forums.warframe.com/forum/3-pc-update-notes.xml/',
+    'Warframe':        'https://store.steampowered.com/feeds/news/app/230410/',
     'Genshin Impact':  'https://genshin-feed.com/feed/atom-fr-updates.xml',
     'Wuthering Waves': 'https://wutheringwaves.gg/news/notice/feed/',
   },

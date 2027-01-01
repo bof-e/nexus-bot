@@ -37,6 +37,7 @@ module.exports = {
           { name: 'Suggestions', value: 'suggestions_channel' },
           { name: 'Top 5 jeux', value: 'stats_channel_id' },
           { name: 'Récap / annonces', value: 'recap_channel_id' },
+          { name: 'Mises à jour / RSS', value: 'update_channel_id' },
         ))
         .addChannelOption(opt => opt.setName('salon').setDescription('Salon textuel').setRequired(true))
     )
@@ -70,6 +71,7 @@ module.exports = {
               { name: 'Tournois',                     value: 'tournois' },
               { name: 'Campagne de clans',            value: 'campagne_clans' },
               { name: 'Gouverneur d\'initiatives',    value: 'initiatives' },
+              { name: 'Résumés IA RSS',              value: 'rss_ia' },
             )
         )
         .addBooleanOption(opt => opt.setName('actif').setDescription('Activer ?').setRequired(true))

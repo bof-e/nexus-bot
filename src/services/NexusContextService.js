@@ -97,6 +97,7 @@ const COMMAND_CATALOG = {
     label: 'Administration (perm: Gérer le serveur)',
     commands: [
       { name: '/autopost status/recap/rss/notif/rappel/topjeux', desc: 'Activer/désactiver les messages automatiques. Le récap publie le temps de jeu récent (toutes les 6h), topjeux le classement quotidien des jeux (minuit)' },
+      { name: '/rss ajouter/supprimer/basculer/lister/verifier/salon/resumer', desc: 'Gérer dynamiquement les flux RSS de jeux (URL ou steam:<appId>), forcer une vérif ou résumer la dernière actu via IA' },
       { name: '/event start/stop',       desc: 'Lancer un événement XP ×2' },
       { name: '/evenements',             desc: 'Gérer les événements aléatoires (pluie de coins, quiz flash, boss raid, coffre)' },
       { name: '/config',                 desc: 'Configuration serveur : logs, tickets, salons, welcome, rôles, fonctions IA' },

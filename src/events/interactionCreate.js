@@ -132,6 +132,19 @@ module.exports = {
       return;
     }
 
+    // ── Autocomplétion des commandes slash ─────────────────────────────
+    if (interaction.isAutocomplete?.()) {
+      const command = client.commands?.get(interaction.commandName);
+      if (command?.autocomplete) {
+        try {
+          await command.autocomplete(interaction, client);
+        } catch (error) {
+          logger.debug(`[Autocomplete] /${interaction.commandName} : ${error.message}`);
+        }
+      }
+      return;
+    }
+
     if (!interaction.isChatInputCommand()) return;
 
     const command = client.commands?.get(interaction.commandName);

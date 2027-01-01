@@ -108,6 +108,13 @@ module.exports = {
       logger.error('[Ready] Erreur init RandomEventService : ' + e.message);
     }
 
+    // Initialisation des flux RSS par défaut en base (idempotent)
+    try {
+      await require('../services/RSSService').ensureSeeded();
+    } catch (e) {
+      logger.warn('[Ready] Erreur init RSS : ' + e.message);
+    }
+
     // Système nerveux : capteur de pouls + voix unique des reconnaissances (phase 1)
     try {
       const PulseService = require('../services/PulseService');

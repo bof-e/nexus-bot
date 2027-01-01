@@ -19,6 +19,7 @@ const FEATURES = {
   tournois:        'Tournois auto-organisés (/tournoi)',
   campagne_clans:  'Campagne de clans hebdomadaire',
   initiatives:     'Gouverneur d\'initiatives (mode ombre/live)',
+  rss_ia:          'Résumés IA des actualités RSS (/rss)',
 };
 
 const key = (name) => `ai_feature_${name}`;
