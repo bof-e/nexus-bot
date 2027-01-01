@@ -117,15 +117,18 @@ module.exports = {
     }
 
     // Système nerveux : capteur de pouls + voix unique des reconnaissances (phase 1)
-    try {
-      const PulseService = require('../services/PulseService');
-      const Announcer = require('../services/Announcer');
-      PulseService.init(client);
-      Announcer.init(client);
-      require('../services/initiative/InitiativeGovernor').init(client);
-      require('../services/LoreService').init(client);
-    } catch (e) {
-      logger.error('[Ready] Erreur init système nerveux : ' + e.message);
+    const nervousModules = [
+      ['PulseService',       () => require('../services/PulseService').init(client)],
+      ['Announcer',          () => require('../services/Announcer').init(client)],
+      ['InitiativeGovernor', () => require('../services/initiative/InitiativeGovernor').init(client)],
+      ['LoreService',        () => require('../services/LoreService').init(client)],
+    ];
+    for (const [modName, initFn] of nervousModules) {
+      try {
+        initFn();
+      } catch (e) {
+        logger.error(`[Ready] Erreur init ${modName} : ${e.message}`);
+      }
     }
 
     // Restauration du salon IA depuis la DB (persistance entre redémarrages)

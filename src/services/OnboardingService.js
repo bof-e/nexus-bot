@@ -9,6 +9,13 @@ const logger          = require('../utils/logger');
 const _sessions = new Map();
 const SESSION_TTL = 15 * 60_000;
 
+setInterval(() => {
+  const now = Date.now();
+  for (const [uid, s] of _sessions) {
+    if (s.expiresAt < now) _sessions.delete(uid);
+  }
+}, SESSION_TTL).unref();
+
 const QUESTIONS = [
   {
     key: 'jeu',
@@ -129,11 +136,11 @@ async function handleButton(interaction) {
   const id = interaction.customId;
   if (id.startsWith('onbmem_')) {
     const [, userId, choice] = id.split('_');
-    const session = _sessions.get(userId);
-    _sessions.delete(userId);
     if (interaction.user.id !== userId) {
       return interaction.reply({ content: 'Ce choix ne t\'appartient pas.', flags: MessageFlags.Ephemeral });
     }
+    const session = _sessions.get(userId);
+    _sessions.delete(userId);
     await interaction.deferUpdate().catch(() => {});
     if (choice === 'oui') {
       await saveFacts(interaction.user, session).catch(() => {});

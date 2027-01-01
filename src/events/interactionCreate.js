@@ -80,6 +80,15 @@ module.exports = {
           flags: MessageFlags.Ephemeral,
         }).catch(() => {});
       }
+      // Boutons gérés par collecteurs locaux : si aucun collecteur n'acquitte sous 1,5s,
+      // renvoyer une réponse éphémère pour éviter l'échec silencieux côté Discord.
+      if (id.startsWith('evt_') || id.startsWith('duel_') || id.startsWith('quiz_')) {
+        setTimeout(() => {
+          if (!interaction.replied && !interaction.deferred) {
+            interaction.reply({ content: '⏳ Cette interaction a expiré ou ne t\'est pas destinée.', flags: MessageFlags.Ephemeral }).catch(() => {});
+          }
+        }, 1500).unref();
+      }
       return;
       } catch (error) {
         logger.error(`[Interaction] Erreur bouton ${id} : ${error.stack || error}`);

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, PermissionFlagsBits } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
 const PendingAction = require('../../database/models/PendingAction');
 const ToolRegistry = require('./ToolRegistry');
 const LogService = require('../LogService');
@@ -71,10 +71,11 @@ function createBatch({ items, requesterId }) {
 async function handleButton(interaction) {
   const [, decision, id] = interaction.customId.split(':');
   let entry = pending.get(id);
+  const wasInMemory = Boolean(entry);
 
   if (!entry) {
-    const doc = await PendingAction.findOneAndDelete({ actionId: id }).lean().catch(() => null);
-    if (doc && new Date(doc.expiresAt).getTime() >= Date.now()) {
+    const doc = await PendingAction.findOne({ actionId: id }).lean().catch(() => null);
+    if (doc) {
       const rebuilt = (doc.entries || [])
         .map(e => ({ tool: ToolRegistry.get(e.toolName), args: e.args }))
         .filter(e => e.tool);
@@ -87,18 +88,27 @@ async function handleButton(interaction) {
         };
       }
     }
-  } else {
-    PendingAction.deleteOne({ actionId: id }).catch(() => {});
   }
 
   if (!entry || Date.now() > entry.expiresAt) {
     pending.delete(id);
+    PendingAction.deleteOne({ actionId: id }).catch(() => {});
     return interaction.update({ content: 'Action expirée (2 min dépassées).', components: [] }).catch(() => {});
   }
   if (interaction.user.id !== entry.requesterId) {
     return interaction.reply({ content: 'Seul l\'auteur de la demande peut confirmer.', flags: MessageFlags.Ephemeral });
   }
+
   pending.delete(id);
+  if (wasInMemory) {
+    PendingAction.deleteOne({ actionId: id }).catch(() => {});
+  } else {
+    // Claim atomique en base après redémarrage pour éviter toute double exécution
+    const claimed = await PendingAction.findOneAndDelete({ actionId: id, requesterId: interaction.user.id }).lean().catch(() => null);
+    if (!claimed) {
+      return interaction.update({ content: 'Action déjà traitée ou expirée.', components: [] }).catch(() => {});
+    }
+  }
 
   if (decision === 'cancel') {
     return interaction.update({ content: 'Action annulée.', components: [] }).catch(() => {});
@@ -111,28 +121,22 @@ async function handleButton(interaction) {
     if (entry.isBatch || entry.entries.length > 1) {
       const results = [];
       for (const it of entry.entries) {
-        const perms = it.tool.requiredPermissions || [];
-        const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(PermissionFlagsBits[p]));
-        if (!permOk) { results.push(`❌ ${it.tool.name} : permissions insuffisantes`); continue; }
-        try {
-          const res = await it.tool.execute(it.args, ctx);
+        const res = await ToolRegistry.run(it.tool.name, it.args, ctx, 15_000);
+        if (res?.error) {
+          results.push(`❌ ${it.tool.name} : ${res.error}`);
+        } else {
           results.push(`✅ ${it.tool.name} : ${res?.summary || 'exécuté'}`);
           await LogService.log(interaction.guild, 'AGENT_IA', it.tool.name, `Par <@${interaction.user.id}> : ${JSON.stringify(it.args).slice(0, 400)}`).catch(() => {});
-        } catch (e) {
-          results.push(`❌ ${it.tool.name} : ${e.message}`);
         }
       }
       return interaction.editReply({ content: results.join('\n'), components: [] }).catch(() => {});
     }
 
     const { tool, args } = entry.entries[0];
-    const perms = tool.requiredPermissions || [];
-    const permOk = !perms.length || perms.every(p => interaction.member?.permissions?.has(PermissionFlagsBits[p]));
-    if (!permOk) {
-      return interaction.editReply({ content: 'Permissions insuffisantes au moment de l\'exécution.', components: [] }).catch(() => {});
+    const res = await ToolRegistry.run(tool.name, args, ctx, 15_000);
+    if (res?.error) {
+      return interaction.editReply({ content: `❌ ${res.error}`, components: [] }).catch(() => {});
     }
-
-    const res = await tool.execute(args, ctx);
     await LogService.log(interaction.guild, 'AGENT_IA', tool.name, `Par <@${interaction.user.id}> : ${JSON.stringify(args).slice(0, 400)}`).catch(() => {});
     return interaction.editReply({ content: res?.summary || 'Action exécutée.', components: [] }).catch(() => {});
   } catch (e) {

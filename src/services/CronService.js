@@ -4,7 +4,6 @@ const LFGRepository          = require('../database/LFGRepository');
 const EmojiStockRepository   = require('../database/EmojiStockRepository');
 const ContractRepository     = require('../database/ContractRepository');
 const Clan                   = require('../database/models/Clan');
-const CooldownManager        = require('./CooldownManager');
 const RSSService = require('./RSSService');
 const GameRepository = require('../database/GameRepository');
 const UserRepository = require('../database/UserRepository');
@@ -38,8 +37,12 @@ class CronService {
 
     // Vérification RSS toutes les heures
     schedule('0 * * * *', async () => {
-      const rssEnabled = (await UserRepository.getSetting('rss_enabled')) !== '0';
-      if (rssEnabled) RSSService.checkAll(client);
+      try {
+        const rssEnabled = (await UserRepository.getSetting('rss_enabled')) !== '0';
+        if (rssEnabled) await RSSService.checkAll(client);
+      } catch (e) {
+        logger.warn(`[Cron] Erreur RSS : ${e.message}`);
+      }
     });
 
     // Nettoyage des sondages expirés toutes les 5 minutes
@@ -82,9 +85,6 @@ class CronService {
 
     // Nettoyage LFG expirés toutes les 10 minutes
     schedule('*/10 * * * *', () => this._closeExpiredLFG(client));
-
-    // Nettoyage du CooldownManager en mémoire toutes les heures
-    schedule('0 * * * *', () => CooldownManager.cleanup());
 
     // Nettoyage missions expirées chaque lundi à 3h30
     schedule('30 3 * * 1', () => MissionRepository.cleanup());

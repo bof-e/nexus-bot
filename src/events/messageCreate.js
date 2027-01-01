@@ -197,7 +197,7 @@ module.exports = {
       && await require('../services/ai/Features').isEnabled('vision').catch(() => false);
 
     if ((!userText || userText.length < 1) && !visionEnabled) {
-      RateLimiter.release(message.channel.id);
+      RateLimiter.release(message.channel.id, message.author.id);
       return;
     }
 

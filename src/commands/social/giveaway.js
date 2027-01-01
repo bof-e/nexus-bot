@@ -67,11 +67,6 @@ module.exports = {
       });
     }
 
-    if (g.participants.includes(interaction.user.id)) {
-      return interaction.reply({ content: '❌ Tu participes déjà !', flags: MessageFlags.Ephemeral });
-    }
-
-
     return interaction.reply({ content: '✅ Ta participation a été enregistrée !', flags: MessageFlags.Ephemeral });
   }
 };
