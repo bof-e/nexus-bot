@@ -63,7 +63,7 @@ module.exports = {
 
     // Statut du bot
     client.user.setPresence({
-      activities: [{ name: '/aide | Nexus v3', type: 2 }],
+      activities: [{ name: '/help', type: 2 }],
       status: 'online',
     });
 
