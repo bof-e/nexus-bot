@@ -133,10 +133,9 @@ Nexus ne parle plus seulement quand on l'interpelle : un **gouverneur détermini
 ### ⚙️ Administration
 | Commande | Description |
 |---|---|
-| `/autopost status/recap/rss/notif/rappel` | Activer/désactiver les messages automatiques |
+| `/autopost status/recap/rss/notif/rappel/topjeux` | Activer/désactiver les messages automatiques |
 | `/ai salon/reset/statut` | Configurer l'IA |
 | `/event start/stop` | Événement XP ×2 |
-| `/rappel on/off/set` | Rappels planifiés |
 
 ---
 
@@ -243,7 +242,7 @@ npm start        # Lancer le bot
 nexus-bot/
 ├── src/
 │   ├── commands/
-│   │   ├── admin/        (ai, autopost, config, evenements, event, kb, mod, notif, rappel, reactionrole, verify, warn)
+│   │   ├── admin/        (ai, autopost, config, evenements, event, kb, mod, reactionrole, verify, warn)
 │   │   ├── ai/           (memoire, vocal)
 │   │   ├── anime/        (aniboard, register)
 │   │   ├── context/      (ask-nexus, fact-check, resume, traduire)

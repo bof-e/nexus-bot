@@ -95,10 +95,13 @@ module.exports = {
         return `${medals[i]} **${e.username}** — ${e.xp.toLocaleString()} XP`;
       }).join('\n');
 
-      // Annoncer dans le canal de recap si configuré
+      // Annoncer dans le salon récap (réglage /config salon > RECAP_CHANNEL_ID)
       try {
-        const config  = require('../../../config');
-        const ch = await interaction.client.channels.fetch(config.channels.recap).catch(() => null);
+        const config       = require('../../../config');
+        const UserRepository = require('../../database/UserRepository');
+        const recapChannelId = (await UserRepository.getSetting('recap_channel_id').catch(() => null))
+          || config.channels.recap;
+        const ch = await interaction.client.channels.fetch(recapChannelId).catch(() => null);
         if (ch?.isTextBased()) {
           await ch.send({
             embeds: [embedBuilder.base(0xf1c40f)

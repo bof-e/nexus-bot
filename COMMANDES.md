@@ -636,7 +636,8 @@ Affiche tes contrats actifs en tant que mercenaire avec leur progression.
 ### `/autopost recap on/off`
 ### `/autopost rss on/off`
 ### `/autopost notif on/off`
-### `/autopost rappel on/off`
+### `/autopost rappel on/off/set <message>`
+### `/autopost topjeux on/off`
 
 **Ce que ça fait** : Contrôle total sur les messages automatiques que le bot envoie sans qu'on le lui demande.
 
@@ -644,10 +645,11 @@ Affiche tes contrats actifs en tant que mercenaire avec leur progression.
 
 | Sous-commande | Ce qu'elle contrôle |
 |---|---|
-| `recap on/off` | Classement XP posté toutes les 6h |
+| `recap on/off` | Temps de jeu récent posté toutes les 6h |
 | `rss on/off` | Mises à jour de patch notes jeux (Warframe, Genshin…) |
 | `notif on/off` | Message quand un membre lance un jeu |
-| `rappel on/off` | Rappels planifiés |
+| `rappel on/off/set` | Rappels planifiés (`set` + `message` pour modifier le texte) |
+| `topjeux on/off` | Top 5 des jeux les plus joués (quotidien à minuit) |
 
 ---
 
@@ -686,23 +688,6 @@ Affiche tes contrats actifs en tant que mercenaire avec leur progression.
 /event stop
 → Le multiplicateur est revenu à la normale.
 ```
-
----
-
-### `/notif on/off/status`
-
-**Ce que ça fait** : Active ou désactive les messages de notification de présence (le bot annonce quand un membre lance un jeu).
-
----
-
-### `/rappel on/off/set/status`
-
-**Ce que ça fait** : Gère les rappels automatiques — messages envoyés à heures régulières dans un canal défini.
-
-`/rappel set <message>` → Modifie le texte du rappel.
-`/rappel on` → Active les rappels pour 24h.
-`/rappel off` → Désactive.
-`/rappel status` → Voir l'état et le message actuel.
 
 ---
 

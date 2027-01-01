@@ -35,6 +35,8 @@ module.exports = {
           { name: 'Clans', value: 'clans_channel_id' },
           { name: 'Staff', value: 'staff_channel_id' },
           { name: 'Suggestions', value: 'suggestions_channel' },
+          { name: 'Top 5 jeux', value: 'stats_channel_id' },
+          { name: 'Récap / annonces', value: 'recap_channel_id' },
         ))
         .addChannelOption(opt => opt.setName('salon').setDescription('Salon textuel').setRequired(true))
     )
@@ -42,11 +44,6 @@ module.exports = {
       sub.setName('staff-role')
         .setDescription('Définir le rôle de l’équipe de tickets')
         .addRoleOption(opt => opt.setName('role').setDescription('Rôle staff').setRequired(true))
-    )
-    .addSubcommand(sub =>
-      sub.setName('verify')
-        .setDescription('Définir le rôle de vérification')
-        .addRoleOption(opt => opt.setName('role').setDescription('Rôle à donner').setRequired(true))
     )
     .addSubcommand(sub =>
       sub.setName('ia')
@@ -156,12 +153,6 @@ module.exports = {
       }
       await UserRepository.setSetting('staff_role_id', role.id);
       return interaction.editReply({ embeds: [embedBuilder.success('Configuration', `Rôle staff défini sur **${role.name}**.`)] });
-    }
-
-    if (sub === 'verify') {
-      const role = interaction.options.getRole('role');
-      await UserRepository.setSetting('verify_role_id', role.id);
-      return interaction.editReply({ embeds: [embedBuilder.success('Configuration', `Rôle de vérification défini sur **${role.name}**.`)] });
     }
 
     if (sub === 'ia') {

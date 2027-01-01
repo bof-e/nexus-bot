@@ -238,7 +238,7 @@ class CronService {
       if (!(await Features.isEnabled('recap_hebdo'))) return;
       if (await UsageTracker.isOverBudget()) return;
 
-      const channelId = config.channels.recap;
+      const channelId = await this._recapChannelId();
       if (!channelId) return;
       const channel = await client.channels.fetch(channelId).catch(() => null);
       if (!channel?.isTextBased()) return;
@@ -415,10 +415,16 @@ class CronService {
     }
   }
 
+  /** Salon récap : réglage /config salon > RECAP_CHANNEL_ID. */
+  async _recapChannelId() {
+    return (await UserRepository.getSetting('recap_channel_id').catch(() => null))
+      || config.channels.recap;
+  }
+
   async _sendRecap(client, hours) {
     const recapEnabled = (await UserRepository.getSetting('recap_enabled')) !== '0';
     if (!recapEnabled) return;
-    const channelId = config.channels.recap;
+    const channelId = await this._recapChannelId();
     if (!channelId) return;
     try {
       const channel = await client.channels.fetch(channelId).catch(() => null);
@@ -455,7 +461,12 @@ class CronService {
   }
 
   async _sendTopGames(client) {
-    const channelId = config.channels.stats;
+    const topGamesEnabled = (await UserRepository.getSetting('top_games_enabled')) !== '0';
+    if (!topGamesEnabled) return;
+    // Ordre de priorité : réglage /config salon > STATS_CHANNEL_ID > salon gaming
+    const channelId = (await UserRepository.getSetting('stats_channel_id').catch(() => null))
+      || config.channels.stats
+      || config.channels.gaming;
     if (!channelId) return;
     try {
       const channel = await client.channels.fetch(channelId).catch(() => null);

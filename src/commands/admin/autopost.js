@@ -7,11 +7,12 @@ const logger             = require('../../utils/logger');
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 async function getFlags() {
-  const [recap, rss, notif, reminder] = await Promise.all([
+  const [recap, rss, notif, reminder, topGames] = await Promise.all([
     UserRepository.getSetting('recap_enabled'),
     UserRepository.getSetting('rss_enabled'),
     UserRepository.getSetting('notifications_enabled'),
     ReminderRepository.get(),
+    UserRepository.getSetting('top_games_enabled'),
   ]);
   return {
     recap:   recap  !== '0',   // défaut : actif
@@ -20,6 +21,7 @@ async function getFlags() {
     rappel:  reminder?.enabled ?? false,
     rappelMsg: reminder?.message ?? '—',
     rappelExp: reminder?.expiresAt ?? null,
+    topjeux: topGames !== '0', // défaut : actif
   };
 }
 
@@ -87,7 +89,28 @@ module.exports = {
     // /autopost rappel
     .addSubcommand(sub =>
       sub.setName('rappel')
-        .setDescription('Activer ou désactiver les rappels planifiés')
+        .setDescription('Activer, désactiver ou modifier les rappels planifiés')
+        .addStringOption(opt =>
+          opt.setName('action')
+            .setDescription('On, Off ou Modifier le message')
+            .setRequired(true)
+            .addChoices(
+              { name: '✅ Activer',             value: 'on'  },
+              { name: '❌ Désactiver',          value: 'off' },
+              { name: '✏️ Modifier le message', value: 'set' }
+            )
+        )
+        .addStringOption(opt =>
+          opt.setName('message')
+            .setDescription('Nouveau message de rappel (max 500 caractères) — avec action=set')
+            .setMaxLength(500)
+        )
+    )
+
+    // /autopost topjeux
+    .addSubcommand(sub =>
+      sub.setName('topjeux')
+        .setDescription('Activer ou désactiver le Top 5 des jeux (quotidien à minuit)')
         .addStringOption(opt =>
           opt.setName('action')
             .setDescription('On ou Off')
@@ -139,6 +162,11 @@ module.exports = {
             value: rappelValue,
             inline: true,
           },
+          {
+            name: `${statusEmoji(f.topjeux)} Top 5 des jeux`,
+            value: 'Classement quotidien des jeux les plus joués (minuit)' + (f.topjeux ? '' : '\n*Désactivé*'),
+            inline: true,
+          },
         )
         .setFooter({ text: 'Nexus · /autopost <type> on/off pour modifier' })
         .setTimestamp();
@@ -184,8 +212,23 @@ module.exports = {
 
     // ── /autopost rappel ─────────────────────────────────────────────────────
     if (sub === 'rappel') {
-      const on = action === 'on';
       const reminder = await ReminderRepository.get();
+
+      if (action === 'set') {
+        const msg = interaction.options.getString('message');
+        if (!msg) {
+          return interaction.editReply({
+            embeds: [embedBuilder.error('Rappel', 'Précise le nouveau message avec l\'option `message` (max 500 caractères).')],
+          });
+        }
+        await ReminderRepository.update({ message: msg });
+        logger.info('[Autopost] Message rappel mis à jour par ' + interaction.user.username);
+        return interaction.editReply({
+          embeds: [embedBuilder.success('Message mis à jour', `Nouveau message de rappel :\n"${msg}"`)],
+        });
+      }
+
+      const on = action === 'on';
 
       if (on) {
         await ReminderRepository.update({
@@ -209,6 +252,18 @@ module.exports = {
           embeds: [embedBuilder.error('Rappels désactivés', '⏰ Les rappels automatiques sont maintenant off.')],
         });
       }
+    }
+
+    // ── /autopost topjeux ────────────────────────────────────────────────────
+    if (sub === 'topjeux') {
+      const on = action === 'on';
+      await UserRepository.setSetting('top_games_enabled', on ? '1' : '0');
+      logger.info('[Autopost] Top jeux ' + (on ? 'activé' : 'désactivé') + ' par ' + interaction.user.username);
+      return interaction.editReply({
+        embeds: [on
+          ? embedBuilder.success('Top 5 des jeux activé', '📈 Le classement quotidien des jeux sera posté à minuit.')
+          : embedBuilder.error('Top 5 des jeux désactivé', '📈 Le classement quotidien est maintenant off.')],
+      });
     }
   },
 };
