@@ -1,4 +1,6 @@
 const express = require('express');
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 const { ChannelType } = require('discord.js');
 const UserRepository = require('./database/UserRepository');
 const GameRepository = require('./database/GameRepository');
@@ -427,12 +429,89 @@ function startServer(client) {
     }
   });
 
+  // Export complet de la base (admin) : toutes les collections MongoDB en un seul fichier JSON, streamé sans tout charger en mémoire.
+  let _lastExportAt = 0;
+  let _exportRunning = false;
+  app.get('/api/export', rateLimit, async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'Unauthorized' });
+    if (_exportRunning) {
+      return res.status(429).json({ error: 'Un export est déjà en cours' });
+    }
+    if (Date.now() - _lastExportAt < 30_000) {
+      return res.status(429).json({ error: 'Export déjà lancé récemment — réessaie dans quelques secondes' });
+    }
+    const mongoose = require('mongoose');
+    const db = mongoose.connection.db;
+    if (!db) return res.status(503).json({ error: 'Base de données non connectée' });
+
+    _exportRunning = true;
+    _lastExportAt = Date.now();
+    try {
+      let collections;
+      try {
+        collections = (await db.listCollections().toArray())
+          .map(c => c.name)
+          .filter(name => !name.startsWith('system.'))
+          .sort();
+      } catch (err) {
+        logger.error(`[Server] Export error : ${err.message}`);
+        return res.status(500).json({ error: 'Erreur interne' });
+      }
+
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="nexus-export-${stamp}.json"`);
+      res.setHeader('Cache-Control', 'no-store');
+
+      try {
+        // pipeline gère le backpressure, la fermeture du curseur et les déconnexions client.
+        await pipeline(Readable.from(exportDatabaseStream(db, collections)), res);
+      } catch (err) {
+        logger.error(`[Server] Export error : ${err.message}`);
+        if (!res.headersSent) {
+          res.removeHeader('Content-Type');
+          res.removeHeader('Content-Disposition');
+          res.removeHeader('Cache-Control');
+          return res.status(500).json({ error: 'Erreur interne' });
+        }
+        if (!res.destroyed) res.destroy();
+      }
+    } finally {
+      _exportRunning = false;
+    }
+  });
+
   const port = config.port;
-  app.listen(port, () => {
+  return app.listen(port, () => {
     logger.info(`[Server] Express démarré sur le port ${port}`);
   }).on('error', (err) => {
     logger.error(`[Server] Erreur démarrage : ${err.message}`);
   });
+}
+
+async function* exportDatabaseStream(db, collections) {
+  yield `{"exportedAt":${JSON.stringify(new Date().toISOString())},"database":${JSON.stringify(db.databaseName)},"collections":{`;
+  let firstColl = true;
+  for (const name of collections) {
+    if (!firstColl) yield ',';
+    firstColl = false;
+    yield `${JSON.stringify(name)}:[`;
+    let firstDoc = true;
+    const cursor = db.collection(name).find({});
+    try {
+      for await (const doc of cursor) {
+        if (!firstDoc) yield ',';
+        firstDoc = false;
+        yield JSON.stringify(doc);
+      }
+    } finally {
+      if (typeof cursor.close === 'function') {
+        try { await cursor.close(); } catch {}
+      }
+    }
+    yield ']';
+  }
+  yield '}}';
 }
 
 function escHtml(str) {

@@ -489,6 +489,39 @@
   };
   const putSetting = (key, value) => api('/api/settings/' + encodeURIComponent(key), { method: 'PUT', body: JSON.stringify({ value: String(value) }) });
 
+  async function exportAll() {
+    const btn = $('#exportBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Export…'; }
+    try {
+      const r = await fetch('/api/export', { headers: { 'Authorization': KEY } });
+      if (r.status === 401) {
+        KEY = '';
+        sessionStorage.removeItem('nexus_key');
+        render();
+        throw new Error('Clé API invalide ou expirée');
+      }
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        throw new Error(j.error || `HTTP ${r.status}`);
+      }
+      const blob = await r.blob();
+      const cd = r.headers.get('Content-Disposition') || '';
+      const m = cd.match(/filename="([^"]+)"/);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = m ? m[1] : 'nexus-export.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast('Base complète exportée en un seul fichier JSON');
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '⭳ Tout exporter'; }
+    }
+  }
+
   async function loadAll(force = false) {
     if (!KEY) return;
     try { D.health = await (await fetch('/health')).json(); } catch {}
@@ -1105,6 +1138,7 @@
                 ${[7, 30, 90].map(n => `<button type="button" class="${DAYS===n?'active':''}" data-days="${n}">${n} J</button>`).join('')}
               </div>
               <button type="button" id="refreshBtn">Actualiser</button>
+              <button type="button" id="exportBtn" title="Télécharger toute la base MongoDB en un seul fichier JSON">⭳ Tout exporter</button>
               <button type="button" id="themeBtn">${THEME === 'dark' ? '☀️ Jour' : '🌙 Nuit'}</button>
               <button type="button" id="logoutBtn" class="btn-ghost">Déconnexion</button>
             </div>
@@ -1132,6 +1166,7 @@
     document.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { DAYS = Number(b.dataset.days); loadAll(true); });
     document.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { RANK_MODE = b.dataset.rank; render(); });
     if ($('#refreshBtn')) $('#refreshBtn').onclick = () => loadAll(true);
+    if ($('#exportBtn')) $('#exportBtn').onclick = () => exportAll();
     if ($('#themeBtn')) $('#themeBtn').onclick = () => {
       THEME = THEME === 'dark' ? 'light' : 'dark';
       localStorage.setItem('nexus_theme', THEME);
